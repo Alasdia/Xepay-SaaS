@@ -538,6 +538,27 @@ def _resolve_shopify_tracked_order(db: Session, shop_domain: str, order_id) -> S
     )
 
 
+def _mark_payment_refunded(db: Session, payment, charge, refund_id: str | None) -> None:
+    """Répercute un remboursement Stripe CONFIRMÉ (charge déjà relue)
+    sur Payment/WalletTransaction/Wallet - factorisé le 2026-11-28
+    après un bug réel observé en prod : le cas "déjà remboursé côté
+    Stripe" dans sync_shopify_initiated_refund ne posait QUE
+    record.refunded_at (onglet Commandes à jour), sans jamais appeler
+    ce bloc - la sous-vue Paiements restait bloquée sur "paid" malgré
+    un vrai remboursement Stripe confirmé. N'appelle jamais db.commit()
+    elle-même - à l'appelant, qui committe aussi refunded_at dans la
+    même transaction."""
+    payment.status = "refunded" if charge.refunded else "partially_refunded"
+    tx = db.query(WalletTransaction).filter(WalletTransaction.reference == payment.stripe_payment_intent_id).first()
+    if tx and tx.status != "refunded":
+        tx.status = "refunded"
+        if refund_id:
+            tx.refund_id = refund_id
+        wallet = db.query(Wallet).filter(Wallet.id == tx.wallet_id).first()
+        if wallet:
+            wallet.balance = Decimal(str(wallet.balance or 0)) - Decimal(str(tx.amount))
+
+
 def sync_shopify_initiated_refund(db: Session, shop_domain: str, payload: dict) -> None:
     """Remboursement initié DIRECTEMENT dans l'admin Shopify (webhook
     REFUNDS_CREATE, voir le docstring en tête de fichier) - déclenche le
@@ -616,12 +637,23 @@ def sync_shopify_initiated_refund(db: Session, shop_domain: str, payload: dict) 
             return
         charge = stripe.Charge.retrieve(charge_id, **stripe_kwargs)
         if charge.refunded:
-            # Déjà intégralement remboursé côté Stripe (ex. remboursé
-            # via Xepay juste avant que ce webhook n'arrive) - rien à
-            # refaire, mais on marque quand même refunded_at pour
-            # arrêter de considérer cette commande comme en attente.
+            # Déjà intégralement remboursé côté Stripe (ex. webhook
+            # redélivré après coup) - aucun 2e appel Refund.create,
+            # mais payment.status/wallet DOIVENT quand même être mis à
+            # jour ici (bug réel corrigé le 2026-11-28 : cette branche
+            # ne posait QUE refunded_at, laissant la sous-vue Paiements
+            # bloquée sur "paid" malgré un vrai remboursement Stripe).
+            _mark_payment_refunded(db, payment, charge, None)
             record.refunded_at = datetime.now(timezone.utc)
             db.commit()
+            try:
+                create_notification(
+                    db, record.merchant_id, "shopify_initiated_refund_synced",
+                    "Remboursement Shopify synchronisé avec Stripe",
+                    f"La commande Shopify {order_id}, remboursée directement dans votre admin Shopify, a bien été remboursée via Stripe.",
+                )
+            except Exception:
+                logger.exception("Échec notification de remboursement (order_id=%s, %s)", order_id, shop_domain)
             return
 
         refund_params = {
@@ -660,14 +692,7 @@ def sync_shopify_initiated_refund(db: Session, shop_domain: str, payload: dict) 
         return
 
     charge = stripe.Charge.retrieve(charge_id, **stripe_kwargs)
-    payment.status = "refunded" if charge.refunded else "partially_refunded"
-    tx = db.query(WalletTransaction).filter(WalletTransaction.reference == payment.stripe_payment_intent_id).first()
-    if tx and tx.status != "refunded":
-        tx.status = "refunded"
-        tx.refund_id = refund.id
-        wallet = db.query(Wallet).filter(Wallet.id == tx.wallet_id).first()
-        if wallet:
-            wallet.balance = Decimal(str(wallet.balance or 0)) - Decimal(str(tx.amount))
+    _mark_payment_refunded(db, payment, charge, refund.id)
     record.refunded_at = datetime.now(timezone.utc)
     db.commit()
 
