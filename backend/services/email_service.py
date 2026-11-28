@@ -10,6 +10,20 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+# Domaine d'envoi - CORRIGÉ le 2026-11-28 (déplivrabilité) : alasdia.com
+# était encore utilisé partout alors que xepay.finance (le vrai domaine
+# de l'app, api.xepay.finance/app.xepay.finance) est déjà vérifié chez
+# Resend ET sur leur nouvelle infra "Forge" (meilleure délivrabilité,
+# annoncée par Resend) - alasdia.com restait sur l'ancienne infra ET
+# avait une config DKIM invalide (deux clés TXT différentes publiées au
+# même sélecteur resend._domainkey.alasdia.com, confirmé par DNS direct
+# et comparaison avec le dashboard Resend). Au-delà du DNS, "Xepay
+# <noreply@alasdia.com>" est un nom de marque qui ne correspond pas au
+# domaine d'envoi - signal classique de phishing pour les filtres
+# anti-spam (confirmé en prod le 2026-11-28 : email "delivered" selon
+# Resend/SES mais jamais reçu sur une adresse @outlook.com, alors que
+# @gmail.com fonctionnait).
+RESEND_FROM_ADDRESS = os.getenv("RESEND_FROM_ADDRESS", "Xepay <noreply@xepay.finance>")
 # Boîte interne Xepay (jamais doola, jamais le marchand) qui reçoit les
 # demandes de correction Buildness (voir send_buildness_correction_
 # request_internal_email ci-dessous) - doola n'a de relation directe
@@ -55,7 +69,7 @@ def send_payment_email(to_email, pdf_path):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Paiement reçu",
             "html": """
@@ -84,7 +98,7 @@ def send_merchant_notification(to_email, payment):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Nouveau paiement reçu",
             "html": f"""
@@ -126,7 +140,7 @@ def send_subscription_email(
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Abonnement Xepay activé",
             "html": f"""
@@ -164,7 +178,7 @@ def send_invitation_email(
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Invitation à rejoindre Xepay",
             "html": f"""
@@ -220,7 +234,7 @@ def send_login_alert_email(email, device, ip):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [email],
             "subject": "Nouvelle connexion à votre compte Xepay",
             "html": f"""
@@ -270,7 +284,7 @@ def send_payment_failed_email(to_email, reason="Paiement échoué ou annulé"):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Échec du paiement",
             "html": f"""
@@ -290,7 +304,7 @@ def send_payment_refunded_email(to_email, amount):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Remboursement effectué",
             "html": f"""
@@ -309,7 +323,7 @@ def send_payout_success_email(to_email, amount):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Virement réussi",
             "html": f"""
@@ -328,7 +342,7 @@ def send_payout_failed_email(to_email, amount):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Échec du virement",
             "html": f"""
@@ -347,7 +361,7 @@ def send_account_updated_email(to_email):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Mise à jour de votre compte Stripe Connect",
             "html": f"""
@@ -366,7 +380,7 @@ def send_subscription_updated_email(to_email, plan, status):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Mise à jour de votre abonnement Xepay",
             "html": f"""
@@ -386,7 +400,7 @@ def send_subscription_canceled_email(to_email):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Résiliation de votre abonnement Xepay",
             "html": f"""
@@ -405,7 +419,7 @@ def send_payment_failed_subscription_email(to_email):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Échec du prélèvement de votre abonnement",
             "html": f"""
@@ -431,7 +445,7 @@ def send_shopify_payment_link_email(to_email, order_name, amount, currency, pay_
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": f"Finalisez le paiement de votre commande {order_name}",
             "html": f"""
@@ -458,7 +472,7 @@ def send_buildness_processing_email(to_email, company_name):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Votre dossier de création de société est en cours",
             "html": f"""
@@ -480,7 +494,7 @@ def send_buildness_completed_email(to_email, company_name, ein_number=None):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Votre société est formée 🎉",
             "html": f"""
@@ -502,7 +516,7 @@ def send_buildness_failed_email(to_email, company_name):
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
             "subject": "Problème avec votre dossier de création de société",
             "html": f"""
@@ -552,7 +566,7 @@ def send_buildness_correction_request_internal_email(workspace_id, company_name,
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [BUILDNESS_CORRECTION_NOTIFY_EMAIL],
             "subject": f"[Buildness] Demande de correction - {safe_company_name} ({safe_doola_company_id or 'doolaCompanyId manquant'})",
             "html": f"""
@@ -617,7 +631,7 @@ def send_shopify_store_request_internal_email(workspace_id, owner_email, request
             "Content-Type": "application/json"
         },
         json={
-            "from": "Xepay <noreply@alasdia.com>",
+            "from": RESEND_FROM_ADDRESS,
             "to": [SHOPIFY_STORE_REQUEST_NOTIFY_EMAIL],
             "subject": f"[Buildshop] Nouvelle demande de boutique Shopify - {safe_owner_email}",
             "html": f"""
