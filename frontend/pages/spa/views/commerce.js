@@ -6871,9 +6871,13 @@ function shopifyDraftOrdersTableHtml(draftOrders) {
     // VOIR, pas seulement les créer) - scopé par GET /shopify/draft-
     // orders (merchant_id, jamais _get_connected_shop), reste donc
     // affiché même si la boutique a depuis été déconnectée. "status"
-    // vient de ShopifyDraftOrderPayment.completed_at (notre propre
-    // registre de paiement), jamais déduit d'un appel Shopify.
+    // vient de ShopifyDraftOrderPayment.completed_at/refunded_at (notre
+    // propre registre de paiement, refunded_at ajouté le 2026-11-28 -
+    // sans lui, une commande remboursée restait affichée "Payée"
+    // indéfiniment), jamais déduit d'un appel Shopify.
     if (!draftOrders.length) return "";
+    const STATUS_LABELS = { paid: "Payée", refunded: "Remboursée" };
+    const STATUS_CLASSES = { paid: "status-success", refunded: "status-danger" };
     return `
         <div class="table-wrap mt-3">
             <div class="table-title">Commandes créées depuis le dashboard Xepay</div>
@@ -6887,7 +6891,7 @@ function shopifyDraftOrdersTableHtml(draftOrders) {
                             <td>${escapeHtmlAttr(o.customer_email || "—")}</td>
                             <td>${escapeHtmlAttr(o.label || "—")}</td>
                             <td>${o.amount != null ? `${Number(o.amount).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${o.currency || ""}` : "—"}</td>
-                            <td><span class="status-badge ${o.status === "paid" ? "status-success" : "status-warning"}">${o.status === "paid" ? "Payée" : "En attente de paiement"}</span></td>
+                            <td><span class="status-badge ${STATUS_CLASSES[o.status] || "status-warning"}">${STATUS_LABELS[o.status] || "En attente de paiement"}</span></td>
                             <td>${shopifyDate(o.created_at)}</td>
                         </tr>
                     `).join("")}
