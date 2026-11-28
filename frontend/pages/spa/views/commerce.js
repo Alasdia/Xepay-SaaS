@@ -7217,7 +7217,7 @@ function shopifyDraftOrderModalHtml() {
                     <label>Articles</label>
                     <div id="shopify-draft-order-line-items">${shopifyDraftOrderLineItemRowHtml()}</div>
                     <button type="button" class="shopify-draft-order-add-line" id="shopify-draft-order-add-line">+ Ajouter une ligne</button>
-                    <div class="form-group"><label>Note (optionnel)</label><input type="text" id="shopify-draft-order-note"></div>
+                    <div class="form-group"><label>Note (optionnel)</label><input type="text" id="shopify-draft-order-note" maxlength="500"></div>
                     <div id="shopify-draft-order-total" class="text-muted" style="font-size:13px; margin:8px 0;"></div>
                     <button type="submit" class="create-client-btn" id="shopify-draft-order-submit">Créer et envoyer le lien de paiement</button>
                 </form>
@@ -7504,8 +7504,19 @@ async function renderShopify(container) {
             showToast("Chaque ligne doit avoir un titre, un prix et une quantité valides", "error");
             return;
         }
+        const customerEmail = container.querySelector("#shopify-draft-order-customer-email").value.trim();
+        // Même règle que backend/models.py::ShopifyDraftOrderCreateRequest
+        // (EmailStr, plus strict qu'un simple <input type="email">
+        // natif) - signalée ICI, avant l'envoi, plutôt que de laisser le
+        // 422 du serveur remonter sous une forme peu lisible (voir
+        // ci-dessous). note : max_length=500 déjà posé en "maxlength"
+        // sur le champ, donc jamais dépassé par cette saisie.
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+            showToast("L'adresse email du client n'est pas valide", "error");
+            return;
+        }
         const body = {
-            customer_email: container.querySelector("#shopify-draft-order-customer-email").value.trim(),
+            customer_email: customerEmail,
             customer_name: container.querySelector("#shopify-draft-order-customer-name").value.trim() || null,
             line_items: lineItems,
             note: container.querySelector("#shopify-draft-order-note").value.trim() || null,
@@ -7513,7 +7524,17 @@ async function renderShopify(container) {
         try {
             const response = await apiFetch("/shopify/draft-orders", { method: "POST", body });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || "Impossible de créer la commande");
+            if (!response.ok) {
+                // data.detail est une STRING pour nos propres HTTPException
+                // (ex. "Shopify a refusé..."), mais un TABLEAU d'erreurs
+                // Pydantic ({loc, msg, type}) pour un 422 automatique -
+                // sans ce cas, un 422 affichait un toast illisible
+                // ("[object Object]").
+                const message = Array.isArray(data.detail)
+                    ? data.detail.map((e) => e.msg).join(" - ")
+                    : data.detail;
+                throw new Error(message || "Impossible de créer la commande");
+            }
             showToast(`Commande créée - lien de paiement envoyé à ${body.customer_email}`, "success");
             draftOrderModal.classList.remove("open");
             if (activeTabKey === "commandes") await reloadActiveTab({ silent: true });
