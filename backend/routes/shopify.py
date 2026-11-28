@@ -1150,23 +1150,59 @@ async def shopify_readiness_fix_webhook(
     db: Session = Depends(get_db),
     membership: WorkspaceUser = Depends(require_capability("manage_shopify_data")),
 ):
-    """SEULE action corrective du rapport de préparation - idempotente
-    (voir register_order_webhook/_find_order_webhook_subscription_id) :
-    rejouer cette action sans risque, jamais de doublon d'abonnement."""
+    """Action corrective du rapport de préparation - idempotente (voir
+    register_order_webhook/_find_order_webhook_subscription_id) : rejouer
+    cette action sans risque, jamais de doublon d'abonnement.
+
+    CORRIGÉ le 2026-11-28 (demande explicite : "je ne vois pas
+    l'intérêt" d'exiger une reconnexion OAuth complète juste pour
+    enregistrer un NOUVEAU topic webhook ajouté après coup, ex.
+    REFUNDS_CREATE) - jusqu'ici, un topic ajouté au code n'était
+    enregistré QUE via shopify_callback (donc seulement au moment
+    d'une connexion/reconnexion). Mais un nouveau topic qui ne requiert
+    PAS de nouveau scope (ex. REFUNDS_CREATE, confirmé le 2026-11-28 :
+    write_orders suffit, déjà accordé sur toute boutique connectée)
+    n'a structurellement AUCUN besoin d'une reconnexion - le token déjà
+    stocké est tout aussi valide pour enregistrer ce webhook. Ce bouton
+    réenregistre désormais TOUS les topics connus, pas seulement
+    orders/create, avec le token déjà en base. Chaque topic est
+    indépendamment protégé : un échec sur l'un (ex. scope réellement
+    manquant pour un topic qui, lui, en aurait besoin) ne doit jamais
+    empêcher les autres de s'enregistrer."""
     shop_row = _get_connected_shop(db, membership.workspace_id)
     if not shop_row:
         raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
-    try:
-        await register_order_webhook(shop_row.shop_domain, decrypt_secret(shop_row.access_token))
-    except ShopifyScopeError:
-        raise HTTPException(status_code=409, detail="Le scope write_orders n'est pas accordé - reconnectez la boutique")
-    except ShopifyRateLimitError:
-        raise HTTPException(status_code=429, detail="Limite Shopify atteinte, réessayez dans quelques secondes")
-    except ShopifyAPIError:
-        logger.exception("Échec fix-webhook pour %s", shop_row.shop_domain)
-        raise HTTPException(status_code=502, detail="Impossible d'enregistrer le webhook")
-    logger.info("Webhook orders/create vérifié/réparé pour %s (workspace %s)", shop_row.shop_domain, membership.workspace_id)
-    return {"shop_domain": shop_row.shop_domain, "ok": True}
+    shop = shop_row.shop_domain
+    token = decrypt_secret(shop_row.access_token)
+
+    registrations = [
+        ("orders/create", register_order_webhook),
+        ("app/uninstalled", register_app_uninstalled_webhook),
+        ("products/create", register_product_created_webhook),
+        ("customers/create", register_customer_created_webhook),
+        ("products/update", register_product_updated_webhook),
+        ("products/delete", register_product_deleted_webhook),
+        ("customers/update", register_customer_updated_webhook),
+        ("customers/delete", register_customer_deleted_webhook),
+        ("orders/updated", register_order_updated_webhook),
+        ("orders/delete", register_order_deleted_webhook),
+        ("refunds/create", register_refund_created_webhook),
+    ]
+    failed_topics = []
+    for topic_label, register_fn in registrations:
+        try:
+            await register_fn(shop, token)
+        except ShopifyScopeError:
+            logger.warning("Scope manquant pour le webhook %s (%s) - reconnexion requise pour CE topic précis", topic_label, shop)
+            failed_topics.append(topic_label)
+        except ShopifyRateLimitError:
+            raise HTTPException(status_code=429, detail="Limite Shopify atteinte, réessayez dans quelques secondes")
+        except ShopifyAPIError:
+            logger.exception("Échec de l'enregistrement du webhook %s pour %s", topic_label, shop)
+            failed_topics.append(topic_label)
+
+    logger.info("Webhooks vérifiés/réparés pour %s (workspace %s) - échecs : %s", shop, membership.workspace_id, failed_topics or "aucun")
+    return {"shop_domain": shop, "ok": not failed_topics, "failed_topics": failed_topics}
 
 
 # =========================================================

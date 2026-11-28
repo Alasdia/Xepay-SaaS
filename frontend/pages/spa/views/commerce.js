@@ -7756,10 +7756,19 @@ async function renderShopify(container) {
             apiFetch("/shopify/readiness/fix-webhook", { method: "POST" })
                 .then(async (response) => {
                     const data = await response.json();
-                    if (!response.ok) throw new Error(data.detail || "Impossible de réparer le webhook");
-                    showToast("Webhook commandes vérifié/réparé", "success");
+                    if (!response.ok) throw new Error(data.detail || "Impossible de réparer les webhooks");
+                    // Répare désormais TOUS les webhooks connus (pas
+                    // seulement orders/create - voir backend) avec le
+                    // token déjà en base, sans jamais exiger de
+                    // reconnexion pour un topic qui n'a pas besoin d'un
+                    // nouveau scope.
+                    if (data.failed_topics && data.failed_topics.length) {
+                        showToast(`Webhooks vérifiés - échec sur : ${data.failed_topics.join(", ")}`, "error");
+                    } else {
+                        showToast("Tous les webhooks sont vérifiés/réparés", "success");
+                    }
                 })
-                .catch((error) => showToast(error.message || "Erreur lors de la réparation du webhook", "error"))
+                .catch((error) => showToast(error.message || "Erreur lors de la réparation des webhooks", "error"))
                 .finally(() => {
                     if (activeTabKey === "configuration") reloadActiveTab({ silent: true });
                 });
