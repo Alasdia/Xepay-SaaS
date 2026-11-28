@@ -66,6 +66,7 @@ from backend.database import SessionLocal
 from backend.models import Link, ShopifyOrderPayment, ShopifyShop, UserDB, generate_prefixed_id
 from backend.services.email_service import send_shopify_payment_link_email
 from backend.services.notification_service import create_notification
+from backend.services.shopify_order_sync_service import sync_shopify_initiated_refund
 from backend.services.shopify_service import (
     SHOPIFY_MANUAL_GATEWAY_NAME,
     is_valid_shop_domain,
@@ -454,6 +455,26 @@ async def shopify_orders_delete_webhook(request: Request):
                 "Commande supprimée de votre boutique Shopify",
                 f"Commande #{payload.get('id')}" if payload.get("id") else None,
             )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/refunds-create")
+async def shopify_refunds_create_webhook(request: Request):
+    """Remboursement initié DIRECTEMENT dans l'admin Shopify (ajouté le
+    2026-11-28, demande explicite) - sens INVERSE de refundCreate
+    (sync_order_refund_with_shopify/sync_draft_order_refund_with_shopify,
+    services/shopify_order_sync_service.py, qui répercutent Xepay ->
+    Shopify) : sans ce webhook, un remboursement fait à la main dans
+    Shopify ne rembourserait JAMAIS réellement le client via Stripe -
+    voir sync_shopify_initiated_refund pour le détail (déclenche le
+    vrai remboursement Stripe, avec son propre filet anti-doublon
+    contre l'écho d'un remboursement déjà initié depuis Xepay)."""
+    shop, payload = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        sync_shopify_initiated_refund(db, shop, payload)
     finally:
         db.close()
     return {"ok": True}

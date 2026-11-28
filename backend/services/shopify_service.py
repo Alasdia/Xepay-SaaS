@@ -127,6 +127,17 @@ SHOPIFY_ORDERS_UPDATED_WEBHOOK_URL = os.getenv(
 SHOPIFY_ORDERS_DELETE_WEBHOOK_URL = os.getenv(
     "SHOPIFY_ORDERS_DELETE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/orders-delete"
 )
+# Remboursement initié DIRECTEMENT dans l'admin Shopify (ajouté le
+# 2026-11-28, demande explicite) - sens INVERSE de refundCreate
+# (shopify_order_sync_service.py::sync_order_refund_with_shopify, qui
+# répercute Xepay -> Shopify) : sans ce webhook, un remboursement fait
+# à la main dans Shopify ne rembourserait JAMAIS réellement le client
+# via Stripe - seul l'affichage Shopify changerait, totalement
+# déconnecté de la réalité du paiement. Voir sync_shopify_initiated_
+# refund, routes/webhook/shopify.py.
+SHOPIFY_REFUNDS_CREATE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_REFUNDS_CREATE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/refunds-create"
+)
 # Nom EXACT de la méthode de paiement manuelle que le marchand doit créer
 # lui-même dans Settings > Payments > Manual payment methods de son admin
 # Shopify (aucune API ne permet de la créer, voir le docstring de routes/
@@ -553,6 +564,13 @@ async def register_order_deleted_webhook(shop: str, access_token: str) -> None:
     """Centre de notifications - voir routes/webhook/shopify.py::
     shopify_orders_delete_webhook."""
     await _register_webhook_topic(shop, access_token, "ORDERS_DELETE", SHOPIFY_ORDERS_DELETE_WEBHOOK_URL)
+
+
+async def register_refund_created_webhook(shop: str, access_token: str) -> None:
+    """Remboursement initié directement dans l'admin Shopify - voir
+    routes/webhook/shopify.py::shopify_refunds_create_webhook,
+    sync_shopify_initiated_refund (shopify_order_sync_service.py)."""
+    await _register_webhook_topic(shop, access_token, "REFUNDS_CREATE", SHOPIFY_REFUNDS_CREATE_WEBHOOK_URL)
 
 
 async def mark_order_as_paid(shop: str, access_token: str, order_id) -> dict:

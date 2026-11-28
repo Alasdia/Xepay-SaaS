@@ -107,6 +107,7 @@ from backend.services.shopify_service import (
     register_customer_updated_webhook,
     register_order_deleted_webhook,
     register_order_updated_webhook,
+    register_refund_created_webhook,
     register_order_webhook,
     register_product_created_webhook,
     register_product_deleted_webhook,
@@ -357,6 +358,14 @@ async def shopify_callback(request: Request, db: Session = Depends(get_db)):
         await register_order_deleted_webhook(shop, access_token)
     except ShopifyAPIError:
         logger.exception("Échec de l'enregistrement du webhook orders/delete pour %s", shop)
+    # refunds/create (ajouté le 2026-11-28, demande explicite) : sans ce
+    # webhook, un remboursement initié directement dans l'admin Shopify
+    # ne rembourserait jamais réellement le client via Stripe (voir
+    # sync_shopify_initiated_refund, services/shopify_order_sync_service.py).
+    try:
+        await register_refund_created_webhook(shop, access_token)
+    except ShopifyAPIError:
+        logger.exception("Échec de l'enregistrement du webhook refunds/create pour %s", shop)
 
     # Rattrape les commandes restées désynchronisées côté Shopify avant
     # cette (re)connexion (ajouté le 2026-11-28) - le nouveau token peut
