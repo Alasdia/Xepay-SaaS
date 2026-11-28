@@ -13,6 +13,7 @@ from backend.services.workspace_service import (
 )
 from sqlalchemy import func, case, and_, or_
 from backend.models import Payment, Link, UserDB, Profile, generate_prefixed_id
+from backend.services.shopify_order_sync_service import sync_draft_order_refund_with_shopify, sync_order_refund_with_shopify
 from fastapi import Request
 import json
 import time
@@ -728,6 +729,31 @@ def refund_payment(
                 "refund_payment : après commit+refresh, payment_id=%s payment.status=%s",
                 payment.id, payment.status,
             )
+
+            # Synchronisation Shopify (ajoutée le 2026-11-28, demande
+            # explicite : la fonctionnalité de remboursement Xepay ne
+            # touchait jusqu'ici jamais Shopify) - UNIQUEMENT pour un
+            # Link créé pour une commande Shopify (voir Link.
+            # link_metadata.xepay_type, même convention que le paiement
+            # dans process_checkout_session_payment, webhook/
+            # paiement.py). refund.amount est en CENTS (Stripe) -
+            # reconverti en unité majeure, même convention que
+            # amount_cents à la création (create_checkout_session,
+            # stripe_service.py). Best-effort : un échec ici ne doit
+            # jamais remettre en cause le remboursement Stripe déjà
+            # effectué, ni faire échouer cette requête.
+            try:
+                refund_link = db.query(Link).filter(Link.id == payment.link_id).first() if payment.link_id else None
+                refund_xepay_type = (refund_link.link_metadata or {}).get("xepay_type") if refund_link else None
+                if refund_xepay_type == "shopify_order_payment":
+                    sync_order_refund_with_shopify(db, refund_link, refund.amount / 100)
+                elif refund_xepay_type == "shopify_draft_order_payment":
+                    sync_draft_order_refund_with_shopify(db, refund_link, refund.amount / 100)
+            except Exception:
+                logger.exception(
+                    "refund_payment : échec de la synchronisation Shopify (payment_id=%s)",
+                    payment.id,
+                )
         else:
             logger.warning(
                 "refund_payment : Refund.create a renvoyé status=%s (rejeté), "

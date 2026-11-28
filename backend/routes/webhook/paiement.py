@@ -16,7 +16,12 @@ from backend.services.email_service import (
 )
 from backend.services.webhook_service import send_webhook_event
 from backend.services import commission_service
-from backend.services.shopify_order_sync_service import sync_draft_order_paid_with_shopify, sync_order_paid_with_shopify
+from backend.services.shopify_order_sync_service import (
+    sync_draft_order_paid_with_shopify,
+    sync_draft_order_refund_with_shopify,
+    sync_order_paid_with_shopify,
+    sync_order_refund_with_shopify,
+)
 import traceback
 import hmac
 import hashlib
@@ -577,6 +582,29 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                         "amount": tx.amount,
                         "status": "refunded"
                     })
+
+                # Synchronisation Shopify (ajoutée le 2026-11-28, filet
+                # de rattrapage pour un remboursement initié DIRECTEMENT
+                # dans le dashboard Stripe, hors de POST /payments/{id}/
+                # refund - payout.py, qui appelle déjà l'équivalent).
+                # amount_refunded (Stripe, en cents) : cumulé sur la
+                # charge, correct ici puisque just_refunded ne vaut True
+                # qu'UNE fois (même simplification "pas de prorata" que
+                # le reste de ce bloc - voir le commentaire plus haut).
+                # Best-effort : un échec ici ne doit jamais faire
+                # échouer ce webhook, déjà répondu 200 à Stripe de toute
+                # façon.
+                try:
+                    refund_link = db.query(Link).filter(Link.id == payment.link_id).first() if payment and payment.link_id else None
+                    refund_xepay_type = (refund_link.link_metadata or {}).get("xepay_type") if refund_link else None
+                    refunded_amount = (getattr(object_data, "amount_refunded", 0) or 0) / 100
+                    if refund_xepay_type == "shopify_order_payment":
+                        sync_order_refund_with_shopify(db, refund_link, refunded_amount)
+                    elif refund_xepay_type == "shopify_draft_order_payment":
+                        sync_draft_order_refund_with_shopify(db, refund_link, refunded_amount)
+                except Exception:
+                    traceback.print_exc()
+                    print(f"⚠️ Échec synchronisation Shopify (remboursement, reference={reference})")
             return {"status": "ok"}
         elif event_type == "charge.updated":
             # Stripe crée la balance_transaction de façon asynchrone après

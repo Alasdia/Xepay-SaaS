@@ -562,13 +562,26 @@ async def mark_order_as_paid(shop: str, access_token: str, order_id) -> dict:
     app de paiement certifiée nécessaire. Ne fonctionne que sur une
     commande au solde impayé positif et pas déjà financial_status=PAID
     (Shopify renvoie sinon une userError, voir sync_order_paid_with_shopify
-    pour comment l'appelant la traite)."""
+    pour comment l'appelant la traite).
+
+    transactions(first: 5) (ajouté le 2026-11-28) - orderMarkAsPaid crée
+    une transaction SALE (commande jamais autorisée au préalable dans
+    notre flux) ou CAPTURE (commande déjà autorisée) ; confirmé contre
+    shopify.dev que son "gateway" porte soit "manual" (générique), soit
+    le nom réel du moyen de paiement choisi au checkout - SEULE
+    référence utilisable plus tard pour rembourser cette commande via
+    refundCreate (voir sync_order_paid_with_shopify, qui capture
+    id+gateway de la transaction la plus récente)."""
     result = await _admin_graphql(
         shop, access_token,
         """
         mutation orderMarkAsPaid($input: OrderMarkAsPaidInput!) {
           orderMarkAsPaid(input: $input) {
-            order { id displayFinancialStatus }
+            order {
+              id
+              displayFinancialStatus
+              transactions(first: 5) { id kind status gateway }
+            }
             userErrors { field message }
           }
         }
@@ -1078,13 +1091,23 @@ async def complete_draft_order(shop: str, access_token: str, draft_order_gid: st
     UNIQUEMENT une fois le paiement Xepay réellement acquis (voir
     shopify_order_sync_service.py::sync_draft_order_paid_with_shopify),
     jamais avant - cette mutation marque la commande payée, inventaire
-    décompté immédiatement côté Shopify."""
+    décompté immédiatement côté Shopify.
+
+    order.id (ajouté le 2026-11-28) : draft_order_gid devient OBSOLÈTE
+    une fois complété (le brouillon devient une vraie Order, avec son
+    PROPRE gid) - sans le capturer ici, impossible de retrouver cette
+    commande plus tard (ex. pour un remboursement). order.transactions
+    (même raison que mark_order_as_paid ci-dessus) : référence requise
+    par refundCreate pour rembourser cette commande plus tard."""
     result = await _admin_graphql(
         shop, access_token,
         """
         mutation draftOrderComplete($id: ID!) {
           draftOrderComplete(id: $id) {
-            draftOrder { id order { id name } }
+            draftOrder {
+              id
+              order { id name transactions(first: 5) { id kind status gateway } }
+            }
             userErrors { field message }
           }
         }
@@ -1096,3 +1119,44 @@ async def complete_draft_order(shop: str, access_token: str, draft_order_gid: st
     if user_errors:
         raise ShopifyAPIError(200, str(user_errors))
     return payload.get("draftOrder") or {}
+
+
+async def refund_order_payment(
+    shop: str, access_token: str, order_gid: str, transaction_id: str, gateway: str, amount: float,
+) -> dict:
+    """refundCreate - crée une transaction REFUND référençant la
+    transaction d'ORIGINE (parentId=transaction_id, gateway IDENTIQUE à
+    celle-ci - OrderTransactionInput.gateway est "String!", obligatoire,
+    confirmé contre le schéma Shopify le 2026-11-28 ; parentId, lui, est
+    optionnel mais indispensable ici pour rattacher visuellement le
+    remboursement à la bonne transaction plutôt que d'en créer une
+    orpheline). Appelée UNIQUEMENT une fois le remboursement Xepay
+    réellement confirmé côté Stripe (voir sync_order_refund_with_shopify/
+    sync_draft_order_refund_with_shopify, shopify_order_sync_service.py) -
+    ni avant, ni pour deviner un remboursement qui n'a pas encore eu
+    lieu. "amount" : Money (string décimale, ex. "12.34") - même
+    convention que create_draft_order (originalUnitPrice)."""
+    result = await _admin_graphql(
+        shop, access_token,
+        """
+        mutation refundCreate($input: RefundInput!) {
+          refundCreate(input: $input) {
+            refund { id }
+            userErrors { field message }
+          }
+        }
+        """,
+        {
+            "input": {
+                "orderId": order_gid,
+                "transactions": [
+                    {"orderId": order_gid, "parentId": transaction_id, "gateway": gateway, "kind": "REFUND", "amount": str(amount)},
+                ],
+            },
+        },
+    )
+    payload = result.get("refundCreate") or {}
+    user_errors = payload.get("userErrors") or []
+    if user_errors:
+        raise ShopifyAPIError(200, str(user_errors))
+    return payload.get("refund") or {}
