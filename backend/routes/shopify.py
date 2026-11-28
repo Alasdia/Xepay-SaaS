@@ -61,6 +61,7 @@ from backend.middleware.authorization import require_capability
 from backend.models import (
     BuildshopProvisionRequest,
     Link,
+    Payment,
     ShopifyCustomerUpsertRequest,
     ShopifyDraftOrderCreateRequest,
     ShopifyDraftOrderPayment,
@@ -884,12 +885,14 @@ def list_shopify_draft_orders(
 
     Montant/email/lien proviennent du Link Xepay associé (jamais stockés
     une seconde fois sur ShopifyDraftOrderPayment) - "status" est déduit
-    de completed_at/refunded_at (ajouté le 2026-11-28, voir
-    sync_draft_order_refund_with_shopify/sync_shopify_initiated_refund -
-    sans refunded_at ici, une commande remboursée restait affichée
-    "Payée" indéfiniment), les SEULES sources de vérité sur l'état réel
-    du paiement (pas un appel Shopify à chaque affichage, cette table
-    existe justement pour éviter ça)."""
+    de completed_at/refunded_at + Payment.status une fois refunded_at
+    posé (ajouté le 2026-11-28 : refunded_at seul ne distingue pas un
+    remboursement total d'un partiel - voir sync_draft_order_refund_
+    with_shopify/sync_shopify_initiated_refund, qui acceptent un montant
+    partiel - alors que Payment.status, lui, porte déjà cette
+    distinction "refunded"/"partially_refunded", même convention que
+    l'onglet Paiements). Sans appel Shopify à chaque affichage, cette
+    table existe justement pour éviter ça."""
     rows = (
         db.query(ShopifyDraftOrderPayment, Link)
         .join(Link, Link.id == ShopifyDraftOrderPayment.link_id)
@@ -897,6 +900,20 @@ def list_shopify_draft_orders(
         .order_by(ShopifyDraftOrderPayment.created_at.desc())
         .all()
     )
+
+    def _status_for(draft_payment, link) -> str:
+        if draft_payment.refunded_at:
+            payment = (
+                db.query(Payment)
+                .filter(Payment.link_id == link.id, Payment.status.in_(["refunded", "partially_refunded"]))
+                .order_by(Payment.created_at.desc())
+                .first()
+            )
+            if payment and payment.status == "partially_refunded":
+                return "partially_refunded"
+            return "refunded"
+        return "paid" if draft_payment.completed_at else "pending"
+
     return {
         "data": [
             {
@@ -906,11 +923,7 @@ def list_shopify_draft_orders(
                 "amount": link.amount,
                 "currency": link.currency,
                 "pay_url": link.url,
-                "status": (
-                    "refunded" if draft_payment.refunded_at
-                    else "paid" if draft_payment.completed_at
-                    else "pending"
-                ),
+                "status": _status_for(draft_payment, link),
                 "completed_at": draft_payment.completed_at,
                 "refunded_at": draft_payment.refunded_at,
                 "created_at": draft_payment.created_at,

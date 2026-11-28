@@ -6789,6 +6789,73 @@ function shopifyDate(iso) {
     return new Date(iso).toLocaleDateString("fr-FR", { year: "numeric", month: "short", day: "numeric" });
 }
 
+// Traduction + style (ajoutés le 2026-11-28, demande explicite : le
+// tableau "Commandes Shopify" affichait les enums GraphQL bruts en
+// anglais - OrderDisplayFinancialStatus/OrderDisplayFulfillmentStatus,
+// valeurs confirmées contre shopify.dev) - même badge
+// (status-badge + status-success/status-warning/status-danger) que
+// le tableau "Commandes créées depuis le dashboard Xepay" juste en
+// dessous, pour une écriture cohérente entre les deux.
+const SHOPIFY_FINANCIAL_STATUS_LABELS = {
+    AUTHORIZED: "Autorisée",
+    EXPIRED: "Expirée",
+    PAID: "Payée",
+    PARTIALLY_PAID: "Partiellement payée",
+    PARTIALLY_REFUNDED: "Partiellement remboursée",
+    PENDING: "En attente",
+    REFUNDED: "Remboursée",
+    VOIDED: "Annulée",
+};
+const SHOPIFY_FINANCIAL_STATUS_CLASSES = {
+    AUTHORIZED: "status-warning",
+    EXPIRED: "status-danger",
+    PAID: "status-success",
+    PARTIALLY_PAID: "status-warning",
+    PARTIALLY_REFUNDED: "status-danger",
+    PENDING: "status-warning",
+    REFUNDED: "status-danger",
+    VOIDED: "status-danger",
+};
+const SHOPIFY_FULFILLMENT_STATUS_LABELS = {
+    FULFILLED: "Livrée",
+    FULFILLMENT_NOT_REQUIRED: "Livraison non requise",
+    IN_PROGRESS: "En cours de livraison",
+    ON_HOLD: "En pause",
+    OPEN: "Non traitée",
+    PARTIALLY_FULFILLED: "Partiellement livrée",
+    PENDING_FULFILLMENT: "En attente de traitement",
+    REQUEST_DECLINED: "Refusée",
+    RESTOCKED: "Remise en stock",
+    SCHEDULED: "Planifiée",
+    UNFULFILLED: "Non livrée",
+};
+const SHOPIFY_FULFILLMENT_STATUS_CLASSES = {
+    FULFILLED: "status-success",
+    FULFILLMENT_NOT_REQUIRED: "status-success",
+    IN_PROGRESS: "status-warning",
+    ON_HOLD: "status-warning",
+    OPEN: "status-warning",
+    PARTIALLY_FULFILLED: "status-warning",
+    PENDING_FULFILLMENT: "status-warning",
+    REQUEST_DECLINED: "status-danger",
+    RESTOCKED: "status-warning",
+    SCHEDULED: "status-warning",
+    UNFULFILLED: "status-warning",
+};
+
+function shopifyFinancialStatusBadgeHtml(status) {
+    const label = SHOPIFY_FINANCIAL_STATUS_LABELS[status] || status || "—";
+    const cls = SHOPIFY_FINANCIAL_STATUS_CLASSES[status] || "status-warning";
+    return `<span class="status-badge ${cls}">${escapeHtmlAttr(label)}</span>`;
+}
+
+function shopifyFulfillmentStatusBadgeHtml(status, cancelledAt) {
+    if (cancelledAt) return `<span class="status-badge status-danger">Annulée</span>`;
+    const label = SHOPIFY_FULFILLMENT_STATUS_LABELS[status] || status || "—";
+    const cls = SHOPIFY_FULFILLMENT_STATUS_CLASSES[status] || "status-warning";
+    return `<span class="status-badge ${cls}">${escapeHtmlAttr(label)}</span>`;
+}
+
 // Les 3 fonctions list_* (backend) renvoient l'id Shopify au format GID
 // ("gid://shopify/Product/123") - les routes d'écriture (PATCH/POST .../
 // {id}) attendent l'id NUMÉRIQUE brut (voir customer_gid/product_gid/
@@ -6876,8 +6943,8 @@ function shopifyDraftOrdersTableHtml(draftOrders) {
     // sans lui, une commande remboursée restait affichée "Payée"
     // indéfiniment), jamais déduit d'un appel Shopify.
     if (!draftOrders.length) return "";
-    const STATUS_LABELS = { paid: "Payée", refunded: "Remboursée" };
-    const STATUS_CLASSES = { paid: "status-success", refunded: "status-danger" };
+    const STATUS_LABELS = { paid: "Payée", refunded: "Remboursée", partially_refunded: "Partiellement remboursée" };
+    const STATUS_CLASSES = { paid: "status-success", refunded: "status-danger", partially_refunded: "status-danger" };
     return `
         <div class="table-wrap mt-3">
             <div class="table-title">Commandes créées depuis le dashboard Xepay</div>
@@ -6947,8 +7014,8 @@ async function renderShopifyOrdersSection(container, { silent = false } = {}) {
                             <tr>
                                 <td>${o.name || "—"}</td>
                                 <td>${o.customer?.displayName || o.customer?.email || "—"}</td>
-                                <td>${o.displayFinancialStatus || "—"}</td>
-                                <td>${o.cancelledAt ? "Annulée" : (o.displayFulfillmentStatus || "—")}</td>
+                                <td>${shopifyFinancialStatusBadgeHtml(o.displayFinancialStatus)}</td>
+                                <td>${shopifyFulfillmentStatusBadgeHtml(o.displayFulfillmentStatus, o.cancelledAt)}</td>
                                 <td>${shopifyMoney(o.totalPriceSet?.shopMoney)}</td>
                                 <td>${shopifyDate(o.createdAt)}</td>
                                 <td class="text-end">
