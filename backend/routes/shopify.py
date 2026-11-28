@@ -884,9 +884,12 @@ def list_shopify_draft_orders(
 
     Montant/email/lien proviennent du Link Xepay associé (jamais stockés
     une seconde fois sur ShopifyDraftOrderPayment) - "status" est déduit
-    de completed_at, la SEULE source de vérité sur le paiement réel (pas
-    un appel Shopify à chaque affichage, cette table existe justement
-    pour éviter ça)."""
+    de completed_at/refunded_at (ajouté le 2026-11-28, voir
+    sync_draft_order_refund_with_shopify/sync_shopify_initiated_refund -
+    sans refunded_at ici, une commande remboursée restait affichée
+    "Payée" indéfiniment), les SEULES sources de vérité sur l'état réel
+    du paiement (pas un appel Shopify à chaque affichage, cette table
+    existe justement pour éviter ça)."""
     rows = (
         db.query(ShopifyDraftOrderPayment, Link)
         .join(Link, Link.id == ShopifyDraftOrderPayment.link_id)
@@ -903,8 +906,13 @@ def list_shopify_draft_orders(
                 "amount": link.amount,
                 "currency": link.currency,
                 "pay_url": link.url,
-                "status": "paid" if draft_payment.completed_at else "pending",
+                "status": (
+                    "refunded" if draft_payment.refunded_at
+                    else "paid" if draft_payment.completed_at
+                    else "pending"
+                ),
                 "completed_at": draft_payment.completed_at,
+                "refunded_at": draft_payment.refunded_at,
                 "created_at": draft_payment.created_at,
                 "shopify_draft_order_gid": draft_payment.draft_order_gid,
             }

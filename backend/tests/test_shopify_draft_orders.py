@@ -196,7 +196,11 @@ class ListShopifyDraftOrdersRouteTests(unittest.TestCase):
             id=f"lk_other_{suffix}", token=f"tok_other_{suffix}", user_id=self.other_owner.id,
             email="other-client@example.com", name="Commande Shopify Autre", amount=5.0, currency="EUR", url="https://api.xepay.finance/pay/other",
         )
-        self.db.add_all([self.paid_link, self.pending_link, self.other_link])
+        self.refunded_link = Link(
+            id=f"lk_refunded_{suffix}", token=f"tok_refunded_{suffix}", user_id=self.owner.id,
+            email="refunded-client@example.com", name="Commande Shopify Carla", amount=15.0, currency="EUR", url="https://api.xepay.finance/pay/refunded",
+        )
+        self.db.add_all([self.paid_link, self.pending_link, self.other_link, self.refunded_link])
         self.db.flush()
 
         from datetime import datetime, timezone
@@ -207,6 +211,15 @@ class ListShopifyDraftOrdersRouteTests(unittest.TestCase):
         self.db.add(ShopifyDraftOrderPayment(
             shop_domain=self.shop, draft_order_gid=f"gid://shopify/DraftOrder/2-{suffix}",
             link_id=self.pending_link.id, merchant_id=self.owner.id,
+        ))
+        # Payée PUIS remboursée (ajouté le 2026-11-28, bug réel observé
+        # en prod : "status" ne regardait jusqu'ici que completed_at,
+        # une commande remboursée restait affichée "Payée" indéfiniment
+        # dans ce tableau malgré un vrai remboursement Stripe+Shopify).
+        self.db.add(ShopifyDraftOrderPayment(
+            shop_domain=self.shop, draft_order_gid=f"gid://shopify/DraftOrder/4-{suffix}",
+            link_id=self.refunded_link.id, merchant_id=self.owner.id,
+            completed_at=datetime.now(timezone.utc), refunded_at=datetime.now(timezone.utc),
         ))
         # D'un AUTRE workspace (shop/gid suffixés - base SQLite partagée
         # entre méthodes de test de cette classe, même précaution que
@@ -229,10 +242,11 @@ class ListShopifyDraftOrdersRouteTests(unittest.TestCase):
         res = self.client.get("/shopify/draft-orders", headers={"X-Workspace-Id": self.workspace_id})
         self.assertEqual(res.status_code, 200)
         rows = res.json()["data"]
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 3)
         by_email = {r["customer_email"]: r for r in rows}
         self.assertEqual(by_email["paid-client@example.com"]["status"], "paid")
         self.assertEqual(by_email["pending-client@example.com"]["status"], "pending")
+        self.assertEqual(by_email["refunded-client@example.com"]["status"], "refunded")
         self.assertEqual(by_email["paid-client@example.com"]["amount"], 49.90)
 
     def test_never_lists_another_workspace_draft_orders(self):
@@ -245,7 +259,7 @@ class ListShopifyDraftOrdersRouteTests(unittest.TestCase):
         self.db.commit()
         res = self.client.get("/shopify/draft-orders", headers={"X-Workspace-Id": self.workspace_id})
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(len(res.json()["data"]), 2)
+        self.assertEqual(len(res.json()["data"]), 3)
 
 
 class SyncDraftOrderPaidWithShopifyTests(unittest.TestCase):
