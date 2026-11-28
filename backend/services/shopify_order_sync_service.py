@@ -28,22 +28,38 @@ sync_draft_order_refund_with_shopify répercutent un remboursement
 Xepay vers Shopify (refundCreate), en référençant la transaction
 d'origine capturée au moment du paiement (shopify_transaction_id/
 _gateway, voir mark_order_as_paid/complete_draft_order,
-shopify_service.py)."""
+shopify_service.py).
+
+SENS INVERSE (ajouté le 2026-11-28, même demande) -
+sync_shopify_initiated_refund traite le cas où le marchand rembourse
+DIRECTEMENT dans l'admin Shopify (webhook REFUNDS_CREATE, routes/
+webhook/shopify.py) : déclenche le VRAI remboursement Stripe (sans ça,
+le client ne serait jamais remboursé pour de vrai, seul l'affichage
+Shopify changerait) - reprend les mêmes primitives Stripe que
+routes/payout.py::refund_payment (direct vs destination charge,
+jamais refund_application_fee) mais reste volontairement SÉPARÉE de
+cette route plutôt que de la refactorer : routes/payout.py n'a aucun
+harness de test existant, une extraction aurait risqué d'introduire
+une régression sur du code qui déplace de l'argent réel, sans filet
+pour la détecter."""
 
 import asyncio
 import logging
 import time
 from datetime import datetime, timezone
+from decimal import Decimal
 
+import stripe
 from sqlalchemy.orm import Session
 
-from backend.models import Link, Payment, ShopifyDraftOrderPayment, ShopifyOrderPayment, ShopifyShop
+from backend.models import Link, Payment, Profile, ShopifyDraftOrderPayment, ShopifyOrderPayment, ShopifyShop, Wallet, WalletTransaction
 from backend.security import decrypt_secret
 from backend.services.notification_service import create_notification
 from backend.services.shopify_service import (
     ShopifyAPIError,
     ShopifyRateLimitError,
     complete_draft_order,
+    order_gid,
     mark_order_as_paid,
     refund_order_payment,
 )
@@ -496,3 +512,186 @@ def reconcile_unsynced_shopify_payments(db: Session, shop_domain: str) -> dict:
             result["draft_orders_still_failing"] += 1
 
     return result
+
+
+def _resolve_shopify_tracked_order(db: Session, shop_domain: str, order_id) -> ShopifyOrderPayment | ShopifyDraftOrderPayment | None:
+    """Retrouve l'enregistrement Xepay (ShopifyOrderPayment ou
+    ShopifyDraftOrderPayment) correspondant à order_id (numérique, forme
+    REST du webhook REFUNDS_CREATE - voir sync_shopify_initiated_refund)
+    - shopify_order_id (ShopifyOrderPayment) est déjà sous cette forme ;
+    shopify_order_gid (ShopifyDraftOrderPayment, posé une fois le
+    brouillon complété) est un gid, reconstruit ici via order_gid()
+    pour comparer. None si cette commande n'a jamais été rattachée à un
+    paiement Xepay (ex. payée via Shopify Payments) - jamais une
+    erreur, juste rien à synchroniser."""
+    order_payment = (
+        db.query(ShopifyOrderPayment)
+        .filter(ShopifyOrderPayment.shop_domain == shop_domain, ShopifyOrderPayment.shopify_order_id == str(order_id))
+        .first()
+    )
+    if order_payment:
+        return order_payment
+    return (
+        db.query(ShopifyDraftOrderPayment)
+        .filter(ShopifyDraftOrderPayment.shop_domain == shop_domain, ShopifyDraftOrderPayment.shopify_order_gid == order_gid(order_id))
+        .first()
+    )
+
+
+def sync_shopify_initiated_refund(db: Session, shop_domain: str, payload: dict) -> None:
+    """Remboursement initié DIRECTEMENT dans l'admin Shopify (webhook
+    REFUNDS_CREATE, voir le docstring en tête de fichier) - déclenche le
+    VRAI remboursement Stripe, sans quoi le client ne serait jamais
+    remboursé pour de vrai malgré ce que Shopify affiche. Ne lève
+    JAMAIS - appelée depuis un webhook qui doit toujours répondre 200 à
+    Shopify, un échec ici doit rester best-effort.
+
+    Payload REST-style (format="JSON", même convention que orders-
+    create) : order_id (numérique, PAS un gid), transactions[].amount
+    (string décimale), transactions[].kind == "refund" (minuscule) -
+    confirmé contre la doc officielle Shopify le 2026-11-28."""
+    order_id = payload.get("order_id")
+    if not order_id:
+        return
+    refund_amount = sum(
+        float(t.get("amount") or 0)
+        for t in (payload.get("transactions") or [])
+        if str(t.get("kind", "")).lower() == "refund"
+    )
+    if refund_amount <= 0:
+        return
+
+    record = _resolve_shopify_tracked_order(db, shop_domain, order_id)
+    if not record:
+        # Commande jamais rattachée à un paiement Xepay (ex. payée via
+        # Shopify Payments) - ce remboursement ne nous concerne jamais.
+        return
+    is_order_payment = isinstance(record, ShopifyOrderPayment)
+    already_paid = record.marked_paid_at if is_order_payment else record.completed_at
+    if not already_paid or record.refunded_at:
+        # Pas encore payée via Xepay (ne devrait pas arriver ici), OU
+        # déjà remboursée - couvre notamment le cas où CE webhook n'est
+        # que l'ÉCHO du refundCreate que NOUS avons nous-mêmes déclenché
+        # (sync_order_refund_with_shopify/sync_draft_order_refund_with_
+        # shopify) : refunded_at est alors déjà posé, jamais de double
+        # remboursement Stripe pour la même commande.
+        return
+
+    link = db.query(Link).filter(Link.id == record.link_id).first()
+    payment = (
+        db.query(Payment)
+        .filter(Payment.link_id == link.id, Payment.status == "paid")
+        .order_by(Payment.created_at.desc())
+        .first()
+    ) if link else None
+    if not payment or not payment.stripe_payment_intent_id:
+        logger.warning(
+            "Remboursement Shopify (order_id=%s, %s) : aucun Payment Xepay payé associé, remboursement Stripe impossible",
+            order_id, shop_domain,
+        )
+        return
+
+    profile = db.query(Profile).filter(Profile.user_id == payment.user_id).first()
+    if not profile or not profile.stripe_account_id:
+        logger.warning(
+            "Remboursement Shopify (order_id=%s, %s) : compte Stripe Connect introuvable pour payment_id=%s",
+            order_id, shop_domain, payment.id,
+        )
+        return
+
+    # Mêmes primitives Stripe que routes/payout.py::refund_payment
+    # (direct vs destination charge, jamais refund_application_fee -
+    # même politique du 2026-11-12, la commission Xepay n'est jamais
+    # remboursée). idempotency_key STABLE (pas un uuid4 à chaque appel,
+    # contrairement à la route authentifiée) : ce webhook peut être
+    # redélivré par Shopify, la clé doit rester identique pour ne
+    # jamais rembourser deux fois la même commande via Stripe.
+    is_direct_charge = payment.charge_type == "direct"
+    stripe_kwargs = {"stripe_account": profile.stripe_account_id} if is_direct_charge else {}
+    try:
+        intent = stripe.PaymentIntent.retrieve(payment.stripe_payment_intent_id, **stripe_kwargs)
+        charge_id = intent.latest_charge
+        if not charge_id:
+            logger.warning("Remboursement Shopify (order_id=%s, %s) : Charge Stripe introuvable pour payment_id=%s", order_id, shop_domain, payment.id)
+            return
+        charge = stripe.Charge.retrieve(charge_id, **stripe_kwargs)
+        if charge.refunded:
+            # Déjà intégralement remboursé côté Stripe (ex. remboursé
+            # via Xepay juste avant que ce webhook n'arrive) - rien à
+            # refaire, mais on marque quand même refunded_at pour
+            # arrêter de considérer cette commande comme en attente.
+            record.refunded_at = datetime.now(timezone.utc)
+            db.commit()
+            return
+
+        refund_params = {
+            "payment_intent": payment.stripe_payment_intent_id,
+            "amount": round(refund_amount * 100),
+            "reason": "requested_by_customer",
+        }
+        if not is_direct_charge:
+            refund_params["reverse_transfer"] = True
+        refund = stripe.Refund.create(
+            **refund_params,
+            idempotency_key=f"xepay-shopify-initiated-refund-{payment.id}",
+            **stripe_kwargs,
+        )
+    except stripe.error.StripeError:
+        logger.exception(
+            "Échec du remboursement Stripe déclenché par Shopify (order_id=%s, %s, payment_id=%s)",
+            order_id, shop_domain, payment.id,
+        )
+        _notify_shopify_initiated_refund_failure(db, record, order_id)
+        return
+    except Exception:
+        logger.exception(
+            "Erreur inattendue lors du remboursement Stripe déclenché par Shopify (order_id=%s, %s, payment_id=%s)",
+            order_id, shop_domain, payment.id,
+        )
+        _notify_shopify_initiated_refund_failure(db, record, order_id)
+        return
+
+    if refund.status in ("failed", "canceled"):
+        logger.warning(
+            "Remboursement Stripe rejeté (status=%s) pour la commande Shopify (order_id=%s, %s, payment_id=%s)",
+            refund.status, order_id, shop_domain, payment.id,
+        )
+        _notify_shopify_initiated_refund_failure(db, record, order_id)
+        return
+
+    charge = stripe.Charge.retrieve(charge_id, **stripe_kwargs)
+    payment.status = "refunded" if charge.refunded else "partially_refunded"
+    tx = db.query(WalletTransaction).filter(WalletTransaction.reference == payment.stripe_payment_intent_id).first()
+    if tx and tx.status != "refunded":
+        tx.status = "refunded"
+        tx.refund_id = refund.id
+        wallet = db.query(Wallet).filter(Wallet.id == tx.wallet_id).first()
+        if wallet:
+            wallet.balance = Decimal(str(wallet.balance or 0)) - Decimal(str(tx.amount))
+    record.refunded_at = datetime.now(timezone.utc)
+    db.commit()
+
+    try:
+        create_notification(
+            db, record.merchant_id, "shopify_initiated_refund_synced",
+            "Remboursement Shopify synchronisé avec Stripe",
+            f"La commande Shopify {order_id}, remboursée directement dans votre admin Shopify, a bien été remboursée via Stripe.",
+        )
+    except Exception:
+        logger.exception("Échec notification de remboursement (order_id=%s, %s)", order_id, shop_domain)
+
+
+def _notify_shopify_initiated_refund_failure(db: Session, record, order_id) -> None:
+    """Un remboursement fait dans l'admin Shopify mais dont le
+    remboursement Stripe a ÉCHOUÉ est un cas particulièrement sensible
+    (le marchand pourrait croire le client remboursé alors qu'il ne
+    l'est pas réellement) - notifié explicitement plutôt que de
+    dépendre uniquement des logs."""
+    try:
+        create_notification(
+            db, record.merchant_id, "shopify_initiated_refund_failed",
+            "Remboursement Shopify détecté, mais le remboursement Stripe a échoué",
+            f"La commande Shopify {order_id} a été remboursée dans votre admin Shopify, mais Xepay n'a pas pu rembourser le client via Stripe - vérifiez manuellement.",
+        )
+    except Exception:
+        logger.exception("Échec notification d'échec de remboursement Stripe (order_id=%s)", order_id)
