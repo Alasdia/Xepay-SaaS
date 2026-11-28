@@ -162,7 +162,18 @@ class SyncShopifyInitiatedRefundTests(unittest.TestCase):
             mock_refund.assert_not_called()
 
         self.db.refresh(self.order_payment)
+        self.db.refresh(self.payment)
+        self.db.refresh(self.tx)
+        self.db.refresh(self.wallet)
         self.assertIsNotNone(self.order_payment.refunded_at)
+        # Bug réel corrigé le 2026-11-28 : cette branche ("déjà
+        # remboursé côté Stripe") posait auparavant SEULEMENT
+        # refunded_at - payment.status/le wallet restaient bloqués sur
+        # "paid", malgré un vrai remboursement Stripe confirmé (onglet
+        # Commandes à jour, sous-vue Paiements figée).
+        self.assertEqual(self.payment.status, "refunded")
+        self.assertEqual(self.tx.status, "refunded")
+        self.assertEqual(self.wallet.balance, 71.0)
 
     @patch("backend.services.shopify_order_sync_service.stripe.Refund.create")
     @patch("backend.services.shopify_order_sync_service.stripe.Charge.retrieve")
