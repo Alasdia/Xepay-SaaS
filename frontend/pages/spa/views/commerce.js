@@ -6928,7 +6928,10 @@ async function renderShopifyOrdersSection(container, { silent = false } = {}) {
                         <div class="table-title">Commandes Shopify</div>
                         <div class="page-subtitle">${orders.length} commande(s) - ${data.shop_domain}</div>
                     </div>
-                    <button type="button" class="create-client-btn" id="shopify-open-create-draft-order">+ Créer une commande</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="create-client-btn" id="shopify-resync-payments">Réessayer la synchronisation</button>
+                        <button type="button" class="create-client-btn" id="shopify-open-create-draft-order">+ Créer une commande</button>
+                    </div>
                 </div>
                 ${!orders.length ? `<p class="text-muted">Aucune commande dans cette boutique.</p>` : `
                 <table class="table">
@@ -7617,6 +7620,43 @@ async function renderShopify(container) {
         const createDraftOrderBtn = event.target.closest("#shopify-open-create-draft-order");
         if (createDraftOrderBtn) {
             openDraftOrderModal();
+            return;
+        }
+        const resyncBtn = event.target.closest("#shopify-resync-payments");
+        if (resyncBtn) {
+            // Rattrape manuellement les commandes restées désynchronisées
+            // côté Shopify (panne prolongée, token révoqué...) - voir
+            // POST /shopify/resync, reconcile_unsynced_shopify_payments
+            // (services/shopify_order_sync_service.py). IIFE async : ce
+            // handler délégué n'est pas async lui-même (voir plus haut).
+            (async () => {
+                resyncBtn.disabled = true;
+                const originalText = resyncBtn.textContent;
+                resyncBtn.textContent = "Synchronisation...";
+                try {
+                    const response = await apiFetch("/shopify/resync", { method: "POST" });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || "Échec de la resynchronisation");
+                    const synced = (data.orders_synced || 0) + (data.draft_orders_synced || 0);
+                    const stillFailing = (data.orders_still_failing || 0) + (data.draft_orders_still_failing || 0);
+                    if (synced === 0 && stillFailing === 0) {
+                        showToast("Aucune commande à resynchroniser - tout est déjà à jour", "success");
+                    } else if (synced > 0) {
+                        showToast(
+                            `${synced} commande(s) resynchronisée(s) avec Shopify` + (stillFailing ? ` - ${stillFailing} toujours en échec` : ""),
+                            "success",
+                        );
+                    } else {
+                        showToast(`${stillFailing} commande(s) toujours en échec de synchronisation`, "error");
+                    }
+                    if (activeTabKey === "commandes") await reloadActiveTab({ silent: true });
+                } catch (error) {
+                    showToast(error.message || "Erreur lors de la resynchronisation", "error");
+                } finally {
+                    resyncBtn.disabled = false;
+                    resyncBtn.textContent = originalText;
+                }
+            })();
             return;
         }
         const editProductBtn = event.target.closest("[data-shopify-edit-product]");
