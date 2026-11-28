@@ -10,10 +10,20 @@ process_checkout_session_payment) et ne lève JAMAIS : un problème côté
 Shopify (token révoqué, commande déjà marquée payée manuellement par le
 marchand, panne réseau...) ne doit jamais remettre en cause le paiement
 Xepay déjà crédité au wallet du marchand - best-effort, même logique que
-l'envoi de facture PDF/email dans process_checkout_session_payment."""
+l'envoi de facture PDF/email dans process_checkout_session_payment.
+
+RETRY avec backoff (ajouté le 2026-11-28, même pattern que
+SETTLEMENT_RETRY_DELAYS_SECONDS dans webhook/paiement.py) : un échec
+TRANSITOIRE (rate limit, panne réseau/5xx) laissait jusqu'ici la
+commande définitivement désynchronisée côté Shopify après une seule
+tentative, sans aucun moyen de la rattraper - voir
+_run_shopify_call_with_retries. Ne retente JAMAIS un refus Shopify
+DÉFINITIF (scope manquant, userError métier - ex. commande déjà
+annulée) : aucun nombre de tentatives ne changerait ce résultat."""
 
 import asyncio
 import logging
+import time
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -21,9 +31,49 @@ from sqlalchemy.orm import Session
 from backend.models import ShopifyDraftOrderPayment, ShopifyOrderPayment, ShopifyShop
 from backend.security import decrypt_secret
 from backend.services.notification_service import create_notification
-from backend.services.shopify_service import ShopifyAPIError, complete_draft_order, mark_order_as_paid
+from backend.services.shopify_service import ShopifyAPIError, ShopifyRateLimitError, complete_draft_order, mark_order_as_paid
 
 logger = logging.getLogger(__name__)
+
+# Backoff croissant, même esprit que SETTLEMENT_RETRY_DELAYS_SECONDS
+# (webhook/paiement.py) - 5 tentatives supplémentaires, ~70s de patience
+# cumulée : largement suffisant pour une panne réseau/un rate limit
+# ponctuel, jamais pensé pour une panne Shopify de plusieurs minutes
+# (dans ce cas, le "best-effort" reste assumé - la Notification absente
+# reste le signal fiable que la synchronisation a échoué, voir le
+# docstring des 2 fonctions ci-dessous).
+SHOPIFY_SYNC_RETRY_DELAYS_SECONDS = [2, 5, 10, 20, 30]
+MAX_SHOPIFY_SYNC_ATTEMPTS = len(SHOPIFY_SYNC_RETRY_DELAYS_SECONDS) + 1
+
+
+def _run_shopify_call_with_retries(call, *, log_context: str):
+    """Exécute call() (une coroutine déjà fermée sur ses arguments, ex.
+    `lambda: mark_order_as_paid(shop, token, order_id)`) via asyncio.run,
+    en retentant UNIQUEMENT sur une erreur transitoire :
+    ShopifyRateLimitError (throttling, toujours transitoire par
+    définition), ou ShopifyAPIError dont status_code est None (panne
+    réseau/timeout, voir _admin_graphql) ou >= 500 (panne Shopify).
+    Toute autre ShopifyAPIError (ShopifyScopeError incluse - son
+    status_code vaut 200, ACCESS_DENIED - ou une vraie userError
+    métier) est relevée IMMÉDIATEMENT sans retenter : un refus
+    DÉFINITIF de Shopify ne devient jamais un succès en réessayant."""
+    last_error = None
+    for attempt in range(MAX_SHOPIFY_SYNC_ATTEMPTS):
+        try:
+            return asyncio.run(call())
+        except ShopifyRateLimitError as e:
+            last_error = e
+        except ShopifyAPIError as e:
+            if e.status_code is not None and e.status_code < 500:
+                raise
+            last_error = e
+        if attempt < len(SHOPIFY_SYNC_RETRY_DELAYS_SECONDS):
+            logger.warning(
+                "%s : échec transitoire (tentative %d/%d) - nouvelle tentative dans %ss",
+                log_context, attempt + 1, MAX_SHOPIFY_SYNC_ATTEMPTS, SHOPIFY_SYNC_RETRY_DELAYS_SECONDS[attempt],
+            )
+            time.sleep(SHOPIFY_SYNC_RETRY_DELAYS_SECONDS[attempt])
+    raise last_error
 
 
 def sync_order_paid_with_shopify(db: Session, link, xepay_reference: str) -> None:
@@ -49,14 +99,16 @@ def sync_order_paid_with_shopify(db: Session, link, xepay_reference: str) -> Non
 
     try:
         access_token = decrypt_secret(shop_row.access_token)
-        # asyncio.run() : sûr ici car process_checkout_session_payment
-        # tourne dans un thread du pool (BackgroundTasks sur une fonction
-        # def, pas async def) - jamais appelé depuis l'event loop
-        # principal, donc aucune boucle asyncio déjà en cours dans CE
-        # thread (asyncio.run lèverait sinon RuntimeError).
-        asyncio.run(mark_order_as_paid(
-            order_payment.shop_domain, access_token, order_payment.shopify_order_id
-        ))
+        # asyncio.run() (dans _run_shopify_call_with_retries) : sûr ici
+        # car process_checkout_session_payment tourne dans un thread du
+        # pool (BackgroundTasks sur une fonction def, pas async def) -
+        # jamais appelé depuis l'event loop principal, donc aucune
+        # boucle asyncio déjà en cours dans CE thread (asyncio.run
+        # lèverait sinon RuntimeError).
+        _run_shopify_call_with_retries(
+            lambda: mark_order_as_paid(order_payment.shop_domain, access_token, order_payment.shopify_order_id),
+            log_context=f"orderMarkAsPaid pour la commande Shopify {order_payment.shopify_order_id} ({order_payment.shop_domain})",
+        )
     except ShopifyAPIError:
         logger.exception(
             "Échec orderMarkAsPaid pour la commande Shopify %s (%s)",
@@ -137,9 +189,10 @@ def sync_draft_order_paid_with_shopify(db: Session, link, xepay_reference: str) 
 
     try:
         access_token = decrypt_secret(shop_row.access_token)
-        asyncio.run(complete_draft_order(
-            draft_order_payment.shop_domain, access_token, draft_order_payment.draft_order_gid
-        ))
+        _run_shopify_call_with_retries(
+            lambda: complete_draft_order(draft_order_payment.shop_domain, access_token, draft_order_payment.draft_order_gid),
+            log_context=f"draftOrderComplete pour la commande Shopify (draft {draft_order_payment.draft_order_gid}, {draft_order_payment.shop_domain})",
+        )
     except ShopifyAPIError:
         logger.exception(
             "Échec draftOrderComplete pour la commande Shopify (draft %s, %s)",
