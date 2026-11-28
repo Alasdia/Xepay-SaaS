@@ -1176,6 +1176,20 @@ class ShopifyOrderPayment(Base):
     merchant_id = Column(String, ForeignKey("users.id"), nullable=False)
     marked_paid_at = Column(DateTime(timezone=True), nullable=True)
     xepay_reference = Column(String, nullable=True)
+    # Capturés au moment de marked_paid_at (ajoutés le 2026-11-28, voir
+    # sync_order_paid_with_shopify) - la transaction (SALE ou CAPTURE)
+    # créée par orderMarkAsPaid, SEULE référence utilisable plus tard
+    # pour la rembourser (refundCreate.transactions[].parentId exige
+    # cet id ; gateway doit matcher EXACTEMENT celui de cette
+    # transaction d'origine - "manual" ou le nom réel du moyen de
+    # paiement choisi au checkout selon le cas, jamais déductible a
+    # posteriori de façon fiable sans l'avoir capturé ici).
+    shopify_transaction_id = Column(String, nullable=True)
+    shopify_transaction_gateway = Column(String, nullable=True)
+    # Renseigné une fois le remboursement Xepay répercuté côté Shopify
+    # (voir sync_order_refund_with_shopify) - distinct de marked_paid_at,
+    # une commande peut être payée ET (plus tard) remboursée.
+    refunded_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     __table_args__ = (
@@ -1207,6 +1221,18 @@ class ShopifyDraftOrderPayment(Base):
     merchant_id = Column(String, ForeignKey("users.id"), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     xepay_reference = Column(String, nullable=True)
+    # Renseignés au moment de completed_at (ajoutés le 2026-11-28, voir
+    # sync_draft_order_paid_with_shopify) - draft_order_gid ci-dessus
+    # devient OBSOLÈTE une fois le brouillon complété (draftOrderComplete
+    # le convertit en une vraie Order, avec son PROPRE gid) : sans
+    # shopify_order_gid, aucun moyen de retrouver cette commande pour la
+    # rembourser plus tard. shopify_transaction_id/_gateway : même
+    # raison que sur ShopifyOrderPayment (référence requise par
+    # refundCreate.transactions[].parentId).
+    shopify_order_gid = Column(String, nullable=True)
+    shopify_transaction_id = Column(String, nullable=True)
+    shopify_transaction_gateway = Column(String, nullable=True)
+    refunded_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     __table_args__ = (
