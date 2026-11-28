@@ -7126,10 +7126,15 @@ const SHOPIFY_TABS = [
 // "Buildshop" (demande du 2026-11-25) - rapport de préparation technique
 // de la boutique, PAS de thème/design : chaque ligne vient d'un VRAI
 // appel Shopify (GET /shopify/readiness, jamais une colonne stockée -
-// même principe que les onglets ci-dessus depuis PR #107). Une seule
-// action corrective existe (réparer le webhook commandes) - tout le
-// reste (devise/fuseau horaire/méthode de paiement) reste un SIGNAL
-// affiché pour action manuelle, jamais une correction automatique.
+// même principe que les onglets ci-dessus depuis PR #107). "Réparer
+// les webhooks" (ajouté le 2026-11-28, demande explicite - jusqu'ici
+// ce bouton n'apparaissait QUE si le check "orders_webhook" précis
+// était en warning, alors que POST /shopify/readiness/fix-webhook
+// réenregistre désormais les 11 topics connus, pas seulement celui-là)
+// - toujours visible dans l'en-tête, jamais conditionné à un check
+// précis. Le reste (devise/fuseau horaire/méthode de paiement) reste
+// un SIGNAL affiché pour action manuelle, jamais une correction
+// automatique.
 const SHOPIFY_READINESS_STATUS_ICON = { ok: "✅", warning: "⚠️", error: "❌" };
 
 async function renderShopifyReadinessSection(container, { silent = false } = {}) {
@@ -7157,22 +7162,20 @@ async function renderShopifyReadinessSection(container, { silent = false } = {})
                         <div class="table-title">Configuration de la boutique</div>
                         <div class="page-subtitle">${data.shop_domain}</div>
                     </div>
-                    <button type="button" class="create-client-btn" id="shopify-readiness-refresh">Revérifier</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="create-client-btn" data-shopify-fix-webhook="1">Réparer les webhooks</button>
+                        <button type="button" class="create-client-btn" id="shopify-readiness-refresh">Revérifier</button>
+                    </div>
                 </div>
                 <table class="table">
                     <thead>
-                        <tr><th>Vérification</th><th>Détail</th><th></th></tr>
+                        <tr><th>Vérification</th><th>Détail</th></tr>
                     </thead>
                     <tbody>
                         ${checks.map((c) => `
                             <tr>
                                 <td>${SHOPIFY_READINESS_STATUS_ICON[c.status] || "—"} ${c.label}</td>
                                 <td>${c.detail}</td>
-                                <td class="text-end">
-                                    ${c.key === "orders_webhook" && c.status !== "ok"
-                                        ? `<button type="button" class="shopify-row-action-btn" data-shopify-fix-webhook="1">Réparer</button>`
-                                        : ""}
-                                </td>
                             </tr>
                         `).join("")}
                     </tbody>
