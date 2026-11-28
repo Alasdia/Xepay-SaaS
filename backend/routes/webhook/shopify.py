@@ -331,3 +331,129 @@ async def shopify_customers_create_webhook(request: Request):
     finally:
         db.close()
     return {"ok": True}
+
+
+@router.post("/webhook/shopify/products-update")
+async def shopify_products_update_webhook(request: Request):
+    """Centre de notifications (ajouté le 2026-11-28, demande explicite :
+    le marchand n'était notifié que des CRÉATIONS) - PRODUCTS_UPDATE
+    renvoie l'objet complet (même forme que PRODUCTS_CREATE), même
+    principe de résumé figé, jamais une copie synchronisée."""
+    shop, product = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            title = product.get("title") or "Produit sans titre"
+            create_notification(
+                db, merchant_id, "shopify_product_updated",
+                "Produit modifié sur votre boutique Shopify", title,
+            )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/products-delete")
+async def shopify_products_delete_webhook(request: Request):
+    """Centre de notifications - PRODUCTS_DELETE ne renvoie QUE l'id
+    (confirmé contre la doc officielle Shopify le 2026-11-28, le produit
+    n'existe plus) - jamais de titre à afficher, contrairement à create/
+    update ci-dessus."""
+    shop, payload = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            create_notification(
+                db, merchant_id, "shopify_product_deleted",
+                "Produit supprimé de votre boutique Shopify",
+                f"Produit #{payload.get('id')}" if payload.get("id") else None,
+            )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/customers-update")
+async def shopify_customers_update_webhook(request: Request):
+    """Centre de notifications - même principe que products-update,
+    pour CUSTOMERS_UPDATE (objet complet)."""
+    shop, customer = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            name = " ".join(filter(None, [customer.get("first_name"), customer.get("last_name")])).strip()
+            name = name or customer.get("email") or "Client"
+            create_notification(
+                db, merchant_id, "shopify_customer_updated",
+                "Client modifié sur votre boutique Shopify", name,
+            )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/customers-delete")
+async def shopify_customers_delete_webhook(request: Request):
+    """Centre de notifications - CUSTOMERS_DELETE ne renvoie QUE l'id
+    (même raison que products-delete ci-dessus)."""
+    shop, payload = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            create_notification(
+                db, merchant_id, "shopify_customer_deleted",
+                "Client supprimé de votre boutique Shopify",
+                f"Client #{payload.get('id')}" if payload.get("id") else None,
+            )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/orders-updated")
+async def shopify_orders_updated_webhook(request: Request):
+    """Centre de notifications - ORDERS_UPDATED (TOUTE modification de
+    commande : fulfillment, adresse, statut financier...), sans
+    distinction - une détection fine du "vient de passer payée"
+    exigerait l'état PRÉCÉDENT de la commande (mirroring partiel, hors
+    de question, voir le docstring en tête de fichier). Le paiement via
+    Xepay reste notifié spécifiquement ailleurs (sync_order_paid_with_
+    shopify/sync_draft_order_paid_with_shopify, services/
+    shopify_order_sync_service.py), jamais via ce topic générique."""
+    shop, order = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            order_name = order.get("name") or f"#{order.get('id')}"
+            create_notification(
+                db, merchant_id, "shopify_order_updated",
+                f"Commande {order_name} modifiée sur votre boutique Shopify",
+                order.get("displayFinancialStatus") or order.get("financial_status"),
+            )
+    finally:
+        db.close()
+    return {"ok": True}
+
+
+@router.post("/webhook/shopify/orders-delete")
+async def shopify_orders_delete_webhook(request: Request):
+    """Centre de notifications - ORDERS_DELETE ne renvoie QUE l'id (même
+    raison que products-delete/customers-delete ci-dessus)."""
+    shop, payload = await _verify_shopify_webhook(request)
+    db = SessionLocal()
+    try:
+        merchant_id = _resolve_shop_merchant_id(db, shop)
+        if merchant_id:
+            create_notification(
+                db, merchant_id, "shopify_order_deleted",
+                "Commande supprimée de votre boutique Shopify",
+                f"Commande #{payload.get('id')}" if payload.get("id") else None,
+            )
+    finally:
+        db.close()
+    return {"ok": True}
