@@ -74,6 +74,28 @@ def sync_order_paid_with_shopify(db: Session, link, xepay_reference: str) -> Non
     order_payment.xepay_reference = xepay_reference
     db.commit()
 
+    # Notification (ajoutée le 2026-11-28) - CORRIGE une asymétrie avec
+    # sync_draft_order_paid_with_shopify ci-dessous, qui notifiait déjà
+    # le paiement d'une commande créée depuis Xepay mais pas celui
+    # d'une commande créée SUR la boutique et payée via le gateway
+    # manuel "Xepay" (ce cas-ci) - le marchand ne doit pas comprendre
+    # "payée via Xepay" uniquement pour une moitié des commandes
+    # possibles. Volontairement APRÈS le commit : un échec de
+    # notification ne doit jamais faire perdre le marquage déjà
+    # committé (create_notification ne lève jamais de toute façon, mais
+    # même précaution que sync_draft_order_paid_with_shopify).
+    try:
+        create_notification(
+            db, order_payment.merchant_id, "shopify_order_paid",
+            "Commande Shopify payée via Xepay",
+            f"La commande {order_payment.shopify_order_id} vient d'être payée par le client via un lien Xepay.",
+        )
+    except Exception:
+        logger.exception(
+            "Échec notification de paiement pour la commande Shopify %s (%s)",
+            order_payment.shopify_order_id, order_payment.shop_domain,
+        )
+
 
 def sync_draft_order_paid_with_shopify(db: Session, link, xepay_reference: str) -> None:
     """Pendant de sync_order_paid_with_shopify ci-dessus pour une commande

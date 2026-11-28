@@ -93,6 +93,40 @@ SHOPIFY_PRODUCTS_CREATE_WEBHOOK_URL = os.getenv(
 SHOPIFY_CUSTOMERS_CREATE_WEBHOOK_URL = os.getenv(
     "SHOPIFY_CUSTOMERS_CREATE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/customers-create"
 )
+# Modification/suppression (ajoutés le 2026-11-28, même esprit que les
+# topics *_CREATE ci-dessus - demande explicite : le marchand n'était
+# notifié QUE des créations, jamais des modifications/suppressions
+# faites directement sur sa boutique). PRODUCTS_UPDATE/CUSTOMERS_UPDATE
+# renvoient l'objet complet (même forme que *_CREATE) ; PRODUCTS_DELETE/
+# CUSTOMERS_DELETE/ORDERS_DELETE ne renvoient QUE l'id (confirmé contre
+# la doc officielle Shopify le 2026-11-28) - jamais un titre/nom/email à
+# afficher pour ceux-là. ORDERS_UPDATED (pas "ORDERS_UPDATE", seul topic
+# commande au nom irrégulier) notifie TOUTE modification de commande
+# (fulfillment, adresse, statut financier...), sans distinction - une
+# détection fine du "vient de passer payée" exigerait de connaître
+# l'état PRÉCÉDENT de la commande, donc un mirroring partiel ; hors de
+# question (voir discussion du 2026-11-28). Le paiement via Xepay reste
+# notifié spécifiquement ailleurs (sync_order_paid_with_shopify/
+# sync_draft_order_paid_with_shopify, services/
+# shopify_order_sync_service.py), jamais via ce topic générique.
+SHOPIFY_PRODUCTS_UPDATE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_PRODUCTS_UPDATE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/products-update"
+)
+SHOPIFY_PRODUCTS_DELETE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_PRODUCTS_DELETE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/products-delete"
+)
+SHOPIFY_CUSTOMERS_UPDATE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_CUSTOMERS_UPDATE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/customers-update"
+)
+SHOPIFY_CUSTOMERS_DELETE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_CUSTOMERS_DELETE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/customers-delete"
+)
+SHOPIFY_ORDERS_UPDATED_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_ORDERS_UPDATED_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/orders-updated"
+)
+SHOPIFY_ORDERS_DELETE_WEBHOOK_URL = os.getenv(
+    "SHOPIFY_ORDERS_DELETE_WEBHOOK_URL", "https://api.xepay.finance/webhook/shopify/orders-delete"
+)
 # Nom EXACT de la méthode de paiement manuelle que le marchand doit créer
 # lui-même dans Settings > Payments > Manual payment methods de son admin
 # Shopify (aucune API ne permet de la créer, voir le docstring de routes/
@@ -481,6 +515,44 @@ async def register_customer_created_webhook(shop: str, access_token: str) -> Non
     shopify_customers_create_webhook, qui ne crée qu'un évènement
     ponctuel, jamais une copie synchronisée du client."""
     await _register_webhook_topic(shop, access_token, "CUSTOMERS_CREATE", SHOPIFY_CUSTOMERS_CREATE_WEBHOOK_URL)
+
+
+async def register_product_updated_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - voir routes/webhook/shopify.py::
+    shopify_products_update_webhook."""
+    await _register_webhook_topic(shop, access_token, "PRODUCTS_UPDATE", SHOPIFY_PRODUCTS_UPDATE_WEBHOOK_URL)
+
+
+async def register_product_deleted_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - voir routes/webhook/shopify.py::
+    shopify_products_delete_webhook."""
+    await _register_webhook_topic(shop, access_token, "PRODUCTS_DELETE", SHOPIFY_PRODUCTS_DELETE_WEBHOOK_URL)
+
+
+async def register_customer_updated_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - voir routes/webhook/shopify.py::
+    shopify_customers_update_webhook."""
+    await _register_webhook_topic(shop, access_token, "CUSTOMERS_UPDATE", SHOPIFY_CUSTOMERS_UPDATE_WEBHOOK_URL)
+
+
+async def register_customer_deleted_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - voir routes/webhook/shopify.py::
+    shopify_customers_delete_webhook."""
+    await _register_webhook_topic(shop, access_token, "CUSTOMERS_DELETE", SHOPIFY_CUSTOMERS_DELETE_WEBHOOK_URL)
+
+
+async def register_order_updated_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - "ORDERS_UPDATED" (pas "ORDERS_UPDATE",
+    seul topic commande au nom irrégulier, confirmé contre le schéma
+    GraphQL Shopify le 2026-11-28) - voir routes/webhook/shopify.py::
+    shopify_orders_updated_webhook."""
+    await _register_webhook_topic(shop, access_token, "ORDERS_UPDATED", SHOPIFY_ORDERS_UPDATED_WEBHOOK_URL)
+
+
+async def register_order_deleted_webhook(shop: str, access_token: str) -> None:
+    """Centre de notifications - voir routes/webhook/shopify.py::
+    shopify_orders_delete_webhook."""
+    await _register_webhook_topic(shop, access_token, "ORDERS_DELETE", SHOPIFY_ORDERS_DELETE_WEBHOOK_URL)
 
 
 async def mark_order_as_paid(shop: str, access_token: str, order_id) -> dict:
