@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from backend.models import ShopifyDraftOrderPayment, ShopifyOrderPayment, ShopifyShop
+from backend.models import Link, Payment, ShopifyDraftOrderPayment, ShopifyOrderPayment, ShopifyShop
 from backend.security import decrypt_secret
 from backend.services.notification_service import create_notification
 from backend.services.shopify_service import ShopifyAPIError, ShopifyRateLimitError, complete_draft_order, mark_order_as_paid
@@ -38,10 +38,10 @@ logger = logging.getLogger(__name__)
 # Backoff croissant, même esprit que SETTLEMENT_RETRY_DELAYS_SECONDS
 # (webhook/paiement.py) - 5 tentatives supplémentaires, ~70s de patience
 # cumulée : largement suffisant pour une panne réseau/un rate limit
-# ponctuel, jamais pensé pour une panne Shopify de plusieurs minutes
-# (dans ce cas, le "best-effort" reste assumé - la Notification absente
-# reste le signal fiable que la synchronisation a échoué, voir le
-# docstring des 2 fonctions ci-dessous).
+# ponctuel, jamais pensé pour une panne Shopify de plusieurs minutes ni
+# pour un token révoqué au moment du paiement - voir
+# reconcile_unsynced_shopify_payments plus bas pour ces 2 cas (panne
+# prolongée, reconnexion après révocation), ajoutée le 2026-11-28.
 SHOPIFY_SYNC_RETRY_DELAYS_SECONDS = [2, 5, 10, 20, 30]
 MAX_SHOPIFY_SYNC_ATTEMPTS = len(SHOPIFY_SYNC_RETRY_DELAYS_SECONDS) + 1
 
@@ -221,3 +221,87 @@ def sync_draft_order_paid_with_shopify(db: Session, link, xepay_reference: str) 
             "Échec notification de paiement pour la commande Shopify (draft %s, %s)",
             draft_order_payment.draft_order_gid, draft_order_payment.shop_domain,
         )
+
+
+def _resolve_xepay_reference_for_link(db: Session, link) -> str | None:
+    """Retrouve le "xepay_reference" tel qu'il aurait été passé à
+    sync_order_paid_with_shopify/sync_draft_order_paid_with_shopify au
+    moment réel du paiement (voir process_checkout_session_payment,
+    webhook/paiement.py : reference_key = pi_id ou, à défaut, l'id de
+    la session Stripe) - pour une reconciliation, on ne dispose plus de
+    cette valeur en mémoire, seulement du Payment déjà committé.
+    stripe_payment_intent_id couvre l'immense majorité des cas (pi_id
+    quasi toujours présent) ; Payment.id en repli plutôt qu'un None qui
+    empêcherait toute reconciliation pour une ligne par ailleurs bien
+    payée."""
+    payment = (
+        db.query(Payment)
+        .filter(Payment.link_id == link.id, Payment.status == "paid")
+        .order_by(Payment.created_at.desc())
+        .first()
+    )
+    if not payment:
+        return None
+    return payment.stripe_payment_intent_id or payment.id
+
+
+def reconcile_unsynced_shopify_payments(db: Session, shop_domain: str) -> dict:
+    """Rattrape les commandes Shopify restées désynchronisées après un
+    échec DÉFINITIF de sync_order_paid_with_shopify/sync_draft_order_
+    paid_with_shopify (ajoutée le 2026-11-28, après constat que ni le
+    retry avec backoff ci-dessus ni rien d'autre ne couvraient : un
+    token révoqué au moment du paiement, ou une panne Shopify plus
+    longue que les ~70s de patience du retry).
+
+    Appelée (1) best-effort juste après une connexion/reconnexion OAuth
+    réussie (shopify_callback, routes/shopify.py - le nouveau token
+    peut réussir là où l'ancien a échoué) et (2) à la demande via
+    POST /shopify/resync (bouton "Réessayer la synchronisation",
+    Commerce > Shopify) - même fonction dans les 2 cas, jamais dupliquée.
+
+    Ne lève JAMAIS : chaque ligne non synchronisée est traitée
+    indépendamment (sync_order_paid_with_shopify/sync_draft_order_paid_
+    with_shopify elles-mêmes ne lèvent déjà jamais, mais une ligne sans
+    Payment "paid" associé - donc pas encore réellement payée côté
+    Xepay - est simplement ignorée, ce n'est pas une erreur) - un échec
+    sur une commande ne doit jamais empêcher de traiter les suivantes.
+    Retourne un petit résumé (jamais exposé tel quel au client - voir
+    routes/shopify.py) pour logguer/afficher combien de lignes ont
+    réellement été rattrapées."""
+    result = {"orders_synced": 0, "orders_still_failing": 0, "draft_orders_synced": 0, "draft_orders_still_failing": 0}
+
+    unsynced_orders = (
+        db.query(ShopifyOrderPayment)
+        .filter(ShopifyOrderPayment.shop_domain == shop_domain, ShopifyOrderPayment.marked_paid_at.is_(None))
+        .all()
+    )
+    for order_payment in unsynced_orders:
+        link = db.query(Link).filter(Link.id == order_payment.link_id).first()
+        reference = _resolve_xepay_reference_for_link(db, link) if link else None
+        if not link or not reference:
+            continue
+        sync_order_paid_with_shopify(db, link, reference)
+        db.refresh(order_payment)
+        if order_payment.marked_paid_at:
+            result["orders_synced"] += 1
+        else:
+            result["orders_still_failing"] += 1
+
+    unsynced_draft_orders = (
+        db.query(ShopifyDraftOrderPayment)
+        .filter(ShopifyDraftOrderPayment.shop_domain == shop_domain, ShopifyDraftOrderPayment.completed_at.is_(None))
+        .all()
+    )
+    for draft_order_payment in unsynced_draft_orders:
+        link = db.query(Link).filter(Link.id == draft_order_payment.link_id).first()
+        reference = _resolve_xepay_reference_for_link(db, link) if link else None
+        if not link or not reference:
+            continue
+        sync_draft_order_paid_with_shopify(db, link, reference)
+        db.refresh(draft_order_payment)
+        if draft_order_payment.completed_at:
+            result["draft_orders_synced"] += 1
+        else:
+            result["draft_orders_still_failing"] += 1
+
+    return result

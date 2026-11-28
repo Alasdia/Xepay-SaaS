@@ -77,6 +77,7 @@ from backend.models import (
 from backend.routes.buildness import _get_latest_company
 from backend.security import create_shopify_state_token, decode_shopify_state_token, decrypt_secret, encrypt_secret
 from backend.services.email_service import send_shopify_payment_link_email, send_shopify_store_request_internal_email
+from backend.services.shopify_order_sync_service import reconcile_unsynced_shopify_payments
 from backend.services.buildshop_service import (
     get_buildshop_readiness,
     provision_catalog,
@@ -356,6 +357,16 @@ async def shopify_callback(request: Request, db: Session = Depends(get_db)):
         await register_order_deleted_webhook(shop, access_token)
     except ShopifyAPIError:
         logger.exception("Échec de l'enregistrement du webhook orders/delete pour %s", shop)
+
+    # Rattrape les commandes restées désynchronisées côté Shopify avant
+    # cette (re)connexion (ajouté le 2026-11-28) - le nouveau token peut
+    # réussir là où l'ancien a échoué (ex. token révoqué au moment du
+    # paiement). Best-effort, même raison que les webhooks ci-dessus :
+    # un échec ici ne doit jamais faire échouer le callback OAuth.
+    try:
+        reconcile_unsynced_shopify_payments(db, shop)
+    except Exception:
+        logger.exception("Échec de la reconciliation des paiements Shopify pour %s", shop)
 
     # Redirige vers l'admin Shopify de la boutique (jamais vers
     # app.xepay.finance) : une app embarquée doit rester embarquée après
@@ -891,6 +902,27 @@ def list_shopify_draft_orders(
             for draft_payment, link in rows
         ]
     }
+
+
+@router.post("/shopify/resync")
+def resync_shopify_payments(
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_shopify_data")),
+):
+    """Bouton "Réessayer la synchronisation" (Commerce > Shopify, ajouté
+    le 2026-11-28) - complète le retry automatique avec backoff
+    (sync_order_paid_with_shopify/sync_draft_order_paid_with_shopify,
+    shopify_order_sync_service.py) pour les 2 cas qu'il ne couvre pas :
+    une panne Shopify plus longue que ses ~70s de patience, ou un
+    marchand qui préfère réessayer manuellement plutôt que d'attendre
+    une reconnexion (voir aussi le rattrapage automatique dans
+    shopify_callback). Même capacité que les autres écritures Shopify
+    (manage_shopify_data)."""
+    shop_row = _get_connected_shop(db, membership.workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+    result = reconcile_unsynced_shopify_payments(db, shop_row.shop_domain)
+    return {"shop_domain": shop_row.shop_domain, **result}
 
 
 # =========================================================
