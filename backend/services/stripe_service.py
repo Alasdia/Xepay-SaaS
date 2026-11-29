@@ -102,27 +102,7 @@ def create_checkout_session(
                 # (pdf_service.py, supprimé) - voir webhook/paiement.py,
                 # fetch_stripe_invoice_pdf, qui va la relire pour l'envoyer
                 # au marchand par email.
-                #
-                # metadata.payment_type="payment_link" ci-dessous : CRITIQUE
-                # (voir incident double-crédit 2026-11-29) - cette Invoice
-                # déclenche aussi invoice.paid côté Stripe, que process_
-                # invoice_paid_event (webhook/stripe.py) traite normalement
-                # comme une vraie Facture/Abonnement Connect et crédite le
-                # wallet - en plus du crédit déjà fait par checkout.session.
-                # completed pour CE MÊME paiement (webhook/paiement.py).
-                # Sans ce marqueur, chaque paiement par lien était crédité
-                # deux fois (une fois par reference=payment_intent_id, une
-                # fois par reference=invoice_id). process_invoice_paid_event
-                # ignore désormais toute Invoice portant ce marqueur.
-                invoice_creation={
-                    "enabled": True,
-                    "invoice_data": {
-                        "metadata": {
-                            "source": "xepay",
-                            "payment_type": "payment_link",
-                        }
-                    },
-                },
+                invoice_creation={"enabled": True},
                 payment_intent_data={
                     "application_fee_amount": application_fee_amount,
                       "metadata": {

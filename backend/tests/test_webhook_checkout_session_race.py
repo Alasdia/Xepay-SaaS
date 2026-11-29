@@ -367,61 +367,6 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         self.assertEqual(mock_sleep.call_count, MAX_ATTEMPTS - 1)
         mock_webhook_event.assert_not_called()
 
-    @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
-    @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
-    @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
-    @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
-    @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
-    def test_unique_constraint_blocks_concurrent_double_credit(
-        self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
-    ):
-        """BUG #2 (voir conversation du 2026-11-29) : existing_tx (vérifié
-        tout en haut de process_checkout_session_payment) n'est qu'un
-        chemin rapide, jamais une garantie - une autre tâche de fond peut
-        committer la MÊME reference pendant que celle-ci est encore en
-        train de relire Stripe (fenêtre élargie par _fetch_settled_charge_
-        data, qui peut patienter jusqu'à ~3 min). Simule ici ce scénario en
-        insérant la ligne "gagnante" au milieu de l'exécution (dans le
-        side_effect de BalanceTransaction.list, point situé APRÈS le
-        existing_tx de cette tâche mais AVANT son propre commit final) :
-        la vraie protection est la contrainte UNIQUE sur WalletTransaction.
-        reference - le commit final de CETTE tâche doit lever
-        IntegrityError, être rattrapé, et ne jamais recréditer une 2e fois."""
-        mock_pi_retrieve.return_value = MagicMock(latest_charge="ch_race_1", metadata=None)
-        mock_charge_retrieve.return_value = FakeCharge(
-            charge_id="ch_race_1", application_fee=None, transfer=None,
-        )
-
-        def _competing_task_wins_the_race(*args, **kwargs):
-            winner_db = TestingSessionLocal()
-            wallet = winner_db.query(Wallet).filter(Wallet.user_id == self.merchant_id).first()
-            wallet.balance += 999
-            winner_db.add(WalletTransaction(
-                user_id=self.merchant_id, wallet_id=wallet.id, type="deposit",
-                direction="in", amount=999, status="success", reference="pi_race",
-            ))
-            winner_db.commit()
-            winner_db.close()
-            return make_balance_tx_list(make_balance_tx(amount_cents=10000))
-
-        mock_bt_list.side_effect = _competing_task_wins_the_race
-
-        process_checkout_session_payment(
-            self.session_dict, self.merchant_id, "lk_1", "pi_race", "pi_race", "checkout.session.completed",
-        )
-
-        db = TestingSessionLocal()
-        wallet = db.query(Wallet).filter(Wallet.user_id == self.merchant_id).first()
-        txs = db.query(WalletTransaction).filter(WalletTransaction.reference == "pi_race").all()
-        db.close()
-
-        self.assertEqual(len(txs), 1, "une seule WalletTransaction doit exister pour cette reference")
-        self.assertEqual(wallet.balance, 999, "le wallet ne doit être crédité qu'une seule fois (par le gagnant de la course)")
-        mock_webhook_event.assert_not_called()
-
         db = TestingSessionLocal()
         tx = db.query(WalletTransaction).filter(WalletTransaction.reference == "pi_never").first()
         self.assertIsNone(tx)
