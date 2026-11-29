@@ -30,6 +30,7 @@ from backend.services.security_log_service import log_security_event, resolve_lo
 from backend.services import commission_service
 from backend.services import permission_service
 from backend.services.stripe_service import ensure_merchant_stripe_account
+from backend.services import stripe_branding_service
 from backend.security import hash_password, verify_password, decrypt_secret
 from math import ceil
 import requests
@@ -164,6 +165,10 @@ def signup(
                 )
             except stripe.error.StripeError as e:
                 print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
+            try:
+                stripe_branding_service.apply_default_branding(account.id)
+            except Exception as e:
+                print("❌ ERREUR branding par défaut :", repr(e))
             profile = Profile(user_id=new_user.id, stripe_account_id=account.id)
             db.add(profile)
             db.commit()
@@ -444,6 +449,10 @@ def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_toke
                 )
             except stripe.error.StripeError as e:
                 print("❌ ERREUR tax_reporting_us_1099_k (google signup):", repr(e))
+            try:
+                stripe_branding_service.apply_default_branding(account.id)
+            except Exception as e:
+                print("❌ ERREUR branding par défaut (google signup):", repr(e))
             profile = Profile(user_id=user.id, stripe_account_id=account.id)
             db.add(profile)
 

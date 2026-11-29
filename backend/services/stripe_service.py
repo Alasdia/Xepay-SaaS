@@ -3,6 +3,7 @@ import os
 from decimal import Decimal
 from backend.models import Link, UserDB, Profile
 from backend.services import commission_service
+from backend.services import stripe_branding_service
 import stripe
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
@@ -30,6 +31,10 @@ def ensure_merchant_stripe_account(db, profile: Profile, user: UserDB):
             )
         except stripe.error.StripeError as e:
             print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
+        try:
+            stripe_branding_service.apply_default_branding(account.id)
+        except Exception as e:
+            print("❌ ERREUR branding par défaut :", repr(e))
         profile.stripe_account_id = account.id
         db.commit()
         return account
@@ -91,6 +96,13 @@ def create_checkout_session(
             session = stripe.checkout.Session.create(
                 mode=mode,
                 customer_email=None,
+                # Génère automatiquement une Invoice Stripe (et son
+                # invoice_pdf, brandé au nom du compte connecté - voir
+                # stripe_branding_service) à la place de l'ancien PDF maison
+                # (pdf_service.py, supprimé) - voir webhook/paiement.py,
+                # fetch_stripe_invoice_pdf, qui va la relire pour l'envoyer
+                # au marchand par email.
+                invoice_creation={"enabled": True},
                 payment_intent_data={
                     "application_fee_amount": application_fee_amount,
                       "metadata": {

@@ -5,10 +5,7 @@ from backend.database import SessionLocal
 from backend.models import UserDB, Wallet
 from backend.models import Payment, WalletTransaction, Link, Profile
 from backend.models import Webhook, WebhookDeliveryLog
-from backend.services.pdf_service import generate_invoice_pdf
-from backend.services.email_service import send_payment_email
 from backend.services.email_service import (
-    send_payment_email,
     send_merchant_notification,
     send_payment_failed_email,
     send_payment_refunded_email,
@@ -28,6 +25,7 @@ import hashlib
 import uuid
 import json
 import time
+import requests
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, ROUND_DOWN
 import os
@@ -140,6 +138,57 @@ def _resolve_stripe_fee_amount(connected_account_id, destination_balance_tx, amo
             return None, False
         return destination_balance_tx.fee / 100, False
     return _estimate_stripe_fee_amount(amount_usd, card_country), True
+
+
+def _download_pdf_link(url):
+    """url : lien public pré-signé par Stripe (invoice_pdf, credit note pdf)
+    - jamais un fichier files.stripe.com, qui lui exige une authentification
+    Basic (voir routes/reports.py) - aucune authentification nécessaire
+    ici."""
+    if not url:
+        return None
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    return resp.content
+
+
+def fetch_stripe_invoice_pdf(invoice_id, stripe_account_id):
+    """Relit l'Invoice Stripe générée par invoice_creation sur la Checkout
+    Session (voir create_checkout_session, stripe_service.py) et télécharge
+    son invoice_pdf - brandé au nom du compte connecté (ou du branding par
+    défaut Xepay, voir stripe_branding_service.apply_default_branding),
+    envoyé ensuite au marchand (send_merchant_notification) à la place de
+    l'ancien PDF maison (pdf_service.py, supprimé). None si invoice_id est
+    vide (paiement sans invoice associée) ou si l'Invoice/le PDF n'est pas
+    encore disponible."""
+    if not invoice_id:
+        return None
+    stripe_kwargs = {"stripe_account": stripe_account_id} if stripe_account_id else {}
+    invoice = stripe.Invoice.retrieve(invoice_id, **stripe_kwargs)
+    return _download_pdf_link(invoice.invoice_pdf)
+
+
+def create_refund_credit_note_pdf(invoice_id, refund_id, refund_amount, stripe_account_id):
+    """Émet une Credit Note Stripe pour CE remboursement (voir
+    charge.refunded ci-dessous) et télécharge son PDF - une Credit Note est
+    toujours rattachée à une Invoice (jamais directement à un
+    Charge/PaymentIntent), d'où Payment.stripe_invoice_id. `amount` posé au
+    montant du remboursement (le seul champ réellement requis par l'API
+    avec `invoice`, voir docs Stripe) - amount_refunded de `refunds[0]` est
+    laissé par défaut (= tout le refund), les deux coïncident ici
+    puisqu'une seule Credit Note est émise par remboursement. None si
+    invoice_id/refund_id est vide (paiement sans Invoice associée - créé
+    avant ce champ - ou remboursement sans refund identifiable)."""
+    if not invoice_id or not refund_id:
+        return None
+    stripe_kwargs = {"stripe_account": stripe_account_id} if stripe_account_id else {}
+    credit_note = stripe.CreditNote.create(
+        invoice=invoice_id,
+        amount=refund_amount,
+        refunds=[{"refund": refund_id}],
+        **stripe_kwargs,
+    )
+    return _download_pdf_link(credit_note.pdf)
 
 
 def process_checkout_session_payment(session_dict, user_id, link_id, reference_key, pi_id, event_type, connected_account_id=None):
@@ -352,6 +401,7 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
             charge_type="direct" if connected_account_id else "destination",
             stripe_metadata=intent.metadata.to_dict() if intent and intent.metadata else None,
             stripe_session_id=session_dict.get("id"),
+            stripe_invoice_id=session_dict.get("invoice"),
             stripe_account_id=profile.stripe_account_id,
             stripe_payment_intent_id=pi_id,
             charge_id=charge_id,
@@ -372,12 +422,11 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         db.add(payment)
         db.flush()
         try:
-            pdf_path = generate_invoice_pdf(payment, user.email)
-            send_payment_email(email_client, pdf_path)
             if is_notification_enabled(user, "paiements.payment_received"):
-                send_merchant_notification(user.email, payment)
+                invoice_pdf_bytes = fetch_stripe_invoice_pdf(session_dict.get("invoice"), connected_account_id)
+                send_merchant_notification(user.email, payment, pdf_bytes=invoice_pdf_bytes)
         except Exception as e:
-            print(f"⚠️ Erreur génération PDF/Email: {e}")
+            print(f"⚠️ Erreur récupération facture Stripe/email marchand: {e}")
         print("💰 AVANT CREDIT WALLET")
         print("user_id:", user_id)
         print("wallet_id:", wallet.id)
@@ -550,6 +599,7 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                     print(f"⚠️ InvoicePayment.list a échoué pour payment_intent={pi_id}: {e}")
 
             just_refunded = bool(tx and tx.status != "refunded")
+            latest_refund = None
             if just_refunded:
                 tx.status = "refunded"
                 # object_data (le Charge) porte la liste des Refund qui lui
@@ -558,7 +608,8 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                 refunds_list = getattr(object_data, "refunds", None)
                 refunds_data = getattr(refunds_list, "data", None) or []
                 if refunds_data:
-                    tx.refund_id = max(refunds_data, key=lambda r: r.created).id
+                    latest_refund = max(refunds_data, key=lambda r: r.created)
+                    tx.refund_id = latest_refund.id
                 wallet = db.query(Wallet).filter(Wallet.id == tx.wallet_id).first()
                 if wallet:
                     wallet.balance -= tx.amount
@@ -575,7 +626,18 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                 db.refresh(tx)
                 user = db.query(UserDB).filter(UserDB.id == tx.user_id).first()
                 if user and user.email and is_notification_enabled(user, "paiements.payment_refunded"):
-                    send_payment_refunded_email(user.email, tx.amount)
+                    credit_note_pdf_bytes = None
+                    if payment and latest_refund:
+                        try:
+                            credit_note_pdf_bytes = create_refund_credit_note_pdf(
+                                payment.stripe_invoice_id,
+                                latest_refund.id,
+                                latest_refund.amount,
+                                connected_account_id,
+                            )
+                        except Exception as e:
+                            print(f"⚠️ Erreur création Credit Note Stripe: {e}")
+                    send_payment_refunded_email(user.email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
                 if user:
                     background_tasks.add_task(send_webhook_event, user.id, "refund.issued", {
                         "reference": reference,
