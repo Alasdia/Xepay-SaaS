@@ -831,6 +831,13 @@ class Payment(Base):
     stripe_session_id = Column(String, nullable=True)
     stripe_account_id = Column(String, nullable=True)
     stripe_payment_intent_id = Column(String, nullable=True, index=True)
+    # Invoice Stripe générée par invoice_creation sur la Checkout Session
+    # (voir stripe_service.create_checkout_session) - None si le paiement
+    # n'en a pas (ex: créé avant ce changement). Nécessaire pour émettre une
+    # Credit Note au remboursement (voir webhook/paiement.py,
+    # create_refund_credit_note_pdf) : une Credit Note est toujours
+    # rattachée à une Invoice, jamais directement à un Charge/PaymentIntent.
+    stripe_invoice_id = Column(String, nullable=True)
     # ID du Charge Stripe (intent.latest_charge côté lien, latest_charge.id
     # côté facture/abonnement) - capturé tel quel à la création du Payment.
     # Seul moyen fiable de retrouver ce Payment depuis le webhook

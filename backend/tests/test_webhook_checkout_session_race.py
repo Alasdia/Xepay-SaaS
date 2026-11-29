@@ -143,14 +143,13 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
     def test_dedup_skips_without_any_stripe_call(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         db = TestingSessionLocal()
         db.add(WalletTransaction(
@@ -172,8 +171,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.Transfer.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.ApplicationFee.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
@@ -182,7 +180,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     def test_card_payment_resolves_in_one_attempt_when_everything_available(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
         mock_fee_retrieve, mock_transfer_retrieve,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         """Cas nominal : balance_transaction, application_fee et transfer
         tous disponibles dès le premier essai -> un seul appel à chaque
@@ -222,8 +220,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.Transfer.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.ApplicationFee.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
@@ -232,7 +229,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     def test_link_payment_retries_until_fee_and_transfer_propagate(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
         mock_fee_retrieve, mock_transfer_retrieve,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         """Reproduit le constat réel (Link) : balance_transaction disponible
         dès le 1er essai, mais application_fee/transfer n'apparaissent sur le
@@ -275,14 +272,13 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
     def test_retries_until_balance_transaction_itself_propagates(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         """Reproduit le constat réel (carte classique) : balance_transaction
         absent aux 2 premiers essais, disponible à partir du 3e -> ne doit
@@ -311,14 +307,13 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
     def test_payment_is_kept_even_if_fee_and_transfer_never_propagate(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         """balance_transaction disponible, mais application_fee/transfer ne
         se résolvent jamais même après MAX_SETTLEMENT_ATTEMPTS : le paiement
@@ -348,14 +343,13 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.send_payment_email")
-    @patch("backend.routes.webhook.paiement.generate_invoice_pdf")
+    @patch("backend.routes.webhook.paiement.fetch_stripe_invoice_pdf")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
     def test_gives_up_after_max_attempts_when_balance_transaction_never_found(
         self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_pdf, mock_email, mock_merchant_email, mock_webhook_event, mock_sleep,
+        mock_invoice_pdf, mock_merchant_email, mock_webhook_event, mock_sleep,
     ):
         """balance_transaction jamais trouvé après MAX_SETTLEMENT_ATTEMPTS :
         l'échec reste interne à la tâche de fond (pas de levée visible),

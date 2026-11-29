@@ -14,8 +14,58 @@ introuvable pour Account.modify ("No such file"), Stripe distinguant
 l'espace de fichiers de la plateforme de celui du compte connecté.
 """
 import io
+from pathlib import Path
 
 import stripe
+
+# Logo/icône Xepay posés par défaut sur un compte connecté tout juste créé
+# (voir apply_default_branding, appelée depuis routes/users.py et
+# stripe_service.ensure_merchant_stripe_account) - sans ça, un marchand qui
+# n'a pas encore configuré son propre branding reçoit des reçus/Invoices
+# Stripe au style générique plutôt qu'à la marque Xepay, pour un direct
+# charge (voir docstring du module ci-dessus). apple-touch-icon.png est le
+# seul asset Xepay déjà carré et >=128px (contrainte Stripe sur business_
+# icon) - les autres logos du repo (frontend/pages/assets/xepay-logo*.png)
+# sont tous en format portrait.
+_ASSETS_ROOT = Path(__file__).resolve().parents[2] / "frontend" / "pages"
+DEFAULT_ICON_PATH = _ASSETS_ROOT / "apple-touch-icon.png"
+DEFAULT_LOGO_PATH = _ASSETS_ROOT / "assets" / "xepay-logo-complet-full.png"
+DEFAULT_PRIMARY_COLOR = "#b45309"
+DEFAULT_SECONDARY_COLOR = "#0b1138"
+
+# Cache process (jamais persisté côté Xepay, voir docstring du module) -
+# un seul upload de chaque fichier par process plutôt qu'un à chaque signup.
+_default_icon_file_id: str | None = None
+_default_logo_file_id: str | None = None
+
+
+def _get_default_icon_file_id() -> str:
+    global _default_icon_file_id
+    if _default_icon_file_id is None:
+        _default_icon_file_id = upload_branding_file(DEFAULT_ICON_PATH.read_bytes(), "business_icon")
+    return _default_icon_file_id
+
+
+def _get_default_logo_file_id() -> str:
+    global _default_logo_file_id
+    if _default_logo_file_id is None:
+        _default_logo_file_id = upload_branding_file(DEFAULT_LOGO_PATH.read_bytes(), "business_logo")
+    return _default_logo_file_id
+
+
+def apply_default_branding(account_id: str) -> None:
+    """Pose le branding Xepay (icône, logo, couleurs) sur un compte connecté
+    qui vient d'être créé - à appeler uniquement à la création, avant que le
+    marchand n'ait eu l'occasion d'en configurer un lui-même via
+    /stripe/connect/branding (update_account_branding ci-dessous), qui
+    l'écrasera normalement par la suite."""
+    update_account_branding(
+        account_id=account_id,
+        icon_file_id=_get_default_icon_file_id(),
+        logo_file_id=_get_default_logo_file_id(),
+        primary_color=DEFAULT_PRIMARY_COLOR,
+        secondary_color=DEFAULT_SECONDARY_COLOR,
+    )
 
 
 def upload_branding_file(data: bytes, purpose: str) -> str:
