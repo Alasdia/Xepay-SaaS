@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Header, HTTPException, BackgroundTasks
 import stripe
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from backend.database import SessionLocal
 from backend.models import UserDB, Wallet
 from backend.models import Payment, WalletTransaction, Link, Profile
@@ -52,7 +53,7 @@ SETTLEMENT_RETRY_DELAYS_SECONDS = [2, 3, 5, 8, 10, 15, 20, 20, 20, 20, 20, 20, 2
 MAX_SETTLEMENT_ATTEMPTS = len(SETTLEMENT_RETRY_DELAYS_SECONDS) + 1
 
 
-def _fetch_settled_charge_data(charge_id, stripe_account=None):
+def _fetch_settled_charge_data(charge_id, stripe_account=None, reference_key=None, pi_id=None):
     """Relit le Charge et sa BalanceTransaction jusqu'à ce que les deux
     soient disponibles (balance_transaction est strictement requis, le
     calcul du montant/commission/frais Stripe en dépend tous les trois -
@@ -72,7 +73,18 @@ def _fetch_settled_charge_data(charge_id, stripe_account=None):
     stripe_payment_webhook) corrigent de toute façon respectivement
     stripe_fee_amount/available_at et application_fee_requested dès que
     Stripe a fini de les régler, sans sondage, et recalculent
-    balance_transaction_net dès que les deux valeurs sont connues."""
+    balance_transaction_net dès que les deux valeurs sont connues.
+
+    LIMITE CONNUE (architecturale, pas de correctif immédiat) : si
+    balance_transaction n'est toujours pas disponible après
+    MAX_SETTLEMENT_ATTEMPTS (~3 min cumulées de patience), cette fonction
+    retourne balance_tx=None - l'appelant (process_checkout_session_payment)
+    lève alors une exception, le paiement n'est jamais créé, et Stripe ne
+    retentera jamais (la route a déjà répondu "ok" avant de lancer cette
+    tâche de fond) : le paiement est définitivement perdu côté Xepay tant
+    que personne ne le retrouve manuellement. reference_key/pi_id
+    permettent seulement de retrouver ces cas en prod (log ci-dessous) -
+    aucune reprise automatique n'existe à ce jour."""
     stripe_kwargs = {"stripe_account": stripe_account} if stripe_account else {}
     charge_dict = None
     balance_tx = None
@@ -85,6 +97,14 @@ def _fetch_settled_charge_data(charge_id, stripe_account=None):
             break
         if attempt < len(SETTLEMENT_RETRY_DELAYS_SECONDS):
             time.sleep(SETTLEMENT_RETRY_DELAYS_SECONDS[attempt])
+    if balance_tx is None:
+        import logging
+        logging.getLogger(__name__).error(
+            "balance_transaction indisponible après %s tentatives (~3 min) - "
+            "paiement perdu côté Xepay (Stripe ne retentera pas) : "
+            "charge_id=%s reference_key=%s pi_id=%s stripe_account=%s",
+            MAX_SETTLEMENT_ATTEMPTS, charge_id, reference_key, pi_id, stripe_account,
+        )
     return charge_dict, balance_tx
 
 
@@ -193,6 +213,51 @@ def create_refund_credit_note_pdf(invoice_id, refund_id, refund_amount, stripe_a
     return _download_pdf_link(credit_note.pdf)
 
 
+def _compute_partial_refund_update(tx_amount, tx_refund_id, latest_refund, charge_fully_refunded, rate_used):
+    """Calcule la mise à jour à appliquer à un WalletTransaction pour CE
+    remboursement précis (latest_refund) - fonction pure (aucun accès DB/
+    Stripe), testable isolément.
+
+    BUG CRITIQUE corrigé ici (voir conversation du 2026-11-29) : le code
+    précédent débitait tx.amount EN ENTIER à chaque remboursement (même
+    partiel) et passait tx.status à "refunded" dès le premier, ce qui
+    bloquait tout remboursement partiel suivant (la garde étant
+    `tx.status != "refunded"`). L'idempotence se fait maintenant sur
+    refund.id (tx_refund_id), pas sur tx.status : un 2e remboursement
+    partiel, avec un refund.id différent du précédent, est donc toujours
+    traité, même si le 1er a déjà fait passer le statut à
+    "partially_refunded".
+
+    rate_used : MÊME taux de change que celui appliqué au crédit initial
+    (Payment.rate_used) - jamais recalculé à l'instant T (le taux a pu
+    bouger entre-temps, même principe que commission_rate_applied dans
+    process_checkout_session_payment). La commission Xepay n'étant jamais
+    remboursée (voir le commentaire de politique dans le handler
+    charge.refunded), le montant à débiter est la conversion directe du
+    remboursement Stripe, sans recalcul de commission.
+
+    Retourne None si ce refund a déjà été appliqué (tx_refund_id ==
+    latest_refund.id) ou s'il n'y a aucun refund exploitable - le handler
+    ne doit alors rien modifier (aucun nouveau crédit/débit)."""
+    if latest_refund is None:
+        return None
+    if tx_refund_id == latest_refund.id:
+        return None
+    refund_amount_local = int((latest_refund.amount / 100) * float(rate_used))
+    new_tx_amount = round(tx_amount - refund_amount_local, 2)
+    # "refunded" seulement si Stripe confirme le remboursement complet de la
+    # charge (charge_fully_refunded) OU si le solde restant dû au marchand
+    # est tombé à 0/en dessous - jamais sur la simple existence d'UN refund,
+    # qui peut n'être que partiel.
+    new_status = "refunded" if (charge_fully_refunded or new_tx_amount <= 0) else "partially_refunded"
+    return {
+        "refund_amount_local": refund_amount_local,
+        "new_tx_amount": new_tx_amount,
+        "new_status": new_status,
+        "refund_id": latest_refund.id,
+    }
+
+
 def process_checkout_session_payment(session_dict, user_id, link_id, reference_key, pi_id, event_type, connected_account_id=None):
     """Traite, après que la réponse HTTP ait déjà été renvoyée à Stripe, la
     part de checkout.session.completed qui dépend du règlement Stripe.
@@ -240,7 +305,10 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
 
         if intent and intent.latest_charge:
             charge_id = intent.latest_charge
-            charge_dict, balance_tx = _fetch_settled_charge_data(intent.latest_charge, stripe_account=connected_account_id)
+            charge_dict, balance_tx = _fetch_settled_charge_data(
+                intent.latest_charge, stripe_account=connected_account_id,
+                reference_key=reference_key, pi_id=pi_id,
+            )
             payment_method_details = charge_dict.get("payment_method_details", {})
             card_info = payment_method_details.get("card", {})
             card_brand = card_info.get("brand")
@@ -322,7 +390,16 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         # resolve_commission_rate uniquement pour les intents créés avant
         # le déploiement de ce champ (metadata absente).
         commission_rate = None
-        raw_commission_rate = intent.metadata.commission_rate_applied if intent and intent.metadata else None
+        # intent.metadata est un StripeObject, pas un dict : .get() lève
+        # AttributeError dessus ("'get' is a dict method, but a
+        # StripeObject is not a dict", vérifié sur stripe-python 15.6.1) et
+        # un accès attribut direct (.commission_rate_applied) lève
+        # AttributeError si la clé est absente (intent créé avant ce champ,
+        # ou nouvelle version de l'API Stripe) - jamais None silencieusement
+        # comme un vrai dict.get(). .to_dict() convertit d'abord en dict réel,
+        # sur lequel .get() est alors sûr.
+        intent_metadata = intent.metadata.to_dict() if intent and intent.metadata else {}
+        raw_commission_rate = intent_metadata.get("commission_rate_applied")
         if raw_commission_rate:
             try:
                 commission_rate = Decimal(raw_commission_rate)
@@ -473,7 +550,24 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
             card_exp_year=card_exp_year
         )
         db.add(tx)
-        db.commit()
+        # Filet de sécurité anti-double-crédit (voir incident 2026-11-29) :
+        # existing_tx (tout en haut de cette fonction, et dans la route
+        # avant même de lancer cette tâche de fond) n'est qu'une
+        # optimisation de chemin rapide, jamais une garantie - deux tâches
+        # de fond peuvent toutes les deux le passer avant que l'une d'elles
+        # n'ait committé (la fenêtre entre les deux est large : plusieurs
+        # relectures Stripe, dont _fetch_settled_charge_data qui peut
+        # patienter jusqu'à ~3 min). La vraie garantie est la contrainte
+        # UNIQUE sur WalletTransaction.reference (voir migration dédiée) :
+        # si une autre tâche a gagné la course, ce commit lève IntegrityError
+        # - on rollback et on s'arrête SANS re-créditer wallet.balance (déjà
+        # modifié en mémoire ci-dessus, jamais persisté).
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            print(f"⚠️ Doublon détecté sur reference={reference_key} (contrainte UNIQUE) - traitement déjà effectué par une autre tâche, abandon sans recréditer")
+            return
 
         # Facture Stripe (Invoice PDF) + emails client/marchand - best-effort,
         # DOIT rester après le commit ci-dessus (même principe que la
@@ -621,21 +715,43 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                 except stripe.error.StripeError as e:
                     print(f"⚠️ InvoicePayment.list a échoué pour payment_intent={pi_id}: {e}")
 
-            just_refunded = bool(tx and tx.status != "refunded")
-            latest_refund = None
+            # object_data (le Charge) porte la liste des Refund qui lui sont
+            # attachés ; on garde le plus récent (il peut y en avoir
+            # plusieurs sur des remboursements partiels successifs) - extrait
+            # AVANT de décider just_refunded, voir _compute_partial_refund_
+            # update (idempotence par refund.id, pas par tx.status).
+            refunds_list = getattr(object_data, "refunds", None)
+            refunds_data = getattr(refunds_list, "data", None) or []
+            latest_refund = max(refunds_data, key=lambda r: r.created) if refunds_data else None
+
+            refund_update = None
+            if tx:
+                # Même taux que le crédit initial (Payment.rate_used) -
+                # repli sur le taux de change courant uniquement pour un tx
+                # sans Payment associé (facture/abonnement, voir ci-dessus),
+                # même filet que dans process_checkout_session_payment.
+                if payment and payment.rate_used:
+                    rate_used = payment.rate_used
+                else:
+                    row = db.execute(text("""
+                        SELECT rate FROM exchange_rates
+                        WHERE from_currency = 'USD' AND to_currency = 'XOF'
+                    """)).fetchone()
+                    rate_used = row.rate if row else 600
+                refund_update = _compute_partial_refund_update(
+                    tx.amount, tx.refund_id, latest_refund, bool(object_data.refunded), rate_used
+                )
+
+            just_refunded = bool(refund_update)
+            refund_amount_local = None
             if just_refunded:
-                tx.status = "refunded"
-                # object_data (le Charge) porte la liste des Refund qui lui
-                # sont attachés ; on garde le plus récent (il peut y en
-                # avoir plusieurs sur des remboursements partiels successifs).
-                refunds_list = getattr(object_data, "refunds", None)
-                refunds_data = getattr(refunds_list, "data", None) or []
-                if refunds_data:
-                    latest_refund = max(refunds_data, key=lambda r: r.created)
-                    tx.refund_id = latest_refund.id
+                refund_amount_local = refund_update["refund_amount_local"]
+                tx.amount = refund_update["new_tx_amount"]
+                tx.status = refund_update["new_status"]
+                tx.refund_id = refund_update["refund_id"]
                 wallet = db.query(Wallet).filter(Wallet.id == tx.wallet_id).first()
                 if wallet:
-                    wallet.balance -= tx.amount
+                    wallet.balance -= refund_amount_local
 
             # Commit inconditionnel : avant, imbriqué dans le bloc
             # just_refunded ci-dessus, payment.status se perdait
@@ -661,29 +777,33 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                         print(f"⚠️ Erreur création Credit Note Stripe: {e}")
                 if payment and payment.client_email:
                     try:
-                        send_client_refund_email(payment.client_email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
+                        send_client_refund_email(payment.client_email, refund_amount_local, pdf_bytes=credit_note_pdf_bytes)
                     except Exception as e:
                         print(f"⚠️ Erreur email remboursement client: {e}")
                 if user and user.email and is_notification_enabled(user, "paiements.payment_refunded"):
                     try:
-                        send_payment_refunded_email(user.email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
+                        send_payment_refunded_email(user.email, refund_amount_local, pdf_bytes=credit_note_pdf_bytes)
                     except Exception as e:
                         print(f"⚠️ Erreur email remboursement marchand: {e}")
                 if user:
                     background_tasks.add_task(send_webhook_event, user.id, "refund.issued", {
                         "reference": reference,
-                        "amount": tx.amount,
-                        "status": "refunded"
+                        "amount": refund_amount_local,
+                        "status": tx.status
                     })
 
                 # Synchronisation Shopify (ajoutée le 2026-11-28, filet
                 # de rattrapage pour un remboursement initié DIRECTEMENT
                 # dans le dashboard Stripe, hors de POST /payments/{id}/
                 # refund - payout.py, qui appelle déjà l'équivalent).
-                # amount_refunded (Stripe, en cents) : cumulé sur la
-                # charge, correct ici puisque just_refunded ne vaut True
-                # qu'UNE fois (même simplification "pas de prorata" que
-                # le reste de ce bloc - voir le commentaire plus haut).
+                # amount_refunded (Stripe, en cents) : cumulé sur la charge -
+                # just_refunded peut désormais valoir True plusieurs fois
+                # (une fois par remboursement partiel distinct, voir
+                # _compute_partial_refund_update), mais sync_order_refund_
+                # with_shopify / sync_draft_order_refund_with_shopify
+                # restent par ailleurs déjà idempotentes de leur côté
+                # (no-op si refunded_at déjà posé, voir shopify_order_sync_
+                # service.py) - rien à changer ici.
                 # Best-effort : un échec ici ne doit jamais faire
                 # échouer ce webhook, déjà répondu 200 à Stripe de toute
                 # façon.
