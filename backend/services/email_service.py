@@ -58,12 +58,9 @@ def send_merchant_notification(to_email, payment, pdf_bytes=None):
     """pdf_bytes : contenu de l'Invoice Stripe (invoice_pdf) du paiement,
     déjà brandée au nom du compte connecté du marchand (voir
     webhook/paiement.py, fetch_stripe_invoice_pdf) - remplace l'ancien PDF
-    maison (pdf_service.py, supprimé). Le client reçoit le même PDF
-    séparément via send_client_invoice_email - invoice_creation seul
-    n'envoie rien au client (confirmé : il faut en plus que CE marchand
-    ait coché "Email customers about: Successful payments" dans son propre
-    Dashboard Stripe, un réglage que Xepay ne contrôle pas), donc on ne
-    peut pas compter sur Stripe pour ça. None si l'Invoice n'a pas pu être
+    maison (pdf_service.py, supprimé) envoyé au CLIENT, qui n'existe plus :
+    Stripe envoie déjà son propre reçu au client, seul le marchand n'avait
+    jusqu'ici qu'un email texte. None si l'Invoice n'a pas pu être
     récupérée (ex: paiement sans invoice_creation, notification envoyée
     quand même, sans pièce jointe)."""
     payload = {
@@ -110,80 +107,6 @@ def send_merchant_notification(to_email, payment, pdf_bytes=None):
     print(response.status_code)
     print(response.text)
     print("MERCHANT EMAIL SENT")
-
-
-def send_client_invoice_email(to_email, pdf_bytes=None):
-    """Même Invoice Stripe (invoice_pdf) que send_merchant_notification,
-    envoyée cette fois au CLIENT (le payeur) - remplace l'ancien PDF maison
-    (pdf_service.py, supprimé). pdf_bytes=None : le mail de confirmation
-    part quand même, sans pièce jointe (Invoice pas encore disponible)."""
-    payload = {
-        "from": RESEND_FROM_ADDRESS,
-        "to": [to_email],
-        "subject": "Paiement confirmé",
-        "html": f"""
-            <h2>Paiement confirmé ✅</h2>
-            <p>Merci pour votre paiement.</p>
-            {"<p>Votre facture est jointe à cet email.</p>" if pdf_bytes else ""}
-        """
-    }
-    if pdf_bytes:
-        payload["attachments"] = [
-            {
-                "filename": "facture.pdf",
-                "content": base64.b64encode(pdf_bytes).decode("utf-8"),
-                "type": "application/pdf"
-            }
-        ]
-
-    response = requests.post(
-        "https://api.resend.com/emails",
-        headers={
-            "Authorization": f"Bearer {RESEND_API_KEY}",
-            "Content-Type": "application/json"
-        },
-        json=payload
-    )
-
-    print(response.status_code)
-    print(response.text)
-    print("CLIENT INVOICE EMAIL SENT")
-
-
-def send_client_refund_email(to_email, amount, pdf_bytes=None):
-    """Même Credit Note Stripe (pdf) que send_payment_refunded_email,
-    envoyée cette fois au CLIENT (le payeur)."""
-    payload = {
-        "from": RESEND_FROM_ADDRESS,
-        "to": [to_email],
-        "subject": "Remboursement effectué",
-        "html": f"""
-            <h2>Remboursement confirmé 🔄</h2>
-            <p>Un montant de <b>{amount}</b> vous a été remboursé.</p>
-            {"<p>La note de crédit est jointe à cet email.</p>" if pdf_bytes else ""}
-        """
-    }
-    if pdf_bytes:
-        payload["attachments"] = [
-            {
-                "filename": "note_de_credit.pdf",
-                "content": base64.b64encode(pdf_bytes).decode("utf-8"),
-                "type": "application/pdf"
-            }
-        ]
-
-    response = requests.post(
-        "https://api.resend.com/emails",
-        headers={
-            "Authorization": f"Bearer {RESEND_API_KEY}",
-            "Content-Type": "application/json"
-        },
-        json=payload
-    )
-
-    print(response.status_code)
-    print(response.text)
-    print("CLIENT REFUND EMAIL SENT")
 
 def send_subscription_email(
     to_email,
