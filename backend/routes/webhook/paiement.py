@@ -7,6 +7,8 @@ from backend.models import Payment, WalletTransaction, Link, Profile
 from backend.models import Webhook, WebhookDeliveryLog
 from backend.services.email_service import (
     send_merchant_notification,
+    send_client_invoice_email,
+    send_client_refund_email,
     send_payment_failed_email,
     send_payment_refunded_email,
     is_notification_enabled
@@ -422,11 +424,20 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         db.add(payment)
         db.flush()
         try:
-            if is_notification_enabled(user, "paiements.payment_received"):
-                invoice_pdf_bytes = fetch_stripe_invoice_pdf(session_dict.get("invoice"), connected_account_id)
-                send_merchant_notification(user.email, payment, pdf_bytes=invoice_pdf_bytes)
+            invoice_pdf_bytes = fetch_stripe_invoice_pdf(session_dict.get("invoice"), connected_account_id)
         except Exception as e:
-            print(f"⚠️ Erreur récupération facture Stripe/email marchand: {e}")
+            invoice_pdf_bytes = None
+            print(f"⚠️ Erreur récupération facture Stripe: {e}")
+        if email_client:
+            try:
+                send_client_invoice_email(email_client, pdf_bytes=invoice_pdf_bytes)
+            except Exception as e:
+                print(f"⚠️ Erreur email facture client: {e}")
+        if is_notification_enabled(user, "paiements.payment_received"):
+            try:
+                send_merchant_notification(user.email, payment, pdf_bytes=invoice_pdf_bytes)
+            except Exception as e:
+                print(f"⚠️ Erreur email facture marchand: {e}")
         print("💰 AVANT CREDIT WALLET")
         print("user_id:", user_id)
         print("wallet_id:", wallet.id)
@@ -625,19 +636,27 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
             if just_refunded:
                 db.refresh(tx)
                 user = db.query(UserDB).filter(UserDB.id == tx.user_id).first()
+                credit_note_pdf_bytes = None
+                if payment and latest_refund:
+                    try:
+                        credit_note_pdf_bytes = create_refund_credit_note_pdf(
+                            payment.stripe_invoice_id,
+                            latest_refund.id,
+                            latest_refund.amount,
+                            connected_account_id,
+                        )
+                    except Exception as e:
+                        print(f"⚠️ Erreur création Credit Note Stripe: {e}")
+                if payment and payment.client_email:
+                    try:
+                        send_client_refund_email(payment.client_email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
+                    except Exception as e:
+                        print(f"⚠️ Erreur email remboursement client: {e}")
                 if user and user.email and is_notification_enabled(user, "paiements.payment_refunded"):
-                    credit_note_pdf_bytes = None
-                    if payment and latest_refund:
-                        try:
-                            credit_note_pdf_bytes = create_refund_credit_note_pdf(
-                                payment.stripe_invoice_id,
-                                latest_refund.id,
-                                latest_refund.amount,
-                                connected_account_id,
-                            )
-                        except Exception as e:
-                            print(f"⚠️ Erreur création Credit Note Stripe: {e}")
-                    send_payment_refunded_email(user.email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
+                    try:
+                        send_payment_refunded_email(user.email, tx.amount, pdf_bytes=credit_note_pdf_bytes)
+                    except Exception as e:
+                        print(f"⚠️ Erreur email remboursement marchand: {e}")
                 if user:
                     background_tasks.add_task(send_webhook_event, user.id, "refund.issued", {
                         "reference": reference,
