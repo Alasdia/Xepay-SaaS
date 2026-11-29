@@ -638,7 +638,16 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
             # Pays d'émission de la carte, pour _estimate_stripe_fee_amount
             # (même rôle que card_country dans process_checkout_session_
             # payment) - lu directement sur l'event, pas de nouvel appel.
-            payment_method_details = object_data.get("payment_method_details") or {}
+            # object_data est le Charge StripeObject brut (pas .to_dict()),
+            # même piège que Bug #3 (intent.metadata) : .get() dessus lève
+            # AttributeError ("'get' is a dict method, but a Charge is not a
+            # dict"), confirmé en prod (journalctl, 2026-11-29 02:13:25 -
+            # 500 systématique sur ce handler, Stripe retentait charge.
+            # updated en boucle). payment_method_details, une fois récupéré
+            # via getattr, est lui-même un StripeObject imbriqué - même
+            # conversion .to_dict() nécessaire avant d'y faire .get("card").
+            payment_method_details_obj = getattr(object_data, "payment_method_details", None)
+            payment_method_details = payment_method_details_obj.to_dict() if payment_method_details_obj else {}
             card_country = (payment_method_details.get("card") or {}).get("country")
             # Voir _resolve_stripe_fee_amount - réel (destination charge) ou
             # estimé (direct charge, voir stripe_fee_is_estimated).
