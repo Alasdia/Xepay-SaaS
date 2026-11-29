@@ -107,23 +107,6 @@ def process_invoice_paid_event(
             "invoice_id": invoice_id,
         }
 
-    # Invoice générée par invoice_creation sur la Checkout Session d'un
-    # paiement par lien (voir stripe_service.create_checkout_session) -
-    # existe uniquement pour produire un invoice_pdf présentable, PAS une
-    # vraie Facture/Abonnement Connect : ce paiement est déjà (ou sera)
-    # crédité par checkout.session.completed (webhook/paiement.py), sous
-    # reference=payment_intent_id. Sans ce garde-fou, le même paiement était
-    # crédité une seconde fois ici sous reference=invoice_id (incident
-    # 2026-11-29) - ce marqueur ne dépend d'aucun ordre d'arrivée des deux
-    # webhooks (contrairement à un lookup sur Payment.stripe_invoice_id, pas
-    # fiable si invoice.paid arrive avant que ce Payment n'existe).
-    invoice_metadata = invoice_data.get("metadata") or {}
-    if invoice_metadata.get("payment_type") == "payment_link":
-        return {
-            "status": "ignored_payment_link_invoice",
-            "invoice_id": invoice_id,
-        }
-
     if not connected_account_id:
         raise ValueError("Compte Connect absent de l'événement facture")
 
