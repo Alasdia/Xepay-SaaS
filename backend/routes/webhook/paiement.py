@@ -423,6 +423,21 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         )
         db.add(payment)
         db.flush()
+        try:
+            invoice_pdf_bytes = fetch_stripe_invoice_pdf(session_dict.get("invoice"), connected_account_id)
+        except Exception as e:
+            invoice_pdf_bytes = None
+            print(f"⚠️ Erreur récupération facture Stripe: {e}")
+        if email_client:
+            try:
+                send_client_invoice_email(email_client, pdf_bytes=invoice_pdf_bytes)
+            except Exception as e:
+                print(f"⚠️ Erreur email facture client: {e}")
+        if is_notification_enabled(user, "paiements.payment_received"):
+            try:
+                send_merchant_notification(user.email, payment, pdf_bytes=invoice_pdf_bytes)
+            except Exception as e:
+                print(f"⚠️ Erreur email facture marchand: {e}")
         print("💰 AVANT CREDIT WALLET")
         print("user_id:", user_id)
         print("wallet_id:", wallet.id)
@@ -474,33 +489,6 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         )
         db.add(tx)
         db.commit()
-
-        # Facture Stripe (Invoice PDF) + emails client/marchand - best-effort,
-        # DOIT rester après le commit ci-dessus (même principe que la
-        # synchro Shopify juste en dessous) : le paiement Xepay est déjà
-        # acquis (wallet crédité) avant même de tenter ce bloc. Avant ce
-        # correctif, ces appels réseau (Stripe + Resend, potentiellement
-        # plusieurs secondes) vivaient AVANT le crédit du wallet et son
-        # commit - élargissant la fenêtre entre la vérification anti-doublon
-        # (existing_tx, tout en haut de cette fonction) et son verrou réel
-        # (ce commit), au point de laisser passer un double crédit sur un
-        # même événement (reference_key) en prod lors d'un envoi dupliqué du
-        # webhook par Stripe.
-        try:
-            invoice_pdf_bytes = fetch_stripe_invoice_pdf(session_dict.get("invoice"), connected_account_id)
-        except Exception as e:
-            invoice_pdf_bytes = None
-            print(f"⚠️ Erreur récupération facture Stripe: {e}")
-        if email_client:
-            try:
-                send_client_invoice_email(email_client, pdf_bytes=invoice_pdf_bytes)
-            except Exception as e:
-                print(f"⚠️ Erreur email facture client: {e}")
-        if is_notification_enabled(user, "paiements.payment_received"):
-            try:
-                send_merchant_notification(user.email, payment, pdf_bytes=invoice_pdf_bytes)
-            except Exception as e:
-                print(f"⚠️ Erreur email facture marchand: {e}")
 
         # Lien créé pour une commande Shopify (voir routes/webhook/
         # shopify.py, Link.link_metadata.xepay_type) : fait suivre le
