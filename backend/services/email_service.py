@@ -54,14 +54,14 @@ def is_notification_enabled(user, event_key: str, legacy_flag: bool | None = Non
     return True
 
 
-def send_payment_email(to_email, pdf_path):
-
-    print("PDF PATH:", pdf_path)
-    print("PDF EXISTS:", os.path.exists(pdf_path))
-
-    with open(pdf_path, "rb") as f:
-        pdf_base64 = base64.b64encode(f.read()).decode("utf-8")
-
+def send_payment_link_invoice_email(to_email, amount, currency, invoice_pdf, hosted_invoice_url):
+    """Envoyée quand l'Invoice Stripe auto-générée par invoice_creation
+    (voir stripe_service.create_checkout_session) est marquée payée -
+    toujours après checkout.session.completed, qui a déjà crédité le
+    wallet (voir process_payment_link_invoice_paid). Même pattern que
+    send_subscription_email : lien direct vers invoice_pdf/
+    hosted_invoice_url (pré-signés par Stripe), pas de téléchargement/
+    attachement base64 côté Xepay."""
     response = requests.post(
         "https://api.resend.com/emails",
         headers={
@@ -71,21 +71,46 @@ def send_payment_email(to_email, pdf_path):
         json={
             "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
-            "subject": "Paiement reçu",
-            "html": """
+            "subject": "Votre facture Xepay",
+            "html": f"""
                 <h2>Paiement confirmé ✅</h2>
-                <p>Votre facture PDF est jointe.</p>
-            """,
-            "attachments": [
-                {
-                    "filename": "facture.pdf",
-                    "content": pdf_base64,
-                    "type": "application/pdf"
-                }
-            ]
+                <p>Montant : <b>{amount} {currency}</b></p>
+                <p>Votre facture est prête :</p>
+                <a href="{invoice_pdf}">Télécharger le PDF</a>
+                <br><br>
+                <a href="{hosted_invoice_url}">Voir la facture</a>
+            """
         }
     )
+    print(response.status_code)
+    print(response.text)
 
+def send_merchant_invoice_email(to_email, payment, invoice_pdf, hosted_invoice_url):
+    response = requests.post(
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "from": RESEND_FROM_ADDRESS,
+            "to": [to_email],
+            "subject": "Facture disponible pour votre paiement reçu",
+            "html": f"""
+                <h2>Facture disponible ✅</h2>
+                <p>
+                    Paiement de
+                    <b>{payment.amount} {payment.currency}</b>
+                </p>
+                <p>
+                    Client : {payment.client_email}
+                </p>
+                <a href="{invoice_pdf}">Télécharger le PDF</a>
+                <br><br>
+                <a href="{hosted_invoice_url}">Voir la facture</a>
+            """
+        }
+    )
     print(response.status_code)
     print(response.text)
 

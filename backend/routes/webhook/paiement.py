@@ -5,13 +5,12 @@ from backend.database import SessionLocal
 from backend.models import UserDB, Wallet
 from backend.models import Payment, WalletTransaction, Link, Profile
 from backend.models import Webhook, WebhookDeliveryLog
-from backend.services.pdf_service import generate_invoice_pdf
-from backend.services.email_service import send_payment_email
 from backend.services.email_service import (
-    send_payment_email,
     send_merchant_notification,
     send_payment_failed_email,
     send_payment_refunded_email,
+    send_payment_link_invoice_email,
+    send_merchant_invoice_email,
     is_notification_enabled
 )
 from backend.services.webhook_service import send_webhook_event
@@ -354,6 +353,7 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
             stripe_session_id=session_dict.get("id"),
             stripe_account_id=profile.stripe_account_id,
             stripe_payment_intent_id=pi_id,
+            stripe_invoice_id=session_dict.get("invoice"),
             charge_id=charge_id,
             payment_method_id=payment_method_id,
             payment_method_type=payment_method_type,
@@ -372,12 +372,10 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         db.add(payment)
         db.flush()
         try:
-            pdf_path = generate_invoice_pdf(payment, user.email)
-            send_payment_email(email_client, pdf_path)
             if is_notification_enabled(user, "paiements.payment_received"):
                 send_merchant_notification(user.email, payment)
         except Exception as e:
-            print(f"⚠️ Erreur génération PDF/Email: {e}")
+            print(f"⚠️ Erreur notification marchand: {e}")
         print("💰 AVANT CREDIT WALLET")
         print("user_id:", user_id)
         print("wallet_id:", wallet.id)
@@ -466,6 +464,49 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         print(f"⚠️ Échec différé checkout.session.completed (reference={reference_key}): {e}")
     finally:
         db.close()
+
+
+def process_payment_link_invoice_paid(invoice_data: dict, db) -> dict:
+    """L'Invoice auto-générée par invoice_creation (voir
+    stripe_service.create_checkout_session) n'est qu'un document a
+    posteriori d'un paiement déjà crédité via checkout.session.completed
+    (process_checkout_session_payment ci-dessus, identifié par
+    Payment.stripe_invoice_id) - NE JAMAIS créditer le wallet ici
+    (incident du 2026-11-29 : double crédit par invoice.paid sur ce même
+    type de facture, voir PR #196/#197, depuis reverté). Appelée par
+    routes/webhook/stripe.py uniquement quand invoice.metadata.payment_type
+    == "payment_link", jamais pour une vraie Facture Connect/abonnement
+    (qui reste sur process_invoice_paid_event)."""
+    invoice_id = invoice_data["id"]
+    payment = db.query(Payment).filter(
+        Payment.stripe_invoice_id == invoice_id
+    ).first()
+    if not payment:
+        return {"status": "payment_not_found", "invoice_id": invoice_id}
+
+    invoice_pdf = invoice_data.get("invoice_pdf")
+    hosted_invoice_url = invoice_data.get("hosted_invoice_url")
+
+    if payment.client_email:
+        try:
+            send_payment_link_invoice_email(
+                payment.client_email, payment.amount, payment.currency,
+                invoice_pdf, hosted_invoice_url,
+            )
+        except Exception as e:
+            print(f"⚠️ Erreur email facture client: {e}")
+
+    user = db.query(UserDB).filter(UserDB.id == payment.user_id).first()
+    if user and is_notification_enabled(user, "paiements.payment_received"):
+        try:
+            send_merchant_invoice_email(
+                user.email, payment, invoice_pdf, hosted_invoice_url,
+            )
+        except Exception as e:
+            print(f"⚠️ Erreur email facture marchand: {e}")
+
+    return {"status": "sent", "invoice_id": invoice_id, "payment_id": payment.id}
+
 
 @router.post("/webhook/payment")
 async def stripe_payment_webhook(request: Request, background_tasks: BackgroundTasks, stripe_signature: str = Header(None, alias="stripe-signature")):

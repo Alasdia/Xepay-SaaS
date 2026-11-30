@@ -13,7 +13,7 @@ from backend.services.stripe_service import (create_connect_invoice, create_conn
 from backend.services import commission_service, stripe_branding_service
 from backend.services import rate_limit as rate_limit_service
 from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, is_notification_enabled
-from backend.routes.webhook.paiement import _estimate_stripe_fee_amount
+from backend.routes.webhook.paiement import _estimate_stripe_fee_amount, process_payment_link_invoice_paid
 import stripe
 import os
 
@@ -636,16 +636,26 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
             )
 
             if event_type == "invoice.paid":
-                result = process_invoice_paid_event(
-                    invoice_data=invoice_data,
-                    connected_account_id=connected_account_id,
-                    db=db,
-                )
+                if invoice_data.get("metadata", {}).get("payment_type") == "payment_link":
+                    result = process_payment_link_invoice_paid(
+                        invoice_data=invoice_data,
+                        db=db,
+                    )
+                    logger.info(
+                        "Facture (paiement par lien) traitée : %s",
+                        result,
+                    )
+                else:
+                    result = process_invoice_paid_event(
+                        invoice_data=invoice_data,
+                        connected_account_id=connected_account_id,
+                        db=db,
+                    )
 
-                logger.info(
-                    "Traitement facture/abonnement Connect : %s",
-                    result,
-                )
+                    logger.info(
+                        "Traitement facture/abonnement Connect : %s",
+                        result,
+                    )
             else:
                 logger.info(
                     "Événement facture Connect : type=%s invoice_id=%s",
