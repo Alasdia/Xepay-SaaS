@@ -112,17 +112,22 @@ class TestProcessPaymentLinkInvoicePaid(unittest.TestCase):
 
     @patch("backend.routes.webhook.paiement.send_merchant_invoice_email")
     @patch("backend.routes.webhook.paiement.send_payment_link_invoice_email")
-    def test_returns_payment_not_found_when_no_matching_invoice(
+    def test_raises_when_no_matching_payment_yet(
         self, mock_client_email, mock_merchant_email,
     ):
+        """Constaté en prod le 2026-11-30 : invoice.paid peut arriver avant
+        que process_checkout_session_payment (tâche de fond) ait fini de
+        créer le Payment. Lever (plutôt que renvoyer un no-op silencieux)
+        fait répondre 500 au webhook, et Stripe retente la livraison plus
+        tard - quand le Payment existera."""
         db = TestingSessionLocal()
-        result = process_payment_link_invoice_paid(
-            {"id": "in_does_not_exist", "status": "paid"},
-            db,
-        )
+        with self.assertRaises(ValueError):
+            process_payment_link_invoice_paid(
+                {"id": "in_does_not_exist", "status": "paid"},
+                db,
+            )
         db.close()
 
-        self.assertEqual(result["status"], "payment_not_found")
         mock_client_email.assert_not_called()
         mock_merchant_email.assert_not_called()
 

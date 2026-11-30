@@ -476,13 +476,22 @@ def process_payment_link_invoice_paid(invoice_data: dict, db) -> dict:
     type de facture, voir PR #196/#197, depuis reverté). Appelée par
     routes/webhook/stripe.py uniquement quand invoice.metadata.payment_type
     == "payment_link", jamais pour une vraie Facture Connect/abonnement
-    (qui reste sur process_invoice_paid_event)."""
+    (qui reste sur process_invoice_paid_event).
+
+    Constaté en prod le 2026-11-30 : invoice.paid peut arriver AVANT que
+    process_checkout_session_payment (tâche de fond avec sa propre boucle
+    de retry d'attente de propagation Stripe, jusqu'à MAX_SETTLEMENT_ATTEMPTS)
+    n'ait fini de créer le Payment - jusqu'à ~49s d'écart observés. Lever
+    plutôt que renvoyer un no-op silencieux (même principe que
+    process_invoice_paid_event) : l'exception remonte au handler webhook,
+    qui répond 500 à Stripe, qui retentera la livraison - le Payment
+    existera alors forcément."""
     invoice_id = invoice_data["id"]
     payment = db.query(Payment).filter(
         Payment.stripe_invoice_id == invoice_id
     ).first()
     if not payment:
-        return {"status": "payment_not_found", "invoice_id": invoice_id}
+        raise ValueError(f"Payment introuvable pour l'Invoice {invoice_id} (payment_link)")
 
     invoice_pdf = invoice_data.get("invoice_pdf")
     hosted_invoice_url = invoice_data.get("hosted_invoice_url")
