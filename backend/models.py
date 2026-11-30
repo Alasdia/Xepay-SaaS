@@ -831,6 +831,12 @@ class Payment(Base):
     stripe_session_id = Column(String, nullable=True)
     stripe_account_id = Column(String, nullable=True)
     stripe_payment_intent_id = Column(String, nullable=True, index=True)
+    # ID de l'Invoice Stripe auto-générée par invoice_creation sur la
+    # Checkout Session (voir stripe_service.create_checkout_session) -
+    # permet au webhook invoice.paid de retrouver ce Payment pour envoyer
+    # la facture (routes/webhook/paiement.py, process_payment_link_invoice_paid)
+    # SANS jamais créditer le wallet une seconde fois à cette occasion.
+    stripe_invoice_id = Column(String, nullable=True, index=True)
     # ID du Charge Stripe (intent.latest_charge côté lien, latest_charge.id
     # côté facture/abonnement) - capturé tel quel à la création du Payment.
     # Seul moyen fiable de retrouver ce Payment depuis le webhook

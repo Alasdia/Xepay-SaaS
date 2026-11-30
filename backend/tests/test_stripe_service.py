@@ -79,6 +79,16 @@ class TestCreateCheckoutSessionPayment(unittest.TestCase):
         self.assertNotIn("on_behalf_of", kwargs["payment_intent_data"])
         self.assertIn("application_fee_amount", kwargs["payment_intent_data"])
         self.assertEqual(kwargs["metadata"]["link_id"], str(self.link_id))
+        # L'Invoice auto-générée par invoice_creation doit porter le même
+        # tag payment_type="payment_link" que la session/le PaymentIntent -
+        # c'est ce tag qui permet au webhook invoice.paid de la distinguer
+        # d'une vraie Facture Connect/abonnement (voir routes/webhook/
+        # stripe.py) et de NE JAMAIS créditer le wallet à cette occasion.
+        self.assertEqual(kwargs["invoice_creation"]["enabled"], True)
+        self.assertEqual(
+            kwargs["invoice_creation"]["invoice_data"]["metadata"]["payment_type"],
+            "payment_link",
+        )
 
     @patch("backend.services.stripe_service.stripe.checkout.Session.create")
     def test_raises_clear_error_when_connected_account_rejects_direct_charge(self, mock_create):

@@ -17,6 +17,31 @@ import io
 
 import stripe
 
+DEFAULT_ICON_PATH = "frontend/pages/apple-touch-icon.png"
+DEFAULT_LOGO_PATH = "frontend/pages/assets/xepay-logo-complet-full.png"
+DEFAULT_PRIMARY_COLOR = "#1D4ED8"
+DEFAULT_SECONDARY_COLOR = "#0b1138"
+
+
+def apply_default_branding(account_id: str) -> None:
+    """Pose le branding Xepay par défaut (icon/logo/couleurs) sur un compte
+    connecté tout juste créé. Ré-uploade les fichiers à chaque appel au
+    lieu de mettre en cache un id de fichier en variable de process :
+    cet appel ne tourne qu'à la création d'un compte (jamais en hot
+    path), et un cache en mémoire serait perdu/désynchronisé à chaque
+    redémarrage du process - donc à chaque déploiement."""
+    with open(DEFAULT_ICON_PATH, "rb") as f:
+        icon_file_id = upload_branding_file(f.read(), "business_icon")
+    with open(DEFAULT_LOGO_PATH, "rb") as f:
+        logo_file_id = upload_branding_file(f.read(), "business_logo")
+    update_account_branding(
+        account_id,
+        icon_file_id=icon_file_id,
+        logo_file_id=logo_file_id,
+        primary_color=DEFAULT_PRIMARY_COLOR,
+        secondary_color=DEFAULT_SECONDARY_COLOR,
+    )
+
 
 def upload_branding_file(data: bytes, purpose: str) -> str:
     """purpose : "business_icon" ou "business_logo". Jamais de
