@@ -18,7 +18,11 @@ import io
 import stripe
 
 DEFAULT_ICON_PATH = "frontend/pages/apple-touch-icon.png"
-DEFAULT_LOGO_PATH = "frontend/pages/assets/xepay-logo-complet-full.png"
+# xepay-logo-complet-full.png (ancien script cursif, sans le symbole X) a
+# longtemps servi ici par erreur - xepay-logo-brand.png est le vrai logo
+# actuel (mot "xepay" avec le symbole X intégré), identique à celui utilisé
+# sur le site marketing.
+DEFAULT_LOGO_PATH = "frontend/pages/assets/xepay-logo-brand.png"
 DEFAULT_PRIMARY_COLOR = "#1D4ED8"
 DEFAULT_SECONDARY_COLOR = "#0b1138"
 
