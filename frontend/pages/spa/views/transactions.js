@@ -455,6 +455,20 @@ export async function mount(container, params = {}) {
     return t.commission_xepay - t.stripe_fee;
   }
 
+  // Commission globale = tout ce que le marchand paie au-delà du net reçu,
+  // càd part Xepay + frais Stripe - logique inverse de xepayShare ci-dessus.
+  // t.commission_xepay inclut déjà le frais Stripe quand celui-ci n'est
+  // qu'une ESTIMATION (fees_collector="application", frais prélevé SUR la
+  // commission elle-même, jamais sur le marchand) : rien à ajouter dans ce
+  // cas, la valeur brute est déjà la somme. Un frais RÉEL (fees_collector=
+  // "stripe") est en revanche prélevé EN PLUS sur le marchand, donc à
+  // additionner ici pour obtenir le vrai total.
+  function commissionGlobale(t) {
+    if (t.commission_xepay == null) return null;
+    if (t.stripe_fee == null || t.stripe_fee_estimated) return t.commission_xepay;
+    return t.commission_xepay + t.stripe_fee;
+  }
+
   function renderPaymentRow(t, i) {
     const currency = t.currency_gross ?? "USD";
     const canRefund = t.status === "paid" && t.payment_id;
@@ -477,7 +491,7 @@ export async function mount(container, params = {}) {
           ${formatMontant(t.amount_gross, currency)}
         </td>
         <td class="amount-cell" onclick="voirDetailActivite(${i})">
-          ${formatMontant(t.commission_xepay, currency)}
+          ${formatMontant(commissionGlobale(t), currency)}
         </td>
         <td class="amount-cell" onclick="voirDetailActivite(${i})">
           ${formatMontant(xepayShare(t), currency)}
@@ -966,7 +980,7 @@ export async function mount(container, params = {}) {
       <div class="customer-details-grid">
         ${detailIdRow("Lien de paiement", d.link_id)}
         ${detailRow("Montant brut", formatMontant(t.amount_gross, currency))}
-        ${detailRow("Commission globale", formatMontant(t.commission_xepay, currency))}
+        ${detailRow("Commission globale", formatMontant(commissionGlobale(t), currency))}
         ${detailRow("Commission Xepay", formatMontant(xepayShare(t), currency))}
         ${detailRow("Frais Stripe", formatMontant(t.stripe_fee, currency))}
         ${detailRow("Montant net marchand", formatMontant(t.amount_net_merchant, currency))}
