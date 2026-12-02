@@ -444,9 +444,15 @@ export async function mount(container, params = {}) {
   // le StripeFee dedans) moins le StripeFee lui-même - jamais exposée comme
   // champ séparé par le backend, donc calculée ici à l'affichage.
   function xepayShare(t) {
-    return t.commission_xepay == null || t.stripe_fee == null
-      ? null
-      : t.commission_xepay - t.stripe_fee;
+    if (t.commission_xepay == null) return null;
+    // Le frais Stripe ne réduit la part Xepay que lorsqu'il s'agit d'une
+    // ESTIMATION d'affichage (Stripe l'a prélevé sur la commission
+    // elle-même, compte resté en fees_collector="application") - un
+    // frais RÉEL (stripe_fee_estimated === false, fees_collector="stripe")
+    // est prélevé directement sur le marchand, jamais sur Xepay (voir
+    // _compute_balance_transaction_net côté backend, même logique).
+    if (t.stripe_fee == null || !t.stripe_fee_estimated) return t.commission_xepay;
+    return t.commission_xepay - t.stripe_fee;
   }
 
   function renderPaymentRow(t, i) {
