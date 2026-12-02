@@ -127,35 +127,54 @@ def _estimate_stripe_fee_amount(amount_usd, card_country):
     return round(amount_usd * rate + 0.30, 2)
 
 
-def _resolve_stripe_fee_amount(connected_account_id, destination_balance_tx, amount_usd, card_country):
+def _stripe_fee_from_balance_tx(balance_tx):
+    """Frais de traitement Stripe RÉELLEMENT prélevés sur le compte qui
+    porte cette BalanceTransaction, en USD, ou None s'il n'y en a pas.
+
+    Depuis le passage des comptes connectés à fees_collector="stripe"
+    (voir stripe_service.create_merchant_account), Stripe prélève ses
+    frais directement sur le compte connecté : ils apparaissent dans
+    balance_tx.fee_details avec type="stripe_fee", à côté de l'entrée
+    "application_fee" qui est la commission Xepay. L'ABSENCE de cette
+    entrée signifie donc que Stripe n'a rien prélevé sur ce compte (cas
+    d'un compte resté en fees_collector="application", où la plateforme
+    est facturée à la place) - information décisive pour le crédit du
+    wallet, voir process_checkout_session_payment."""
+    for detail in (getattr(balance_tx, "fee_details", None) or []):
+        detail_type = detail.get("type") if isinstance(detail, dict) else getattr(detail, "type", None)
+        if detail_type != "stripe_fee":
+            continue
+        amount = detail.get("amount") if isinstance(detail, dict) else getattr(detail, "amount", None)
+        if amount is not None:
+            return amount / 100
+    return None
+
+
+def _resolve_stripe_fee_amount(connected_account_id, balance_tx, amount_usd, card_country):
     """Frais Stripe de CETTE charge, en USD, et si c'est une estimation.
     Retourne (montant, est_une_estimation).
 
-    Destination charge (connected_account_id=None, paiement par lien à
-    l'ancien modèle) : balance_tx.fee de la charge EST le frais Stripe réel
-    - inchangé, comportement historique de ce webhook.
+    Source réelle, privilégiée dans tous les cas : l'entrée "stripe_fee"
+    de balance_tx.fee_details (voir _stripe_fee_from_balance_tx). Elle
+    existe dès lors que Stripe prélève ses frais sur le compte qui porte
+    la charge - ce qui est désormais le cas des comptes connectés
+    (fees_collector="stripe"), et l'a toujours été pour un destination
+    charge côté plateforme.
 
-    Direct charge (connected_account_id posé) : CORRIGÉ le 2026-11-18 -
-    l'ancienne version cherchait une BalanceTransaction séparée de type
-    "stripe_fee" (enum balance_transaction.type) sur le solde de la
-    PLATEFORME. Erreur de compréhension de l'API Stripe, confirmée avec le
-    support Stripe et par de vrais paiements test : ce type ne représente
-    PAS les frais de traitement carte (réservé aux produits Stripe -
-    Radar/Connect/Billing/Identity), et aucune transaction de ce type
-    n'existe jamais pour un paiement carte - stripe_fee_amount était donc
-    systématiquement None. Pire : passer en fees_collector="stripe" pour
-    obtenir le vrai montant par transaction a été testé et rejeté par
-    Stripe ("This account configuration is not supported") tant que
-    dashboard="express" (voir routes/users.py) - changer ça impliquerait de
-    passer en dashboard="full"/"none", un chantier à part. Faute de source
-    fiable par transaction dans ce modèle (seul le Platform Earnings
-    Report, mensuel et live uniquement, donne le chiffre exact), on
-    affiche une ESTIMATION plutôt qu'un tiret muet - voir
-    _estimate_stripe_fee_amount."""
+    Repli sur une ESTIMATION (_estimate_stripe_fee_amount) uniquement
+    pour un direct charge sans cette entrée : compte créé avant la
+    bascule, resté en fees_collector="application", où Stripe facture la
+    plateforme et où aucune source fiable par transaction n'existe (seul
+    le Platform Earnings Report, mensuel, donne le chiffre exact). Cette
+    estimation ne sert qu'à l'AFFICHAGE : elle n'entre jamais dans le
+    calcul du montant crédité au wallet."""
+    if not balance_tx:
+        return None, False
+    real_fee = _stripe_fee_from_balance_tx(balance_tx)
+    if real_fee is not None:
+        return real_fee, False
     if not connected_account_id:
-        if not destination_balance_tx:
-            return None, False
-        return destination_balance_tx.fee / 100, False
+        return balance_tx.fee / 100, False
     return _estimate_stripe_fee_amount(amount_usd, card_country), True
 
 
@@ -325,6 +344,18 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         # create_checkout_session n'accepte que usd/eur - gardé correct
         # par cohérence si une devise XOF directe est réintroduite).
         total_fee = amount_usd * float(commission_rate)
+        # Frais Stripe RÉELLEMENT retenus sur le compte connecté pour ce
+        # paiement (None si Stripe ne les a pas prélevés là). Depuis
+        # fees_collector="stripe" (voir stripe_service.create_merchant_
+        # account), Stripe se sert directement sur le marchand : son solde
+        # réel vaut montant - frais Stripe - commission, et créditer
+        # seulement montant - commission le ferait retirer plus que ce
+        # qu'il possède. On relit la valeur à la source plutôt que de
+        # réutiliser stripe_fee_amount, qui peut être une ESTIMATION
+        # d'affichage - jamais de l'argent crédité sur une estimation.
+        stripe_fee_charged_to_merchant = _stripe_fee_from_balance_tx(balance_tx)
+        if stripe_fee_charged_to_merchant:
+            total_fee += stripe_fee_charged_to_merchant
         merchant_amount = amount_usd - total_fee
 
         currency = session_dict.get("currency", "USD").upper()
