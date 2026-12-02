@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from backend.database import engine, get_db
 from backend.models import UserDB, User, UserLogin, Wallet, ChangePasswordRequest, Payment, Profile, ProfileRequest, ProfileUpdateRequest, PlanUpdate, Link, SecurityAlertsRequest, GoogleCodeExchange, GoogleLinkRequest, NotificationPreferencesRequest
@@ -59,9 +59,46 @@ def _validate_assignable_role(role) -> str:
     return normalized
 
 
+def _finalize_merchant_account_setup(account_id: str):
+    """Étapes best-effort posées sur un compte connecté fraîchement créé -
+    aucune n'est jamais requise pour qu'une inscription aboutisse (chacune
+    se contente de logger en cas d'échec), donc exécutées en tâche de fond
+    (BackgroundTasks) plutôt que de faire attendre /signup et /auth/google
+    sur 3 appels Stripe supplémentaires en plus de la création du compte
+    elle-même. La réponse HTTP part dès que le compte existe et que
+    profile.stripe_account_id est en base."""
+    try:
+        stripe.Account.modify(
+            account_id,
+            settings={
+                "payouts": {
+                    "schedule": {
+                        "interval": "manual"
+                    }
+                }
+            }
+        )
+    except stripe.error.StripeError as e:
+        print("❌ ERREUR horaire de virement manuel :", repr(e))
+    try:
+        stripe.Account.modify(
+            account_id,
+            capabilities={
+                "tax_reporting_us_1099_k": {"requested": True}
+            }
+        )
+    except stripe.error.StripeError as e:
+        print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
+    try:
+        stripe_branding_service.apply_default_branding(account_id)
+    except Exception as e:
+        print("❌ ERREUR branding par défaut :", repr(e))
+
+
 @router.post("/signup")
 def signup(
-    user: User, 
+    user: User,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     try:
@@ -146,29 +183,7 @@ def signup(
                 # appels Stripe du reste du code.
                 options={"stripe_version": "2025-09-30.preview"}
             )
-            stripe.Account.modify(
-                account.id,
-                settings={
-                    "payouts": {
-                        "schedule": {
-                            "interval": "manual"
-                        }
-                    }
-                }
-            )
-            try:
-                stripe.Account.modify(
-                    account.id,
-                    capabilities={
-                        "tax_reporting_us_1099_k": {"requested": True}
-                    }
-                )
-            except stripe.error.StripeError as e:
-                print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
-            try:
-                stripe_branding_service.apply_default_branding(account.id)
-            except Exception as e:
-                print("❌ ERREUR branding par défaut :", repr(e))
+            background_tasks.add_task(_finalize_merchant_account_setup, account.id)
             profile = Profile(user_id=new_user.id, stripe_account_id=account.id)
             db.add(profile)
             db.commit()
@@ -298,7 +313,7 @@ from fastapi.responses import RedirectResponse
 from fastapi import HTTPException
 import requests
 
-def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_token: str = None) -> dict:
+def _exchange_google_code(code: str, db: Session, redirect_uri: str, background_tasks: BackgroundTasks, invite_token: str = None) -> dict:
     """Logique partagée par le callback GET (redirect_uri = GOOGLE_REDIRECT_URI)
     et l'endpoint POST /auth/google/exchange (redirect_uri = origine de la
     page qui a appelé initCodeClient). Retourne un dict, jamais de réponse
@@ -430,29 +445,7 @@ def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_toke
                 },
                 options={"stripe_version": "2025-09-30.preview"}
             )
-            stripe.Account.modify(
-                account.id,
-                settings={
-                    "payouts": {
-                        "schedule": {
-                            "interval": "manual"
-                        }
-                    }
-                }
-            )
-            try:
-                stripe.Account.modify(
-                    account.id,
-                    capabilities={
-                        "tax_reporting_us_1099_k": {"requested": True}
-                    }
-                )
-            except stripe.error.StripeError as e:
-                print("❌ ERREUR tax_reporting_us_1099_k (google signup):", repr(e))
-            try:
-                stripe_branding_service.apply_default_branding(account.id)
-            except Exception as e:
-                print("❌ ERREUR branding par défaut (google signup):", repr(e))
+            background_tasks.add_task(_finalize_merchant_account_setup, account.id)
             profile = Profile(user_id=user.id, stripe_account_id=account.id)
             db.add(profile)
 
@@ -516,9 +509,10 @@ def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_toke
 def google_callback(
     code: str,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
-    result = _exchange_google_code(code, db, redirect_uri=REDIRECT_URI)
+    result = _exchange_google_code(code, db, redirect_uri=REDIRECT_URI, background_tasks=background_tasks)
 
     if result["requires_2fa"]:
         return RedirectResponse(
@@ -540,6 +534,7 @@ def google_exchange(
     payload: GoogleCodeExchange,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """Variante JSON du callback ci-dessus, pour le widget GIS
@@ -549,7 +544,7 @@ def google_exchange(
     if payload.redirect_uri not in ALLOWED_GOOGLE_EXCHANGE_ORIGINS:
         raise HTTPException(400, "Origine non autorisée")
 
-    result = _exchange_google_code(payload.code, db, redirect_uri=payload.redirect_uri, invite_token=payload.invite_token)
+    result = _exchange_google_code(payload.code, db, redirect_uri=payload.redirect_uri, background_tasks=background_tasks, invite_token=payload.invite_token)
 
     if result["requires_2fa"]:
         return {
