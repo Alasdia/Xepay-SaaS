@@ -2,14 +2,25 @@
 
 Contexte produit (décision prise en conversation le 2026-10-25, avant tout
 lancement commercial - voir le fil "modèle économique" de cette période) :
-un taux fixe de 6% traite un marchand qui encaisse 200€/mois exactement
-comme un marchand qui en encaisse 200 000€/mois, alors que le coût marginal
-de Xepay pour traiter un gros volume est quasi nul une fois l'infrastructure
-en place. Le barème ci-dessous récompense la croissance : plus un marchand
+un taux fixe traite un marchand qui encaisse 200€/mois exactement comme un
+marchand qui en encaisse 200 000€/mois, alors que le coût marginal de Xepay
+pour traiter un gros volume est quasi nul une fois l'infrastructure en
+place. Le barème ci-dessous récompense la croissance : plus un marchand
 encaisse dans le mois, plus son taux baisse - par PALIER (comme les
 tranches d'impôt), jamais par seuil-cliquet : seuls les euros au-dessus
 d'un palier profitent du taux de ce palier, pas la totalité du mois
 rétroactivement.
+
+Révision du 2026-12-02 (3% / 2,5% / 2% / 1,5%, contre 6% / 5% / 4% / 3%
+auparavant) : ces taux ne couvrent plus les frais de traitement Stripe.
+Les comptes connectés sont passés en fees_collector="stripe" (voir
+stripe_service.create_merchant_account), donc Stripe prélève ses ~2,9% +
+0,30 $ directement sur le marchand, au lieu de les facturer à Xepay qui
+devait les absorber sur sa commission. Un taux affiché est désormais la
+marge NETTE de Xepay, d'où la division par deux : à coût total comparable
+pour le marchand, Xepay gagne davantage qu'avant (l'ancien palier à 3%
+était même structurellement déficitaire sur une carte internationale,
+dont le coût Stripe dépasse 4%).
 
 Pourquoi des seuils hauts et "ronds" (5 000 / 20 000 / 75 000) plutôt qu'une
 optimisation fine : au moment où ce barème est écrit, Xepay n'a encore AUCUN
@@ -96,10 +107,10 @@ from backend.models import Payment
 # Voir la RÈGLE DE NON-RÉGRESSION dans le docstring du module avant de
 # modifier une seule de ces valeurs.
 COMMISSION_TIERS: list[tuple[Decimal, Decimal]] = [
-    (Decimal("0"), Decimal("0.06")),
-    (Decimal("5000"), Decimal("0.05")),
-    (Decimal("20000"), Decimal("0.04")),
-    (Decimal("75000"), Decimal("0.03")),
+    (Decimal("0"), Decimal("0.03")),
+    (Decimal("5000"), Decimal("0.025")),
+    (Decimal("20000"), Decimal("0.02")),
+    (Decimal("75000"), Decimal("0.015")),
 ]
 
 # Taux par défaut/historique (palier 0) - utilisé comme repli si jamais

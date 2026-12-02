@@ -30,7 +30,7 @@ from backend.services.security_log_service import log_security_event, resolve_lo
 from backend.services import commission_service
 from backend.services import permission_service
 from backend.services import stripe_branding_service
-from backend.services.stripe_service import ensure_merchant_stripe_account
+from backend.services.stripe_service import ensure_merchant_stripe_account, create_merchant_account
 from backend.security import hash_password, verify_password, decrypt_secret
 from math import ceil
 import requests
@@ -89,86 +89,8 @@ def signup(
             membership = WorkspaceUser(user_id=new_user.id, workspace_id=new_user.id, role="owner")
             db.add(membership)
         try:
-            client = stripe.StripeClient(os.getenv("STRIPE_SECRET_KEY"))
             user_country = getattr(user, "country", "US").upper() if hasattr(user, "country") and user.country else "US"
-            account_configuration = {
-                "merchant": {
-                    "capabilities": {
-                        "card_payments": {
-                            "requested": True
-                        }
-                    }
-                },
-                "recipient": {
-                    "capabilities": {
-                        "stripe_balance": {
-                            "stripe_transfers": {
-                                "requested": True
-                            }
-                        }
-                    }
-                },
-                # Facturation de l'abonnement Xepay (Free/Pro/Business) sur
-                # ce MÊME compte v2, au lieu d'un Customer v1 séparé
-                # (ancien `customer_email=` dans create_checkout_session) -
-                # voir stripe_service.py, qui facture désormais via
-                # `customer_account=` sur ce compte. Vérifié disponible pour
-                # cette plateforme le 2026-10-25 (coexiste sans conflit avec
-                # merchant/recipient sur un même compte).
-                "customer": {
-                    "capabilities": {
-                        "automatic_indirect_tax": {
-                            "requested": True
-                        }
-                    }
-                }
-            }
-            account = client.v2.core.accounts.create(
-                params={
-                    "contact_email": new_user.email,
-                    "identity": {
-                        "country": user_country
-                    },
-                    "dashboard": "express",
-                    "configuration": account_configuration,
-                    "defaults": {
-                        "responsibilities": {
-                            "fees_collector": "application",
-                            "losses_collector": "application"
-                        }
-                    }
-                },
-                # "customer"/"card_creator" restent des fonctionnalités
-                # preview chez Stripe à ce jour - un appel sans cette
-                # version échoue avec "You did not provide an API version"
-                # (confirmé en direct). Pas de réglage global
-                # (stripe.api_version) pour ne pas affecter tous les autres
-                # appels Stripe du reste du code.
-                options={"stripe_version": "2025-09-30.preview"}
-            )
-            stripe.Account.modify(
-                account.id,
-                settings={
-                    "payouts": {
-                        "schedule": {
-                            "interval": "manual"
-                        }
-                    }
-                }
-            )
-            try:
-                stripe.Account.modify(
-                    account.id,
-                    capabilities={
-                        "tax_reporting_us_1099_k": {"requested": True}
-                    }
-                )
-            except stripe.error.StripeError as e:
-                print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
-            try:
-                stripe_branding_service.apply_default_branding(account.id)
-            except Exception as e:
-                print("❌ ERREUR branding par défaut :", repr(e))
+            account = create_merchant_account(new_user.email, country=user_country)
             profile = Profile(user_id=new_user.id, stripe_account_id=account.id)
             db.add(profile)
             db.commit()
@@ -390,69 +312,7 @@ def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_toke
         # que de laisser passer un 500 brut qui saute CORSMiddleware et
         # s'affiche à tort comme "Failed to fetch" côté navigateur.
         try:
-            client = stripe.StripeClient(os.getenv("STRIPE_SECRET_KEY"))
-            account_configuration = {
-                "merchant": {
-                    "capabilities": {
-                        "card_payments": {"requested": True}
-                    }
-                },
-                "recipient": {
-                    "capabilities": {
-                        "stripe_balance": {
-                            "stripe_transfers": {"requested": True}
-                        }
-                    }
-                },
-                # Même principe que /signup : facturation de l'abonnement
-                # Xepay sur ce compte v2 directement (customer_account=,
-                # voir stripe_service.py), pas un Customer v1 séparé.
-                "customer": {
-                    "capabilities": {
-                        "automatic_indirect_tax": {
-                            "requested": True
-                        }
-                    }
-                }
-            }
-            account = client.v2.core.accounts.create(
-                params={
-                    "contact_email": user.email,
-                    "identity": {"country": "US"},
-                    "dashboard": "express",
-                    "configuration": account_configuration,
-                    "defaults": {
-                        "responsibilities": {
-                            "fees_collector": "application",
-                            "losses_collector": "application"
-                        }
-                    }
-                },
-                options={"stripe_version": "2025-09-30.preview"}
-            )
-            stripe.Account.modify(
-                account.id,
-                settings={
-                    "payouts": {
-                        "schedule": {
-                            "interval": "manual"
-                        }
-                    }
-                }
-            )
-            try:
-                stripe.Account.modify(
-                    account.id,
-                    capabilities={
-                        "tax_reporting_us_1099_k": {"requested": True}
-                    }
-                )
-            except stripe.error.StripeError as e:
-                print("❌ ERREUR tax_reporting_us_1099_k (google signup):", repr(e))
-            try:
-                stripe_branding_service.apply_default_branding(account.id)
-            except Exception as e:
-                print("❌ ERREUR branding par défaut (google signup):", repr(e))
+            account = create_merchant_account(user.email)
             profile = Profile(user_id=user.id, stripe_account_id=account.id)
             db.add(profile)
 
@@ -808,7 +668,12 @@ def stripe_business_details(
     def _controller_dashboard_type():
         controller = getattr(account, "controller", None)
         dashboard = getattr(controller, "stripe_dashboard", None) if controller else None
-        return getattr(dashboard, "type", None) if dashboard else None
+        dashboard_type = getattr(dashboard, "type", None) if dashboard else None
+        # "none" est la valeur attendue de nos comptes (dashboard="none",
+        # voir stripe_service.create_merchant_account) : l'afficher
+        # littéralement n'apprendrait rien au marchand. Même filtrage que
+        # pour account.type juste en dessous.
+        return dashboard_type if dashboard_type != "none" else None
 
     account_type = (
         _safe("controller.stripe_dashboard.type", _controller_dashboard_type)
