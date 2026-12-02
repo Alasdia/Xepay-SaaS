@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, Header, HTTPException, BackgroundTasks
+import requests
 import stripe
 from sqlalchemy import text
 from backend.database import SessionLocal
@@ -85,6 +86,23 @@ def _fetch_settled_charge_data(charge_id, stripe_account=None):
         if attempt < len(SETTLEMENT_RETRY_DELAYS_SECONDS):
             time.sleep(SETTLEMENT_RETRY_DELAYS_SECONDS[attempt])
     return charge_dict, balance_tx
+
+
+def _download_invoice_pdf(url):
+    """Télécharge le PDF d'une Invoice Stripe pour le joindre aux emails.
+    `invoice_pdf` est une URL pré-signée par Stripe : aucune clé API à
+    passer ici, un GET simple suffit. Renvoie None (jamais d'exception)
+    si le téléchargement échoue - c'est à l'appelant de décider quoi en
+    faire."""
+    if not url:
+        return None
+    try:
+        response = requests.get(url, timeout=15)
+        response.raise_for_status()
+        return response.content
+    except requests.RequestException as e:
+        print(f"⚠️ Téléchargement du PDF de facture impossible ({url}): {e}")
+        return None
 
 
 def _estimate_stripe_fee_amount(amount_usd, card_country):
@@ -494,13 +512,20 @@ def process_payment_link_invoice_paid(invoice_data: dict, db) -> dict:
         raise ValueError(f"Payment introuvable pour l'Invoice {invoice_id} (payment_link)")
 
     invoice_pdf = invoice_data.get("invoice_pdf")
-    hosted_invoice_url = invoice_data.get("hosted_invoice_url")
+    # Le PDF est joint aux emails, pas envoyé sous forme de lien : il est
+    # donc téléchargé ici UNE fois (le même fichier part au client et au
+    # marchand). Si ce téléchargement échoue, on lève plutôt que d'envoyer
+    # un email sans sa pièce jointe - Stripe retentera la livraison du
+    # webhook, comme pour le Payment introuvable ci-dessus.
+    pdf_bytes = _download_invoice_pdf(invoice_pdf)
+    if not pdf_bytes:
+        raise ValueError(f"PDF de l'Invoice {invoice_id} non téléchargeable")
 
     if payment.client_email:
         try:
             send_payment_link_invoice_email(
                 payment.client_email, payment.amount, payment.currency,
-                invoice_pdf, hosted_invoice_url,
+                pdf_bytes,
             )
         except Exception as e:
             print(f"⚠️ Erreur email facture client: {e}")
@@ -509,7 +534,7 @@ def process_payment_link_invoice_paid(invoice_data: dict, db) -> dict:
     if user and is_notification_enabled(user, "paiements.payment_received"):
         try:
             send_merchant_invoice_email(
-                user.email, payment, invoice_pdf, hosted_invoice_url,
+                user.email, payment, pdf_bytes,
             )
         except Exception as e:
             print(f"⚠️ Erreur email facture marchand: {e}")
