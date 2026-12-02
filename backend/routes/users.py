@@ -349,8 +349,8 @@ def _exchange_google_code(code: str, db: Session, redirect_uri: str, invite_toke
         db.flush()
 
         # Invitation d'équipe acceptée via Google (voir GET /invites/accept,
-        # qui redirige vers signup.html?token=... pour un email pas encore
-        # inscrit - signup.js transmet ce token jusqu'ici désormais) :
+        # qui redirige vers login.html?mode=signup&token=... pour un email
+        # pas encore inscrit - login.js transmet ce token jusqu'ici désormais) :
         # rejoint le workspace de l'inviteur avec le rôle prévu, au lieu de
         # créer un nouveau workspace "owner" - jamais fait avant que
         # signup.js ne transmette le token (l'invitation restait "en
@@ -1422,8 +1422,12 @@ def accept_invite(
     # CAS 2 → NOUVEL UTILISATEUR
     # ==================================================
 
+    # signup.html n'existe plus (fusionné dans login.html, voir
+    # frontend/pages/login.html/.js/.css) - ?mode=signup fait démarrer la
+    # page dans le bon mode, ?token= reste lu par login.js (INVITE_TOKEN)
+    # exactement comme avant.
     return RedirectResponse(
-        url=f"https://www.xepay.finance/signup.html?token={token}"
+        url=f"https://www.xepay.finance/login.html?mode=signup&token={token}"
     )
 
 @router.put("/users/{user_id}/role")

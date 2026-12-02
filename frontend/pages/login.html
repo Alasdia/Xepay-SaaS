@@ -3,12 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Xepay — Connexion</title>
+<title>Xepay — Connexion / Créer un compte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="responsive.css">
 <link rel="stylesheet" href="login.css">
   <meta name="robots" content="noindex,nofollow">
+<script>
+// Fusion login/signup (une seule page, deux modes) : posé en tête, avant
+// tout rendu, pour que le bon bloc (data-login-only/data-signup-only)
+// soit déjà masqué au premier paint - un script deferré poserait ce même
+// attribut trop tard et laisserait voir brièvement les deux blocs. Même
+// logique de détection que login.js (switchMode), gardée en synchro ici.
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var isSignup = window.location.pathname.indexOf('signup') !== -1
+    || params.get('mode') === 'signup'
+    || !!params.get('token');
+  document.documentElement.dataset.mode = isSignup ? 'signup' : 'login';
+})();
+</script>
 </head>
 <body>
 
@@ -29,40 +43,98 @@
     </div>
 
     <div class="lp-center">
-      <div class="eyebrow-pill"><span></span>PLATEFORME DE PAIEMENT</div>
 
-      <div class="lp-headline">
-        <span class="g1">CENTRALISEZ.</span>
-        <span class="g2">AUTOMATISEZ.</span>
-        <span class="g3">ENCAISSEZ.</span>
+      <!-- LOGIN narrative -->
+      <div data-login-only>
+        <div class="eyebrow-pill"><span></span>PLATEFORME DE PAIEMENT</div>
+
+        <div class="lp-headline">
+          <span class="g1">CENTRALISEZ.</span>
+          <span class="g2">AUTOMATISEZ.</span>
+          <span class="g3">ENCAISSEZ.</span>
+        </div>
+
+        <p class="lp-desc">Gérez vos paiements internationaux depuis un dashboard unique. Infrastructure propulsée par Stripe Connect — XOF · USD · EUR.</p>
+
+        <div class="flow">
+          <div class="flow-node">
+            <div class="fn-dot" style="background:rgba(255,255,255,.6)"></div>
+            Votre business
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-node active">
+            <div class="fn-dot" style="background:var(--cyan);animation:pulseDot 2s ease-in-out infinite"></div>
+            Xepay Dashboard
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-node" style="border-color:rgba(99,91,255,.2);color:rgba(148,138,255,.85)">
+            <div class="fn-dot" style="background:rgba(99,91,255,.9)"></div>
+            Stripe Connect
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-node" style="border-color:rgba(0,255,163,.16);color:var(--green)">
+            <div class="fn-dot" style="background:var(--green);animation:pulseDot 2s ease-in-out infinite"></div>
+            Paiements reçus
+          </div>
+        </div>
       </div>
 
-      <p class="lp-desc">Gérez vos paiements internationaux depuis un dashboard unique. Infrastructure propulsée par Stripe Connect — XOF · USD · EUR.</p>
+      <!-- SIGNUP narrative -->
+      <div data-signup-only>
+        <div class="eyebrow-pill"><span></span>NOUVEAU COMPTE</div>
 
-      <div class="flow">
-        <div class="flow-node">
-          <div class="fn-dot" style="background:rgba(255,255,255,.6)"></div>
-          Votre business
+        <div class="lp-headline">
+          <span class="g1">REJOIGNEZ</span>
+          <span class="g2">L'INFRASTRUCTURE.</span>
+          <span class="g3">ENCAISSEZ.</span>
         </div>
-        <div class="flow-line"></div>
-        <div class="flow-node active">
-          <div class="fn-dot" style="background:var(--cyan);animation:pulseDot 2s ease-in-out infinite"></div>
-          Xepay Dashboard
-        </div>
-        <div class="flow-line"></div>
-        <div class="flow-node" style="border-color:rgba(99,91,255,.2);color:rgba(148,138,255,.85)">
-          <div class="fn-dot" style="background:rgba(99,91,255,.9)"></div>
-          Stripe Connect
-        </div>
-        <div class="flow-line"></div>
-        <div class="flow-node" style="border-color:rgba(0,255,163,.16);color:var(--green)">
-          <div class="fn-dot" style="background:var(--green);animation:pulseDot 2s ease-in-out infinite"></div>
-          Paiements reçus
+
+        <p class="lp-desc">Créez votre compte en 60 secondes. Votre compte Stripe Connect est configuré automatiquement à l'inscription.</p>
+
+        <div class="benefits">
+          <div class="benefit-row">
+            <div class="benefit-icon" style="background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.12)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="var(--cyan)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="benefit-text">
+              <strong>Opérationnel en 60 secondes</strong>
+              Compte Stripe Connect configuré automatiquement
+            </div>
+          </div>
+          <div class="benefit-row">
+            <div class="benefit-icon" style="background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.12)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="3" stroke="var(--violet)" stroke-width="1.6"/><path d="M8 21h8M12 17v4" stroke="var(--violet)" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="benefit-text">
+              <strong>Dashboard temps réel</strong>
+              Pilotez vos paiements depuis une interface unifiée
+            </div>
+          </div>
+          <div class="benefit-row">
+            <div class="benefit-icon" style="background:rgba(240,180,41,.08);border:1px solid rgba(240,180,41,.12)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--gold)" stroke-width="1.6"/><path d="M12 6v6l4 2" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="benefit-text">
+              <strong>XOF · USD · EUR</strong>
+              Paiements internationaux · 140+ pays · commission dégressive (6% à 3%)
+            </div>
+          </div>
+          <div class="benefit-row">
+            <div class="benefit-icon" style="background:rgba(0,255,163,.07);border:1px solid rgba(0,255,163,.12)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6v6c0 4.4 3.4 8.5 8 9.5C16.6 20.5 20 16.4 20 12V6l-8-4z" stroke="var(--green)" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="benefit-text">
+              <strong>0€ pour démarrer</strong>
+              Plan Starter gratuit — payez uniquement sur les paiements reçus
+            </div>
+          </div>
         </div>
       </div>
+
     </div>
 
-    <div class="lp-footer">
+    <!-- LOGIN footer -->
+    <div class="lp-footer" data-login-only>
       <div class="lp-footer-icon">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="3" stroke="rgba(99,91,255,.7)" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="rgba(99,91,255,.7)" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="16" r="1.5" fill="rgba(99,91,255,.7)"/></svg>
       </div>
@@ -72,16 +144,39 @@
       </div>
     </div>
 
+    <!-- SIGNUP footer -->
+    <div class="lp-footer" data-signup-only>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="rgba(0,255,163,.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="lp-footer-text">
+        <strong>Compte gratuit · Sans carte bancaire</strong><br>
+        Xepay ne détient aucun fonds · Propulsé par Stripe Connect
+      </div>
+    </div>
+
   </div>
 
   <!-- ─── RIGHT PANEL ─── -->
   <div class="right-panel">
-    <div class="login-card">
+    <div class="auth-card">
 
-      <div class="card-header">
+      <!-- LOGIN card header -->
+      <div class="card-header" data-login-only>
         <div class="card-tag">ACCÈS SÉCURISÉ</div>
         <div class="card-title">CONNEXION</div>
         <div class="card-sub">DASHBOARD MARCHAND · XEPAY</div>
+      </div>
+
+      <!-- SIGNUP card header -->
+      <div data-signup-only>
+        <div class="card-tag">INSCRIPTION</div>
+        <div class="card-title">CRÉER UN COMPTE</div>
+        <div class="card-sub">XEPAY · TABLEAU DE BORD MARCHAND</div>
+        <div class="steps">
+          <div class="step-dot active"></div>
+          <div class="step-dot"></div>
+          <div class="step-dot"></div>
+          <div class="step-label">ÉTAPE 1/3 — COMPTE</div>
+        </div>
       </div>
 
       <!-- GOOGLE -->
@@ -99,7 +194,7 @@
         <div class="sep-line"></div>
       </div>
 
-      <!-- EMAIL -->
+      <!-- EMAIL (partagé) -->
       <div class="field">
         <label class="field-label">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M2 8l10 6 10-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -107,13 +202,13 @@
         </label>
         <div class="input-wrap">
           <div class="input-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" stroke="var(--cyan)" stroke-width="1.5"/><path d="M2 8l10 6 10-6" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" stroke="var(--mode-accent)" stroke-width="1.5"/><path d="M2 8l10 6 10-6" stroke="var(--mode-accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
           </div>
           <input type="email" id="email" placeholder="user@email.com" autocomplete="email">
         </div>
       </div>
 
-      <!-- PASSWORD -->
+      <!-- PASSWORD (partagé) -->
       <div class="field">
         <label class="field-label">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -121,16 +216,14 @@
         </label>
         <div class="input-wrap">
           <div class="input-icon">
-            <!-- Shield-key icon: outline only, no solid fill -->
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L4 6v6c0 4.4 3.4 8.5 8 9.5C16.6 20.5 20 16.4 20 12V6l-8-4z" stroke="var(--cyan)" stroke-width="1.5" stroke-linejoin="round"/>
-              <circle cx="12" cy="12" r="2" stroke="var(--cyan)" stroke-width="1.4"/>
-              <path d="M12 14v2.5" stroke="var(--cyan)" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M12 2L4 6v6c0 4.4 3.4 8.5 8 9.5C16.6 20.5 20 16.4 20 12V6l-8-4z" stroke="var(--mode-accent)" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2" stroke="var(--mode-accent)" stroke-width="1.4"/>
+              <path d="M12 14v2.5" stroke="var(--mode-accent)" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
           </div>
-          <input type="password" id="password" placeholder="••••••••••" autocomplete="current-password">
+          <input type="password" id="password" placeholder="••••••••••" autocomplete="current-password" oninput="checkStrength(this.value)">
           <div class="pw-eye" onclick="togglePw()" id="pwToggle" title="Afficher">
-            <!-- Eye SVG -->
             <svg id="eyeOpen" width="16" height="16" viewBox="0 0 24 24" fill="none">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="var(--muted)" stroke-width="1.5"/>
               <circle cx="12" cy="12" r="3" stroke="var(--muted)" stroke-width="1.5"/>
@@ -142,63 +235,91 @@
             </svg>
           </div>
         </div>
+
+        <!-- SIGNUP strength indicator -->
+        <div class="pw-strength" id="pwStrength" data-signup-only>
+          <div class="strength-bars">
+            <div class="sbar" id="sb1"></div>
+            <div class="sbar" id="sb2"></div>
+            <div class="sbar" id="sb3"></div>
+            <div class="sbar" id="sb4"></div>
+          </div>
+          <div class="strength-label" id="strengthLabel"></div>
+        </div>
       </div>
-      <!-- 2FA CODE (hidden by default) -->
-      <div class="field" id="twofa-field" style="display:none">
+
+      <!-- LOGIN: 2FA code (hidden until a login/Google response requires it) -->
+      <div class="field" id="twofa-field" style="display:none" data-login-only>
         <label class="field-label">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            Code d'authentification
-          </label>
+          Code d'authentification
+        </label>
         <div class="input-wrap">
           <div class="input-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2.5" stroke="var(--cyan)" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="var(--cyan)" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2.5" stroke="var(--mode-accent)" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="var(--mode-accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
           </div>
           <input type="text" id="twofa-code" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
         </div>
       </div>
 
-      <div class="forgot-row">
-        <a href="#" class="forgot-link" onclick="toggleForgotPassword(event)">Mot de passe oublié ?</a>
+      <!-- LOGIN: mot de passe oublié -->
+      <div data-login-only>
+        <div class="forgot-row">
+          <a href="#" class="forgot-link" onclick="toggleForgotPassword(event)">Mot de passe oublié ?</a>
+        </div>
+        <div id="forgot-fields" style="display:none">
+          <div class="field">
+            <label class="field-label">Code Google Authenticator (2FA)</label>
+            <div class="input-wrap">
+              <input type="text" id="forgot-code" placeholder="123456" maxlength="6" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Nouveau mot de passe</label>
+            <div class="input-wrap">
+              <input type="password" id="forgot-new-pwd" placeholder="••••••••••">
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Confirmer le mot de passe</label>
+            <div class="input-wrap">
+              <input type="password" id="forgot-confirm-pwd" placeholder="••••••••••">
+            </div>
+          </div>
+          <button class="btn-submit" type="button" onclick="submitForgotPassword()" id="btnResetPwd" style="margin-bottom:12px">
+            Réinitialiser le mot de passe →
+          </button>
+        </div>
       </div>
 
-      <!-- FORGOT PASSWORD FIELDS -->
-      <div id="forgot-fields" style="display:none">
-        <div class="field">
-          <label class="field-label">Code Google Authenticator (2FA)</label>
-          <div class="input-wrap">
-            <input type="text" id="forgot-code" placeholder="123456" maxlength="6" inputmode="numeric">
-          </div>
+      <!-- SIGNUP: CGU -->
+      <div class="terms-row" onclick="toggleTerms()" data-signup-only>
+        <div class="custom-check" id="termsCheck">
+          <svg width="9" height="7" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="var(--violet)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <div class="field">
-          <label class="field-label">Nouveau mot de passe</label>
-          <div class="input-wrap">
-            <input type="password" id="forgot-new-pwd" placeholder="••••••••••">
-          </div>
+        <div class="terms-text">
+          J'accepte les <a href="/conditions-utilisation" target="_blank" rel="noopener">Conditions d'utilisation</a> et la <a href="/politique-confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a> de Xepay.
         </div>
-        <div class="field">
-          <label class="field-label">Confirmer le mot de passe</label>
-          <div class="input-wrap">
-            <input type="password" id="forgot-confirm-pwd" placeholder="••••••••••">
-          </div>
-        </div>
-        <button class="btn-submit" type="button" onclick="submitForgotPassword()" id="btnResetPwd" style="margin-bottom:12px">
-          Réinitialiser le mot de passe →
-        </button>
       </div>
-      <!-- SUBMIT -->
-      <button onclick="handleSubmit()" class="btn-submit" id="btnLogin">
+
+      <!-- SUBMIT (partagé) -->
+      <button onclick="handleSubmit()" class="btn-submit" id="authSubmitBtn">
         Se connecter →
       </button>
 
       <div class="card-divider"></div>
 
-      <div class="card-footer">
-        Pas encore de compte ? <a href="/signup">Créer un compte</a>
+      <div class="card-footer" data-login-only>
+        Pas encore de compte ? <a href="/signup" onclick="switchMode(event,'signup')">Créer un compte</a>
+      </div>
+      <div class="card-footer" data-signup-only>
+        Déjà un compte ? <a href="/login" onclick="switchMode(event,'login')">Se connecter</a>
       </div>
 
       <div class="sec-strip">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2.5" stroke="rgba(255,255,255,.18)" stroke-width="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="rgba(255,255,255,.18)" stroke-width="1.8" stroke-linecap="round"/></svg>
-        TRANSACTIONS SÉCURISÉES · DONNÉES PROTÉGÉES
+        <span data-login-only>TRANSACTIONS SÉCURISÉES · DONNÉES PROTÉGÉES</span>
+        <span data-signup-only>DONNÉES CHIFFRÉES · PCI DSS LEVEL 1</span>
       </div>
 
     </div>
