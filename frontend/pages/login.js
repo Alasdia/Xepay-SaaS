@@ -166,6 +166,9 @@ function switchMode(e, mode) {
   termsAccepted = false;
   document.getElementById('termsCheck').classList.remove('checked');
   document.getElementById('pwStrength').classList.remove('visible');
+  const btn = document.getElementById('authSubmitBtn');
+  btn.disabled = false;
+  btn.classList.remove('success');
   applyModeChrome(mode);
   history.pushState({}, '', mode === 'signup' ? '/signup' : '/login');
 }
