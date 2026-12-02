@@ -2469,8 +2469,6 @@ function entrepriseTemplate() {
   return `
     ${detailHeader("Entreprise")}
 
-    <div id="p-notification-banner-container"></div>
-
     <div id="p-buildness-container"></div>
 
     <div id="p-buildness-correction-container"></div>
@@ -3011,35 +3009,6 @@ async function loadCompanyWidget() {
   }
 }
 
-let notificationBannerLoaded = false;
-
-// Contrairement à loadCompanyWidget ci-dessus, ce bandeau se monte TOUT
-// SEUL, sans bouton : il reste invisible tant qu'aucune action n'est
-// attendue, et quand il y en a une (exigence de vérification,
-// intervention de risque), le marchand doit la voir sans avoir à
-// cliquer quoi que ce soit - il n'a aucun dashboard Stripe où la
-// découvrir autrement (voir create_notification_banner_session).
-async function loadNotificationBanner() {
-  const container = document.getElementById("p-notification-banner-container");
-  if (!container || notificationBannerLoaded) return;
-  try {
-    const res = await apiFetch("/stripe/notification-banner-session", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) return;
-    const stripeConnect = window.StripeConnect.init({
-      publishableKey: window.STRIPE_PUBLISHABLE_KEY,
-      fetchClientSecret: () => Promise.resolve(data.client_secret),
-    });
-    const component = stripeConnect.create("notification-banner");
-    container.appendChild(component);
-    notificationBannerLoaded = true;
-  } catch (err) {
-    // Silencieux : un bandeau d'alerte qui ne charge pas ne doit pas
-    // produire une erreur visible par-dessus le reste de la page.
-    console.warn("Bandeau de notifications Stripe indisponible :", err);
-  }
-}
-
 function openBuildnessCorrectionModal() {
   const form = document.getElementById("p-buildness-correction-form");
   if (form) form.reset();
@@ -3090,9 +3059,6 @@ function loadBuildnessCorrectionSection() {
 function mountEntreprise(on) {
   companyWidgetLoaded = false;
   on(document.getElementById("p-company-widget-btn"), "click", loadCompanyWidget);
-
-  notificationBannerLoaded = false;
-  loadNotificationBanner();
 
   document.body.insertAdjacentHTML("beforeend", BUILDNESS_INFO_MODAL_HTML);
   document.body.insertAdjacentHTML("beforeend", BUILDNESS_WIZARD_MODAL_HTML);
