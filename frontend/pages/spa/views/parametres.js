@@ -2479,6 +2479,14 @@ function entrepriseTemplate() {
     </div>
     <p class="params-subsection-sub">Déjà une société ? Détails d'entreprise, représentant légal et documents, gérés directement via Stripe.</p>
     <div id="p-company-widget-container"></div>
+
+    <div class="params-subsection-header" style="margin-top: 32px;">
+      <h6 class="params-subsection-title mb-0">Taxes sur vos encaissements</h6>
+      <button type="button" id="p-tax-widget-btn" class="create-client-btn">Se connecter</button>
+    </div>
+    <p class="params-subsection-sub">C'est vous qui vendez, donc c'est à vous de collecter la TVA ou la taxe de vente due à vos clients. Renseignez votre adresse d'exploitation et vos immatriculations fiscales : Stripe calculera alors la taxe automatiquement sur vos liens de paiement, factures et abonnements.</p>
+    <p id="p-tax-status" class="params-subsection-sub"></p>
+    <div id="p-tax-widget-container"></div>
   `;
 }
 
@@ -3009,6 +3017,57 @@ async function loadCompanyWidget() {
   }
 }
 
+let taxWidgetLoaded = false;
+
+// Un compte Express ne peut pas saisir ses réglages Stripe Tax depuis son
+// propre dashboard : seul le composant embarqué "tax-settings" le permet,
+// et c'est à la plateforme de l'exposer. Même patron que
+// loadCompanyWidget ci-dessus (chargement à la demande au clic, session
+// Stripe fraîche à chaque fois).
+async function loadTaxWidget() {
+  const btn = document.getElementById("p-tax-widget-btn");
+  const container = document.getElementById("p-tax-widget-container");
+  if (!btn || taxWidgetLoaded) return;
+  btn.disabled = true;
+  btn.innerText = "Connexion...";
+  try {
+    const res = await apiFetch("/stripe/tax-settings-session", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail === "Permission insuffisante" ? "Seul le propriétaire du compte peut modifier ces informations" : (data.detail || "Erreur Stripe"));
+    const stripeConnect = window.StripeConnect.init({
+      publishableKey: window.STRIPE_PUBLISHABLE_KEY,
+      fetchClientSecret: () => Promise.resolve(data.client_secret),
+    });
+    const component = stripeConnect.create("tax-settings");
+    container.appendChild(component);
+    btn.classList.add("d-none");
+    taxWidgetLoaded = true;
+  } catch (err) {
+    showToast(err.message || "Impossible de charger les réglages fiscaux", "error");
+    btn.disabled = false;
+    btn.innerText = "Se connecter";
+  }
+}
+
+// Purement consultatif : aucun encaissement n'est bloqué quand la taxe
+// n'est pas configurée (voir backend/services/stripe_tax_service.py), le
+// marchand doit juste savoir où il en est.
+async function loadTaxStatus() {
+  const el = document.getElementById("p-tax-status");
+  if (!el) return;
+  try {
+    const res = await apiFetch("/stripe/tax-status");
+    const data = await res.json();
+    if (!res.ok) return;
+    el.innerHTML = data.tax_active
+      ? `<span style="color:#16A34A;">✅ La taxe est calculée et collectée sur vos encaissements.</span>`
+      : `<span style="color:#B45309;">⚠️ Aucune taxe n'est collectée pour l'instant - vos encaissements fonctionnent normalement, mais sans taxe.</span>`;
+  } catch (err) {
+    // Statut indisponible : on n'affiche rien plutôt qu'une fausse
+    // information sur la collecte de taxe.
+  }
+}
+
 function openBuildnessCorrectionModal() {
   const form = document.getElementById("p-buildness-correction-form");
   if (form) form.reset();
@@ -3059,6 +3118,10 @@ function loadBuildnessCorrectionSection() {
 function mountEntreprise(on) {
   companyWidgetLoaded = false;
   on(document.getElementById("p-company-widget-btn"), "click", loadCompanyWidget);
+
+  taxWidgetLoaded = false;
+  on(document.getElementById("p-tax-widget-btn"), "click", loadTaxWidget);
+  loadTaxStatus();
 
   document.body.insertAdjacentHTML("beforeend", BUILDNESS_INFO_MODAL_HTML);
   document.body.insertAdjacentHTML("beforeend", BUILDNESS_WIZARD_MODAL_HTML);

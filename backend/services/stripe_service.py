@@ -4,6 +4,7 @@ from decimal import Decimal
 from backend.models import Link, UserDB, Profile
 from backend.services import commission_service
 from backend.services import stripe_branding_service
+from backend.services import stripe_tax_service
 import stripe
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
@@ -92,64 +93,93 @@ def create_checkout_session(
         # déjà utilisé là) - voir aussi webhook/paiement.py et payout.py, mis
         # à jour pour lire Payment.charge_type plutôt que de supposer le
         # type de charge depuis link_id.
-        try:
-            session = stripe.checkout.Session.create(
-                mode=mode,
-                customer_email=None,
-                invoice_creation={
-                    "enabled": True,
-                    "invoice_data": {
-                        "metadata": {
-                            "source": "xepay",
-                            "payment_type": "payment_link",
-                            "link_id": str(link.id),
-                        }
-                    },
-                },
-                payment_intent_data={
-                    "application_fee_amount": application_fee_amount,
-                      "metadata": {
+        # Stripe Tax : activé seulement si le compte connecté peut
+        # réellement collecter (adresse d'origine + immatriculations
+        # renseignées par le marchand lui-même, voir
+        # services/stripe_tax_service.py). La taxe est calculée et due par
+        # le marchand, vendeur de référence du direct charge - jamais par
+        # la plateforme.
+        session_params = dict(
+            mode=mode,
+            customer_email=None,
+            invoice_creation={
+                "enabled": True,
+                "invoice_data": {
+                    "metadata": {
                         "source": "xepay",
                         "payment_type": "payment_link",
                         "link_id": str(link.id),
-                        "merchant_id": str(merchant.id),
-                        "user_id": str(user_id),
-                        "stripe_account_id": str(stripe_account_id),
-                        "commission_rate_applied": str(commission_rate),
                     }
                 },
-                metadata={
+            },
+            payment_intent_data={
+                "application_fee_amount": application_fee_amount,
+                "metadata": {
                     "source": "xepay",
                     "payment_type": "payment_link",
-                    "user_id": str(user_id),
                     "link_id": str(link.id),
                     "merchant_id": str(merchant.id),
-                    "stripe_account_id": str(stripe_account_id)
-                },
-                line_items=[{
-                    "price_data": {
-                        "currency": currency.lower(),
-                        "product_data": {
-                            "name": "Paiement Xepay",
-                        },
-                        "unit_amount": amount_cents,
+                    "user_id": str(user_id),
+                    "stripe_account_id": str(stripe_account_id),
+                    "commission_rate_applied": str(commission_rate),
+                }
+            },
+            metadata={
+                "source": "xepay",
+                "payment_type": "payment_link",
+                "user_id": str(user_id),
+                "link_id": str(link.id),
+                "merchant_id": str(merchant.id),
+                "stripe_account_id": str(stripe_account_id)
+            },
+            line_items=[{
+                "price_data": {
+                    "currency": currency.lower(),
+                    "product_data": {
+                        "name": "Paiement Xepay",
                     },
-                    "quantity": 1,
-                }],
-                success_url="https://app.xepay.finance/success.html",
-                cancel_url="https://app.xepay.finance/cancel.html",
-                stripe_account=stripe_account_id,
-            )
+                    "unit_amount": amount_cents,
+                },
+                "quantity": 1,
+            }],
+            success_url="https://app.xepay.finance/success.html",
+            cancel_url="https://app.xepay.finance/cancel.html",
+            stripe_account=stripe_account_id,
+        )
+        tax_params = stripe_tax_service.automatic_tax_param(stripe_account_id)
+        try:
+            session = stripe.checkout.Session.create(**session_params, **tax_params)
         except stripe.error.StripeError as e:
-            # Le cas attendu en pratique : le compte connecté n'a pas (ou pas
-            # encore) la capacité card_payments active - un direct charge
-            # l'exige, contrairement à l'ancien destination charge (qui ne
-            # demandait que transfers). Message explicite plutôt que de
-            # laisser remonter l'erreur Stripe brute telle quelle.
-            raise Exception(
-                f"Impossible de créer le paiement sur le compte connecté "
-                f"({stripe_account_id}) : {e.user_message or str(e)}"
-            )
+            # Un payeur ne doit JAMAIS être bloqué par la configuration
+            # fiscale du marchand : si l'échec peut venir d'automatic_tax
+            # (réglages Stripe Tax devenus incomplets depuis la dernière
+            # lecture, cache périmé), on retente une fois sans la taxe
+            # plutôt que de refuser le paiement.
+            if tax_params:
+                print(
+                    f"⚠️ Checkout Session refusée avec automatic_tax "
+                    f"({stripe_account_id}) : {e.user_message or str(e)} - "
+                    f"nouvelle tentative sans taxe"
+                )
+                stripe_tax_service.invalidate(stripe_account_id)
+                try:
+                    session = stripe.checkout.Session.create(**session_params)
+                except stripe.error.StripeError as retry_error:
+                    raise Exception(
+                        f"Impossible de créer le paiement sur le compte connecté "
+                        f"({stripe_account_id}) : "
+                        f"{retry_error.user_message or str(retry_error)}"
+                    )
+            else:
+                # Le cas attendu en pratique : le compte connecté n'a pas (ou pas
+                # encore) la capacité card_payments active - un direct charge
+                # l'exige, contrairement à l'ancien destination charge (qui ne
+                # demandait que transfers). Message explicite plutôt que de
+                # laisser remonter l'erreur Stripe brute telle quelle.
+                raise Exception(
+                    f"Impossible de créer le paiement sur le compte connecté "
+                    f"({stripe_account_id}) : {e.user_message or str(e)}"
+                )
         return session.url
     elif mode == "subscription":
         price_map = {
@@ -208,11 +238,19 @@ def create_connect_invoice(
 ):
     """
     Crée et finalise une facture dans le compte Stripe Connect du marchand.
+
+    `automatic_tax` n'est posé que si le marchand a réellement configuré
+    Stripe Tax sur son compte (voir services/stripe_tax_service.py) -
+    sinon Stripe refuserait la finalisation faute d'adresse d'origine.
+    Contrairement au lien de paiement, aucun repli silencieux ici : c'est
+    le marchand qui déclenche l'action, et la route appelante remonte déjà
+    l'erreur Stripe telle quelle en 400 (routes/webhook/stripe.py).
     """
     invoice_params = {
         "customer": customer_id,
         "collection_method": collection_method,
         "metadata": metadata or {},
+        **stripe_tax_service.automatic_tax_param(merchant_account),
     }
     if collection_method == "send_invoice" and days_until_due is not None:
         invoice_params["days_until_due"] = days_until_due

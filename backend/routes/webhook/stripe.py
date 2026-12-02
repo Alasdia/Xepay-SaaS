@@ -10,7 +10,7 @@ from backend.database import get_db
 from backend.models import Profile, Wallet, WalletTransaction, Withdrawal, UserDB, WorkspaceUser, ConnectInvoiceCreateRequest, ConnectSubscriptionCreateRequest, ConnectSubscriptionQuantityUpdateRequest, ConnectProductCreateRequest, ConnectCustomerCreateRequest, ConnectInvoiceUpdateRequest, Payment
 from backend.middleware.authorization import require_capability
 from backend.services.stripe_service import (create_connect_invoice, create_connect_product, create_connect_customer, update_connect_customer, ensure_merchant_stripe_account)
-from backend.services import commission_service, stripe_branding_service
+from backend.services import commission_service, stripe_branding_service, stripe_tax_service
 from backend.services import rate_limit as rate_limit_service
 from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, is_notification_enabled
 from backend.routes.webhook.paiement import _estimate_stripe_fee_amount, process_payment_link_invoice_paid
@@ -784,7 +784,54 @@ def create_account_session(
         }
     except stripe.error.StripeError as e:
         raise HTTPException(status_code=400, detail=e.user_message or str(e))
-    
+
+
+@router.post("/stripe/tax-settings-session")
+def create_tax_settings_session(
+    db: Session = Depends(get_db),
+    # Un compte Express ne peut pas saisir ses réglages Stripe Tax depuis
+    # son propre dashboard : c'est à la plateforme d'exposer le composant
+    # embarqué "tax-settings" (Paramètres > Entreprise). Même capacité que
+    # le widget account_management ci-dessus - c'est la même nature de
+    # réglage de compte.
+    membership: WorkspaceUser = Depends(require_capability("manage_stripe_account_config"))
+):
+    profile = db.query(Profile).filter(Profile.user_id == membership.workspace_id).first()
+    if not profile or not profile.stripe_account_id:
+        raise HTTPException(status_code=404, detail="Compte Stripe introuvable")
+    try:
+        session = stripe.AccountSession.create(
+            account=profile.stripe_account_id,
+            components={
+                "tax_settings": {
+                    "enabled": True
+                }
+            }
+        )
+        # Le marchand ouvre ce widget pour MODIFIER ses réglages fiscaux :
+        # on oublie l'état mis en cache pour que le passage à "active" soit
+        # pris en compte dès le prochain encaissement, sans attendre le TTL.
+        stripe_tax_service.invalidate(profile.stripe_account_id)
+        return {
+            "client_secret": session.client_secret
+        }
+    except stripe.error.StripeError as e:
+        raise HTTPException(status_code=400, detail=e.user_message or str(e))
+
+
+@router.get("/stripe/tax-status")
+def get_tax_status(
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_stripe_account_config"))
+):
+    """Indique si la taxe est réellement collectée sur les encaissements de
+    ce marchand - purement consultatif (aucun encaissement n'est bloqué
+    quand c'est False, voir services/stripe_tax_service.py)."""
+    profile = db.query(Profile).filter(Profile.user_id == membership.workspace_id).first()
+    if not profile or not profile.stripe_account_id:
+        raise HTTPException(status_code=404, detail="Compte Stripe introuvable")
+    return {"tax_active": stripe_tax_service.is_tax_active(profile.stripe_account_id)}
+
 
 def get_authorized_connect_profile(
     account_id: str,
@@ -1095,6 +1142,10 @@ def create_merchant_subscription(
             success_url="https://www.xepay.finance/signup",
             cancel_url="https://www.xepay.finance/signup",
             stripe_account=profile.stripe_account_id,
+            # Taxe calculée et due par le marchand (vendeur de référence du
+            # direct charge), seulement s'il a configuré Stripe Tax sur son
+            # compte - voir services/stripe_tax_service.py.
+            **stripe_tax_service.automatic_tax_param(profile.stripe_account_id),
         )
         return {
             "id": session.id,

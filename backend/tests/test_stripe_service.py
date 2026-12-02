@@ -52,8 +52,9 @@ class TestCreateCheckoutSessionPayment(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=False)
     @patch("backend.services.stripe_service.stripe.checkout.Session.create")
-    def test_builds_direct_charge_session_on_connected_account(self, mock_create):
+    def test_builds_direct_charge_session_on_connected_account(self, mock_create, mock_tax_active):
         mock_create.return_value = MagicMock(url="https://checkout.stripe.com/pay/abc")
 
         url = create_checkout_session(
@@ -89,9 +90,68 @@ class TestCreateCheckoutSessionPayment(unittest.TestCase):
             kwargs["invoice_creation"]["invoice_data"]["metadata"]["payment_type"],
             "payment_link",
         )
+        # Compte sans Stripe Tax configuré : aucun automatic_tax, l'appel
+        # reste exactement celui d'avant (non-régression sur l'encaissement
+        # de tous les marchands, qui n'ont rien configuré aujourd'hui).
+        self.assertNotIn("automatic_tax", kwargs)
 
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=True)
     @patch("backend.services.stripe_service.stripe.checkout.Session.create")
-    def test_raises_clear_error_when_connected_account_rejects_direct_charge(self, mock_create):
+    def test_enables_automatic_tax_when_connected_account_is_ready(self, mock_create, mock_tax_active):
+        """La taxe est calculée sur le compte connecté (le marchand est le
+        vendeur de référence du direct charge), avec SES propres réglages
+        Stripe Tax - jamais ceux de la plateforme."""
+        mock_create.return_value = MagicMock(url="https://checkout.stripe.com/pay/abc")
+
+        create_checkout_session(
+            db=self.db,
+            mode="payment",
+            email="client@example.com",
+            user_id="user_x",
+            amount=100,
+            link_id=self.link_id,
+            currency="USD",
+        )
+
+        _, kwargs = mock_create.call_args
+        self.assertEqual(kwargs["automatic_tax"], {"enabled": True})
+        self.assertEqual(kwargs["stripe_account"], "acct_123")
+
+    @patch("backend.services.stripe_service.stripe_tax_service.invalidate")
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=True)
+    @patch("backend.services.stripe_service.stripe.checkout.Session.create")
+    def test_falls_back_without_tax_when_stripe_rejects_automatic_tax(
+        self, mock_create, mock_tax_active, mock_invalidate,
+    ):
+        """Un payeur ne doit JAMAIS être bloqué par la configuration fiscale
+        du marchand : si Stripe refuse la session avec automatic_tax, on
+        retente une fois sans la taxe plutôt que de refuser le paiement."""
+        import stripe as stripe_module
+        mock_create.side_effect = [
+            stripe_module.error.InvalidRequestError(
+                "Automatic tax calculation requires an origin address", None
+            ),
+            MagicMock(url="https://checkout.stripe.com/pay/retry"),
+        ]
+
+        url = create_checkout_session(
+            db=self.db,
+            mode="payment",
+            email="client@example.com",
+            user_id="user_x",
+            amount=100,
+            link_id=self.link_id,
+            currency="USD",
+        )
+
+        self.assertEqual(url, "https://checkout.stripe.com/pay/retry")
+        self.assertEqual(mock_create.call_count, 2)
+        self.assertNotIn("automatic_tax", mock_create.call_args_list[1].kwargs)
+        mock_invalidate.assert_called_once_with("acct_123")
+
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=False)
+    @patch("backend.services.stripe_service.stripe.checkout.Session.create")
+    def test_raises_clear_error_when_connected_account_rejects_direct_charge(self, mock_create, mock_tax_active):
         # Cas attendu en pratique : le compte connecté n'a pas (ou pas
         # encore) la capacité card_payments active, requise pour un direct
         # charge (contrairement à l'ancien destination charge, qui ne
@@ -128,6 +188,47 @@ class TestCreateCheckoutSessionPayment(unittest.TestCase):
                 currency="USD",
             )
         mock_create.assert_not_called()
+
+
+class TestCreateConnectInvoiceTax(unittest.TestCase):
+    @patch("backend.services.stripe_service.stripe.Invoice.finalize_invoice")
+    @patch("backend.services.stripe_service.stripe.InvoiceItem.create")
+    @patch("backend.services.stripe_service.stripe.Invoice.create")
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=True)
+    def test_enables_automatic_tax_when_ready(
+        self, mock_tax_active, mock_invoice_create, mock_item_create, mock_finalize,
+    ):
+        from backend.services.stripe_service import create_connect_invoice
+        mock_invoice_create.return_value = MagicMock(id="in_1")
+
+        create_connect_invoice(
+            merchant_account="acct_123",
+            customer_id="cus_1",
+            price_id="price_1",
+        )
+
+        _, kwargs = mock_invoice_create.call_args
+        self.assertEqual(kwargs["automatic_tax"], {"enabled": True})
+        self.assertEqual(kwargs["stripe_account"], "acct_123")
+
+    @patch("backend.services.stripe_service.stripe.Invoice.finalize_invoice")
+    @patch("backend.services.stripe_service.stripe.InvoiceItem.create")
+    @patch("backend.services.stripe_service.stripe.Invoice.create")
+    @patch("backend.services.stripe_service.stripe_tax_service.is_tax_active", return_value=False)
+    def test_omits_automatic_tax_when_not_configured(
+        self, mock_tax_active, mock_invoice_create, mock_item_create, mock_finalize,
+    ):
+        from backend.services.stripe_service import create_connect_invoice
+        mock_invoice_create.return_value = MagicMock(id="in_1")
+
+        create_connect_invoice(
+            merchant_account="acct_123",
+            customer_id="cus_1",
+            price_id="price_1",
+        )
+
+        _, kwargs = mock_invoice_create.call_args
+        self.assertNotIn("automatic_tax", kwargs)
 
 
 class TestCreateCheckoutSessionSubscription(unittest.TestCase):
