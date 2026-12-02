@@ -434,14 +434,14 @@ export function render() {
           <span class="xp-arch-hline" aria-hidden="true"></span>
           <div class="xp-arch-commission">
             <div class="xp-arch-commission-track" data-xp-commission-track>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>0 $</strong></span><strong>6 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>5 000 $</strong></span><strong>5 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>20 000 $</strong></span><strong>4 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>75 000 $</strong></span><strong>3 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>0 $</strong></span><strong>6 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>5 000 $</strong></span><strong>5 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>20 000 $</strong></span><strong>4 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>75 000 $</strong></span><strong>3 %</strong></div>
+              <div class="xp-arch-commission-row"><span>À partir de <strong>0 $</strong></span><strong>3 %</strong></div>
+              <div class="xp-arch-commission-row"><span>À partir de <strong>5 000 $</strong></span><strong>2,5 %</strong></div>
+              <div class="xp-arch-commission-row"><span>À partir de <strong>20 000 $</strong></span><strong>2 %</strong></div>
+              <div class="xp-arch-commission-row"><span>À partir de <strong>75 000 $</strong></span><strong>1,5 %</strong></div>
+              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>0 $</strong></span><strong>3 %</strong></div>
+              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>5 000 $</strong></span><strong>2,5 %</strong></div>
+              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>20 000 $</strong></span><strong>2 %</strong></div>
+              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>75 000 $</strong></span><strong>1,5 %</strong></div>
             </div>
           </div>
         </div>

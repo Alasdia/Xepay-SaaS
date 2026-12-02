@@ -12,10 +12,10 @@ const ROW_COUNT = 5;
 // encaissé par le marchand CE mois-ci avant elle ; chaque événement porte
 // donc son propre "cumulativeBefore" plausible plutôt qu'un taux en dur.
 const COMMISSION_TIERS = [
-  [0, 0.06],
-  [5000, 0.05],
-  [20000, 0.04],
-  [75000, 0.03],
+  [0, 0.03],
+  [5000, 0.025],
+  [20000, 0.02],
+  [75000, 0.015],
 ];
 
 function resolveCommissionRate(volumeBefore) {
