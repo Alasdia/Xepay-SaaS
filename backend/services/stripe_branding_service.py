@@ -23,8 +23,13 @@ DEFAULT_ICON_PATH = "frontend/pages/apple-touch-icon.png"
 # actuel (mot "xepay" avec le symbole X intégré), identique à celui utilisé
 # sur le site marketing.
 DEFAULT_LOGO_PATH = "frontend/pages/assets/xepay-logo-brand.png"
-DEFAULT_PRIMARY_COLOR = "#1D4ED8"
-DEFAULT_SECONDARY_COLOR = "#0b1138"
+# #1D4ED8/#0b1138 (bleu) ne correspondaient à aucune couleur de marque
+# Xepay - corrigé le 2026-12-02 (demande explicite, confirmée en
+# comparant au logo réel) : #ce7a36 pour les deux champs, la charte
+# Xepay n'utilisant qu'une seule couleur de base (déclinée en opacité,
+# jamais une seconde teinte distincte).
+DEFAULT_PRIMARY_COLOR = "#ce7a36"
+DEFAULT_SECONDARY_COLOR = "#ce7a36"
 
 
 def apply_default_branding(account_id: str) -> None:
