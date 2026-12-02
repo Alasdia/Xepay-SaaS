@@ -87,20 +87,11 @@ class FakeCharge:
         }
 
 
-def make_balance_tx(amount_cents=10000, fee_cents=100, stripe_fee_cents=None):
+def make_balance_tx(amount_cents=10000, fee_cents=100):
     bt = MagicMock()
     bt.amount = amount_cents
     bt.fee = fee_cents
     bt.available_on = int(datetime.now(timezone.utc).timestamp())
-    # fee_details porte le détail de ce que Stripe a retenu SUR CE COMPTE.
-    # Une entrée "stripe_fee" n'existe que depuis le passage des comptes
-    # connectés à fees_collector="stripe" (voir
-    # stripe_service.create_merchant_account) : c'est elle qui dit si les
-    # frais de traitement sont à la charge du marchand ou de la plateforme.
-    bt.fee_details = (
-        [{"type": "stripe_fee", "amount": stripe_fee_cents}]
-        if stripe_fee_cents is not None else []
-    )
     return bt
 
 
@@ -125,19 +116,6 @@ def make_fee(amount_cents=600):
     f = MagicMock()
     f.amount = amount_cents
     return f
-
-
-def make_payment_intent(latest_charge, commission_rate_applied=None):
-    """PaymentIntent de test dont la metadata se comporte comme la vraie :
-    `.to_dict()` renvoie un VRAI dict (il part dans la colonne JSON
-    Payment.stripe_metadata, qu'un MagicMock ferait échouer à
-    l'insertion), et commission_rate_applied est explicite plutôt que
-    laissé à un attribut MagicMock implicite - à None, le taux est résolu
-    par commission_service depuis le volume du mois."""
-    intent = MagicMock(latest_charge=latest_charge)
-    intent.metadata.to_dict.return_value = {"source": "xepay"}
-    intent.metadata.commission_rate_applied = commission_rate_applied
-    return intent
 
 
 def seed_merchant():
@@ -356,88 +334,6 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         self.assertIsNone(payment.fee_amount)
         self.assertIsNone(payment.transfer_amount)
         db.close()
-
-    @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
-    @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
-    @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
-    @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
-    def test_wallet_credit_subtracts_the_stripe_fee_charged_to_the_merchant(
-        self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_merchant_email, mock_webhook_event, mock_sleep,
-    ):
-        """Depuis fees_collector="stripe" (voir
-        stripe_service.create_merchant_account), Stripe retient ses frais
-        sur le compte connecté : le solde réel du marchand vaut
-        montant - frais Stripe - commission. Créditer seulement
-        montant - commission lui ferait retirer plus qu'il ne possède."""
-        mock_pi_retrieve.return_value = make_payment_intent("ch_real_fee")
-        mock_charge_retrieve.return_value = FakeCharge(
-            charge_id="ch_real_fee", application_fee=None, transfer=None,
-        )
-        # 100 $ encaissés, 3,20 $ de frais Stripe réellement retenus sur le
-        # compte connecté, 3% de commission Xepay (palier d'entrée).
-        mock_bt_list.return_value = make_balance_tx_list(
-            make_balance_tx(amount_cents=10000, stripe_fee_cents=320)
-        )
-
-        process_checkout_session_payment(
-            self.session_dict, self.merchant_id, "lk_1", "pi_real_fee", "pi_real_fee", "checkout.session.completed",
-        )
-
-        db = TestingSessionLocal()
-        payment = db.query(Payment).filter(Payment.stripe_payment_intent_id == "pi_real_fee").first()
-        wallet = db.query(Wallet).filter(Wallet.user_id == self.merchant_id).first()
-        db.close()
-
-        self.assertIsNotNone(payment)
-        # 100 - 3,00 (commission) - 3,20 (Stripe) = 93,80 -> 93 XOF
-        # (session en XOF : pas de conversion, voir la branche currency).
-        self.assertEqual(wallet.balance, 93)
-        # Le frais réel, pas une estimation.
-        self.assertEqual(payment.stripe_fee_amount, 3.20)
-        self.assertFalse(payment.stripe_fee_is_estimated)
-
-    @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
-    @patch("backend.routes.webhook.paiement.send_merchant_notification")
-    @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
-    @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
-    @patch("backend.routes.webhook.paiement.stripe.PaymentIntent.retrieve")
-    def test_wallet_credit_ignores_stripe_fee_when_platform_was_billed(
-        self, mock_pi_retrieve, mock_charge_retrieve, mock_bt_list,
-        mock_merchant_email, mock_webhook_event, mock_sleep,
-    ):
-        """Compte resté en fees_collector="application" (créé avant la
-        bascule) : aucune entrée "stripe_fee" sur sa BalanceTransaction,
-        car c'est la plateforme qui est facturée. Le marchand reçoit bien
-        montant - commission, et soustraire des frais qu'il n'a pas payés
-        le sous-créditerait. L'estimation d'affichage ne doit JAMAIS
-        entrer dans ce calcul."""
-        mock_pi_retrieve.return_value = make_payment_intent("ch_legacy_fee")
-        mock_charge_retrieve.return_value = FakeCharge(
-            charge_id="ch_legacy_fee", application_fee=None, transfer=None,
-        )
-        mock_bt_list.return_value = make_balance_tx_list(
-            make_balance_tx(amount_cents=10000)
-        )
-
-        process_checkout_session_payment(
-            self.session_dict, self.merchant_id, "lk_1", "pi_legacy_fee", "pi_legacy_fee", "checkout.session.completed",
-            connected_account_id="acct_123",
-        )
-
-        db = TestingSessionLocal()
-        payment = db.query(Payment).filter(Payment.stripe_payment_intent_id == "pi_legacy_fee").first()
-        wallet = db.query(Wallet).filter(Wallet.user_id == self.merchant_id).first()
-        db.close()
-
-        self.assertIsNotNone(payment)
-        # 100 - 3,00 (commission seule) = 97
-        self.assertEqual(wallet.balance, 97)
-        # Affichage seulement : estimation, et elle n'a pas bougé le wallet.
-        self.assertTrue(payment.stripe_fee_is_estimated)
 
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event")

@@ -8,121 +8,33 @@ import stripe
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
-def create_merchant_account(email: str, country: str = "US"):
-    """Crée le compte connecté d'un marchand (Accounts v2) - UNIQUE point
-    de création du projet, partagé par /signup, l'inscription Google et
-    ensure_merchant_stripe_account ci-dessous.
-
-    Configuration SaaS (et non marketplace) : Xepay fournit un service à
-    des marchands qui sont eux-mêmes vendeurs de référence de leurs
-    propres ventes (direct charge). Stripe recommande donc, pour ce
-    modèle, de lui laisser les frais de traitement ET la responsabilité
-    des soldes négatifs :
-    - dashboard="none" : le marchand n'a aucun dashboard Stripe, tout
-      passe par les composants Connect embarqués de l'UI Xepay.
-    - fees_collector="stripe" : Stripe prélève ses frais de traitement
-      directement sur le compte connecté. application_fee_amount ne porte
-      donc plus QUE la marge Xepay (voir create_checkout_session), et le
-      crédit du wallet doit soustraire les frais Stripe réels en plus de
-      la commission (voir process_checkout_session_payment).
-    - losses_collector="stripe" : Stripe porte les soldes négatifs.
-
-    Ces trois valeurs ne sont pas indépendantes. Stripe refuse
-    fees_collector/losses_collector="stripe" tant que dashboard="express"
-    (erreur account_controller_express_dash_without_application_losses_or_fees),
-    et refuse losses_collector="application" sans
-    fees_collector="application". D'où une bascule groupée, et d'où le
-    rejet rencontré par la tentative précédente (voir le commentaire de
-    _resolve_stripe_fee_amount, routes/webhook/paiement.py). Avec
-    losses_collector="stripe", requirements_collector reste calculé à
-    "stripe" : la vérification KYC reste à la charge de Stripe."""
-    client = stripe.StripeClient(os.getenv("STRIPE_SECRET_KEY"))
-    account = client.v2.core.accounts.create(
-        params={
-            "contact_email": email,
-            "identity": {
-                "country": country
-            },
-            "dashboard": "none",
-            "configuration": {
-                "merchant": {
-                    "capabilities": {
-                        "card_payments": {
-                            "requested": True
-                        }
-                    }
-                },
-                "recipient": {
-                    "capabilities": {
-                        "stripe_balance": {
-                            "stripe_transfers": {
-                                "requested": True
-                            }
-                        }
-                    }
-                },
-                # Facturation de l'abonnement Xepay (Free/Pro/Business) sur
-                # ce MÊME compte v2, au lieu d'un Customer v1 séparé -
-                # voir create_checkout_session, qui facture via
-                # customer_account= sur ce compte.
-                "customer": {
-                    "capabilities": {
-                        "automatic_indirect_tax": {
-                            "requested": True
-                        }
-                    }
-                }
-            },
-            "defaults": {
-                "responsibilities": {
-                    "fees_collector": "stripe",
-                    "losses_collector": "stripe"
-                }
-            }
-        },
-        # "customer"/"card_creator" restent des fonctionnalités preview
-        # chez Stripe à ce jour - un appel sans cette version échoue avec
-        # "You did not provide an API version". Pas de réglage global
-        # (stripe.api_version) pour ne pas affecter les autres appels.
-        options={"stripe_version": "2025-09-30.preview"}
-    )
-    stripe.Account.modify(
-        account.id,
-        settings={
-            "payouts": {
-                "schedule": {
-                    "interval": "manual"
-                }
-            }
-        }
-    )
-    try:
-        stripe.Account.modify(
-            account.id,
-            capabilities={
-                "tax_reporting_us_1099_k": {"requested": True}
-            }
-        )
-    except stripe.error.StripeError as e:
-        print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
-    try:
-        stripe_branding_service.apply_default_branding(account.id)
-    except Exception as e:
-        print("❌ ERREUR branding par défaut :", repr(e))
-    return account
-
-
 def ensure_merchant_stripe_account(db, profile: Profile, user: UserDB):
-    """Garantit que `profile` a un compte connecté (le crée sinon via
-    create_merchant_account ci-dessus) et renvoie l'objet Account Stripe
-    (créé ou déjà existant). Partagée par l'onboarding hébergé
-    (routes/users.py, POST /onboarding, AccountLink - redirection
-    externe) et l'onboarding intégré (routes/webhook/stripe.py, POST
-    /stripe/onboarding-session, AccountSession - ConnectAccountOnboarding
-    dans l'UI Xepay) pour ne jamais dupliquer cette logique entre les
-    deux flux."""
+    """Garantit que `profile` a un compte Stripe Connect Express (le crée
+    sinon, avec la capacité tax_reporting_us_1099_k demandée) et renvoie
+    l'objet Account Stripe (créé ou déjà existant). Partagée par
+    l'onboarding hébergé (routes/users.py, POST /onboarding, AccountLink
+    - redirection externe) et l'onboarding intégré (routes/webhook/
+    stripe.py, POST /stripe/onboarding-session, AccountSession -
+    ConnectAccountOnboarding dans l'UI Xepay) pour ne jamais dupliquer
+    cette logique de création entre les deux flux."""
     if not profile.stripe_account_id:
-        account = create_merchant_account(user.email)
+        account = stripe.Account.create(
+            type="express",
+            email=user.email,
+        )
+        try:
+            stripe.Account.modify(
+                account.id,
+                capabilities={
+                    "tax_reporting_us_1099_k": {"requested": True}
+                }
+            )
+        except stripe.error.StripeError as e:
+            print("❌ ERREUR tax_reporting_us_1099_k :", repr(e))
+        try:
+            stripe_branding_service.apply_default_branding(account.id)
+        except Exception as e:
+            print("❌ ERREUR branding par défaut :", repr(e))
         profile.stripe_account_id = account.id
         db.commit()
         return account
