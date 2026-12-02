@@ -287,7 +287,16 @@ def get_payment(token: str):
     if not user:
         return {"error": "user not found"}
     if link.amount is not None:
-        url = create_checkout_session(db=db, mode="payment", email=user.email, user_id=user.id, amount=link.amount, link_id=link.id, currency=link.currency,)
+        # create_checkout_session lève une Exception explicite quand Stripe
+        # refuse la session sur le compte connecté (capacité card_payments
+        # manquante, etc.). Sans ce try/except elle remontait en 500 nu
+        # (aucun exception_handler global dans l'app), donc en page d'erreur
+        # illisible pour le PAYEUR - le message utile était perdu.
+        try:
+            url = create_checkout_session(db=db, mode="payment", email=user.email, user_id=user.id, amount=link.amount, link_id=link.id, currency=link.currency,)
+        except Exception as e:
+            print(f"⚠️ Échec création session Stripe (lien {link.id}): {e}")
+            return {"error": "stripe_error", "detail": str(e)}
         return RedirectResponse(url, status_code=303)
     # Montant flexible : le montant n'est pas connu tant que le client ne
     # l'a pas saisi - redirige vers la page publique dédiée plutôt que de
@@ -348,7 +357,11 @@ def create_flexible_checkout(token: str, data: FlexibleLinkCheckout, db: Session
     user = db.query(UserDB).filter(UserDB.id == link.user_id).first()
     if not user:
         return {"error": "user not found"}
-    url = create_checkout_session(db=db, mode="payment", email=user.email, user_id=user.id, amount=amount, link_id=link.id, currency=link.currency)
+    try:
+        url = create_checkout_session(db=db, mode="payment", email=user.email, user_id=user.id, amount=amount, link_id=link.id, currency=link.currency)
+    except Exception as e:
+        print(f"⚠️ Échec création session Stripe (lien flexible {link.id}): {e}")
+        return {"error": "stripe_error", "detail": str(e)}
     return {"url": url}
 
 @router.post("/create-checkout-session")
@@ -364,7 +377,11 @@ def create_checkout(
     if not plan and not amount:
         return {"error": "Données manquantes"}
     mode = "subscription" if plan else "payment"
-    url = create_checkout_session(db=db, mode=mode, email=user.email, user_id=user.id, amount=amount, plan=plan)
+    try:
+        url = create_checkout_session(db=db, mode=mode, email=user.email, user_id=user.id, amount=amount, plan=plan)
+    except Exception as e:
+        print(f"⚠️ Échec création session Stripe (mode {mode}): {e}")
+        return {"error": "stripe_error", "detail": str(e)}
     return {"url": url}
 
 @router.delete("/links/{id}")
