@@ -717,8 +717,7 @@ nav {
     padding-top: 40px !important;
   }
 
-  .login-card,
-  .signup-card {
+  .auth-card {
     max-width: 100% !important;
     padding: 28px 20px 24px !important;
     border-radius: 20px;
@@ -831,8 +830,7 @@ nav {
     font-size: 16px !important;
   }
 
-  .login-card,
-  .signup-card {
+  .auth-card {
     padding: 22px 16px 20px !important;
   }
 
@@ -1126,7 +1124,7 @@ nav {
   html, body { height: auto !important; overflow-y: auto !important; }
   .left-panel { display: none !important; }
   .right-panel { padding: 32px 18px !important; min-height: 100vh; align-items: flex-start; padding-top: 48px !important; }
-  .login-card, .signup-card { max-width: 100% !important; padding: 28px 20px 24px !important; border-radius: 20px; }
+  .auth-card { max-width: 100% !important; padding: 28px 20px 24px !important; border-radius: 20px; }
   .card-title { font-size: 28px !important; }
   .btn-google { padding: 13px 16px !important; font-size: 13px !important; }
   .input-wrap { height: 50px !important; }
@@ -1640,7 +1638,7 @@ nav {
   html, body { height: auto !important; overflow-y: auto !important; }
   .left-panel { display: none !important; }
   .right-panel { padding: 32px 18px !important; min-height: 100vh; align-items: flex-start; padding-top: 48px !important; }
-  .login-card, .signup-card {
+  .auth-card {
     max-width: 100% !important;
     padding: 28px 20px 24px !important;
     border-radius: 20px;
