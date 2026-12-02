@@ -85,7 +85,10 @@
       .then((res) => res.json())
       .then((data) => {
         if (data.error || !data.url) {
-          formErrorEl.textContent = ERROR_MESSAGES[data.error] || "Impossible de créer le paiement.";
+          // data.detail : message explicite renvoyé par le backend quand
+          // Stripe refuse la session (voir POST /pay/{token}/checkout) -
+          // plus utile au payeur que le libellé générique.
+          formErrorEl.textContent = ERROR_MESSAGES[data.error] || data.detail || "Impossible de créer le paiement.";
           formErrorEl.classList.remove("pf-hidden");
           submitBtn.disabled = false;
           submitBtn.textContent = "Payer →";
