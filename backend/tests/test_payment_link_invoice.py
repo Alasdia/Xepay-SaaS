@@ -70,10 +70,11 @@ def seed_merchant_and_payment(stripe_invoice_id="in_test_1", client_email="clien
 
 
 class TestProcessPaymentLinkInvoicePaid(unittest.TestCase):
+    @patch("backend.routes.webhook.paiement._download_invoice_pdf", return_value=b"%PDF-fake")
     @patch("backend.routes.webhook.paiement.send_merchant_invoice_email")
     @patch("backend.routes.webhook.paiement.send_payment_link_invoice_email")
     def test_sends_client_and_merchant_emails_without_crediting_wallet(
-        self, mock_client_email, mock_merchant_email,
+        self, mock_client_email, mock_merchant_email, mock_download,
     ):
         """Régression directe sur l'incident du 2026-11-29 (PR #196/#197,
         reverté) : l'Invoice auto-générée par invoice_creation sur la
@@ -99,6 +100,11 @@ class TestProcessPaymentLinkInvoicePaid(unittest.TestCase):
         self.assertEqual(result["payment_id"], payment_id)
         mock_client_email.assert_called_once()
         mock_merchant_email.assert_called_once()
+        # Le PDF est téléchargé une seule fois et JOINT aux deux emails -
+        # aucun lien transmis à la place du fichier.
+        mock_download.assert_called_once_with("https://stripe.example/invoice.pdf")
+        self.assertEqual(mock_client_email.call_args.args[-1], b"%PDF-fake")
+        self.assertEqual(mock_merchant_email.call_args.args[-1], b"%PDF-fake")
 
         db = TestingSessionLocal()
         tx_count = db.query(WalletTransaction).filter(
@@ -131,16 +137,21 @@ class TestProcessPaymentLinkInvoicePaid(unittest.TestCase):
         mock_client_email.assert_not_called()
         mock_merchant_email.assert_not_called()
 
+    @patch("backend.routes.webhook.paiement._download_invoice_pdf", return_value=b"%PDF-fake")
     @patch("backend.routes.webhook.paiement.send_merchant_invoice_email")
     @patch("backend.routes.webhook.paiement.send_payment_link_invoice_email")
     def test_skips_client_email_when_no_client_email_on_payment(
-        self, mock_client_email, mock_merchant_email,
+        self, mock_client_email, mock_merchant_email, mock_download,
     ):
         seed_merchant_and_payment(stripe_invoice_id="in_test_2", client_email=None)
 
         db = TestingSessionLocal()
         result = process_payment_link_invoice_paid(
-            {"id": "in_test_2", "status": "paid"},
+            {
+                "id": "in_test_2",
+                "status": "paid",
+                "invoice_pdf": "https://stripe.example/invoice.pdf",
+            },
             db,
         )
         db.close()
@@ -148,6 +159,32 @@ class TestProcessPaymentLinkInvoicePaid(unittest.TestCase):
         self.assertEqual(result["status"], "sent")
         mock_client_email.assert_not_called()
         mock_merchant_email.assert_called_once()
+
+    @patch("backend.routes.webhook.paiement._download_invoice_pdf", return_value=None)
+    @patch("backend.routes.webhook.paiement.send_merchant_invoice_email")
+    @patch("backend.routes.webhook.paiement.send_payment_link_invoice_email")
+    def test_raises_without_sending_when_pdf_cannot_be_downloaded(
+        self, mock_client_email, mock_merchant_email, mock_download,
+    ):
+        """Le PDF étant la pièce jointe elle-même, un email sans lui n'a
+        aucun intérêt : on lève pour que Stripe retente la livraison,
+        plutôt que d'envoyer une facture vide."""
+        seed_merchant_and_payment(stripe_invoice_id="in_test_3")
+
+        db = TestingSessionLocal()
+        with self.assertRaises(ValueError):
+            process_payment_link_invoice_paid(
+                {
+                    "id": "in_test_3",
+                    "status": "paid",
+                    "invoice_pdf": "https://stripe.example/invoice.pdf",
+                },
+                db,
+            )
+        db.close()
+
+        mock_client_email.assert_not_called()
+        mock_merchant_email.assert_not_called()
 
 
 if __name__ == "__main__":
