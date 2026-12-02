@@ -786,6 +786,41 @@ def create_account_session(
         raise HTTPException(status_code=400, detail=e.user_message or str(e))
     
 
+@router.post("/stripe/notification-banner-session")
+def create_notification_banner_session(
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_stripe_account_config"))
+):
+    """Bandeau listant les actions en attente sur le compte connecté
+    (exigences de vérification, interventions de risque). Obligatoire
+    dans notre configuration : avec losses_collector="stripe" (voir
+    stripe_service.create_merchant_account), Stripe porte le risque et
+    exige que la plateforme intègre ce composant - c'est le SEUL canal
+    par lequel un marchand apprend qu'une action l'attend, puisqu'il n'a
+    aucun dashboard Stripe (dashboard="none"). Ne s'affiche que
+    lorsqu'il y a réellement quelque chose à signaler."""
+    profile = db.query(Profile).filter(Profile.user_id == membership.workspace_id).first()
+    if not profile or not profile.stripe_account_id:
+        raise HTTPException(status_code=404, detail="Compte Stripe introuvable")
+    try:
+        session = stripe.AccountSession.create(
+            account=profile.stripe_account_id,
+            components={
+                "notification_banner": {
+                    "enabled": True,
+                    "features": {
+                        "external_account_collection": True
+                    }
+                }
+            }
+        )
+        return {
+            "client_secret": session.client_secret
+        }
+    except stripe.error.StripeError as e:
+        raise HTTPException(status_code=400, detail=e.user_message or str(e))
+
+
 def get_authorized_connect_profile(
     account_id: str,
     db: Session,
