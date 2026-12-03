@@ -378,22 +378,39 @@ def send_payment_failed_email(to_email, reason="Paiement échoué ou annulé"):
     )
     print("FAILED EMAIL", response.status_code, response.text)
 
-def send_payment_refunded_email(to_email, amount):
+def send_payment_refunded_email(to_email, amount, pdf_bytes=None):
+    """pdf_bytes : PDF de la NOTE DE CRÉDIT Stripe (credit note) émise pour
+    ce remboursement, quand le paiement était adossé à une facture - c'est
+    le document comptable officiel d'un remboursement de facture, avec son
+    propre numéro de séquence, jamais la facture d'origine renvoyée telle
+    quelle. Reste None pour un paiement sans facture : on envoie alors le
+    simple avis, comme avant (voir le handler charge.refunded,
+    routes/webhook/paiement.py)."""
+    body = {
+        "from": RESEND_FROM_ADDRESS,
+        "to": [to_email],
+        "subject": "Remboursement effectué",
+        "html": f"""
+            <h2>Remboursement confirmé 🔄</h2>
+            <p>Un montant de <b>{amount}</b> a été remboursé sur votre transaction.</p>
+            {"<p>La note de crédit est jointe à cet email.</p>" if pdf_bytes else ""}
+        """
+    }
+    if pdf_bytes:
+        body["attachments"] = [
+            {
+                "filename": "note-de-credit.pdf",
+                "content": base64.b64encode(pdf_bytes).decode("utf-8"),
+                "type": "application/pdf"
+            }
+        ]
     response = requests.post(
         "https://api.resend.com/emails",
         headers={
             "Authorization": f"Bearer {RESEND_API_KEY}",
             "Content-Type": "application/json"
         },
-        json={
-            "from": RESEND_FROM_ADDRESS,
-            "to": [to_email],
-            "subject": "Remboursement effectué",
-            "html": f"""
-                <h2>Remboursement confirmé 🔄</h2>
-                <p>Un montant de <b>{amount}</b> a été remboursé sur votre transaction.</p>
-            """
-        }
+        json=body
     )
     print("REFUND EMAIL", response.status_code, response.text)
 

@@ -178,5 +178,120 @@ class TestSendConnectInvoiceEmail(unittest.TestCase):
         self.assertNotIn("abonnement", self._call(is_subscription=False)["subject"].lower())
 
 
+class TestCreditNoteOnRefund(unittest.TestCase):
+    """_issue_credit_note_pdf : document comptable officiel d'un
+    remboursement de facture. Deux pièges évités ici, vérifiés par les
+    tests : lier le Refund existant (`refunds`) au lieu d'en créer un
+    second (`refund_amount`), et ne rien émettre quand il n'y a pas de
+    facture adossée."""
+
+    def setUp(self):
+        from unittest.mock import MagicMock
+
+        self.payment = MagicMock(stripe_invoice_id="in_link_1")
+        self.tx = MagicMock(source="link", reference="pi_1")
+        refund = MagicMock(id="re_1", amount=4900, created=200)
+        self.charge = MagicMock(refunds=MagicMock(data=[refund]))
+
+    def _run(self):
+        from backend.routes.webhook import paiement
+
+        with patch.object(paiement.stripe.CreditNote, "create") as mock_create, \
+             patch.object(paiement, "_download_invoice_pdf", return_value=b"%PDF-CN") as mock_pdf:
+            mock_create.return_value = type(
+                "CN", (), {"pdf": "https://pay.stripe.com/credit_notes/x/pdf"}
+            )()
+            result = paiement._issue_credit_note_pdf(
+                self.payment, self.tx, self.charge, "acct_1"
+            )
+        return result, mock_create, mock_pdf
+
+    def test_links_the_existing_refund_never_creates_a_second_one(self):
+        result, mock_create, _ = self._run()
+
+        kwargs = mock_create.call_args.kwargs
+        self.assertEqual(kwargs["invoice"], "in_link_1")
+        self.assertEqual(kwargs["amount"], 4900)
+        self.assertEqual(kwargs["refunds"], [{"refund": "re_1", "amount": 4900}])
+        # refund_amount créerait un SECOND remboursement réel.
+        self.assertNotIn("refund_amount", kwargs)
+        self.assertEqual(kwargs["stripe_account"], "acct_1")
+        self.assertEqual(result, b"%PDF-CN")
+
+    def test_does_not_email_the_client_by_default(self):
+        """email_type par défaut côté Stripe = "credit_note" (email au
+        client) - on le neutralise tant que ce n'est pas demandé."""
+        _, mock_create, _ = self._run()
+
+        self.assertEqual(mock_create.call_args.kwargs["email_type"], "none")
+
+    def test_connect_invoice_uses_the_wallet_transaction_reference(self):
+        """Sur une Facture/abonnement Connect, l'id de facture vit dans
+        WalletTransaction.reference, pas dans Payment.stripe_invoice_id."""
+        self.payment.stripe_invoice_id = None
+        self.tx.source = "subscription"
+        self.tx.reference = "in_sub_1"
+
+        _, mock_create, _ = self._run()
+
+        self.assertEqual(mock_create.call_args.kwargs["invoice"], "in_sub_1")
+
+    def test_no_invoice_behind_the_payment_issues_nothing(self):
+        from backend.routes.webhook import paiement
+
+        self.payment.stripe_invoice_id = None
+        self.tx.source = "link"
+
+        with patch.object(paiement.stripe.CreditNote, "create") as mock_create:
+            result = paiement._issue_credit_note_pdf(
+                self.payment, self.tx, self.charge, "acct_1"
+            )
+
+        self.assertIsNone(result)
+        mock_create.assert_not_called()
+
+    def test_no_refund_on_the_charge_issues_nothing(self):
+        from unittest.mock import MagicMock
+
+        from backend.routes.webhook import paiement
+
+        self.charge = MagicMock(refunds=MagicMock(data=[]))
+
+        with patch.object(paiement.stripe.CreditNote, "create") as mock_create:
+            result = paiement._issue_credit_note_pdf(
+                self.payment, self.tx, self.charge, "acct_1"
+            )
+
+        self.assertIsNone(result)
+        mock_create.assert_not_called()
+
+
+class TestRefundEmailAttachment(unittest.TestCase):
+    def _call(self, pdf_bytes):
+        with patch("backend.services.email_service.requests.post") as mock_post:
+            mock_post.return_value.status_code = 200
+            mock_post.return_value.text = "{}"
+            from backend.services.email_service import send_payment_refunded_email
+            send_payment_refunded_email("marchand@example.com", 49.0, pdf_bytes)
+        return mock_post.call_args.kwargs["json"]
+
+    def test_attaches_the_credit_note_when_there_is_one(self):
+        import base64
+
+        body = self._call(b"%PDF-CN")
+
+        attachment = body["attachments"][0]
+        self.assertEqual(attachment["filename"], "note-de-credit.pdf")
+        self.assertEqual(base64.b64decode(attachment["content"]), b"%PDF-CN")
+
+    def test_plain_notice_when_there_is_no_credit_note(self):
+        """Paiement sans facture adossée : comportement d'avant, aucun
+        attachement vide ni mention trompeuse."""
+        body = self._call(None)
+
+        self.assertNotIn("attachments", body)
+        self.assertNotIn("note de crédit", body["html"].lower())
+
+
 if __name__ == "__main__":
     unittest.main()
