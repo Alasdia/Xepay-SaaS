@@ -50,13 +50,12 @@ APP_URL = "https://app.xepay.finance"
 HELP_URL = "https://www.xepay.finance/centre-aide"
 
 # Identité affichée en pied de page. Les marchands ne connaissent que
-# "Xepay" : la raison sociale derrière (Alasdia Technologies LLC)
-# apparaît donc en seconde ligne, discrète, et jamais comme nom
-# d'expéditeur. L'adresse postale est celle enregistrée de la LLC -
-# obligatoire sur un email commercial (CAN-SPAM aux États-Unis) et
-# attendue par les filtres anti-spam, qui pénalisent son absence.
+# "Xepay" : la raison sociale (Alasdia Technologies LLC) n'apparaît donc
+# pas - choix explicite du 2026-12-03. L'adresse postale, elle, reste
+# affichée : c'est elle qui est obligatoire sur un email commercial
+# (CAN-SPAM aux États-Unis) et que les filtres anti-spam pénalisent
+# quand elle manque. C'est l'adresse enregistrée de la LLC.
 LEGAL_BRAND_LINE = "Xepay Financial Technology"
-LEGAL_ENTITY = "Alasdia Technologies LLC"
 LEGAL_ADDRESS = "1021 E Lincolnway, Ste 10459, Cheyenne, Wyoming 82001, États-Unis"
 
 # Police du tableau de bord (DM Sans, voir --font-m dans dashboard.html)
@@ -181,9 +180,6 @@ def _render_footer(account_email) -> str:
         {account_line}
         <p style="margin:0 0 4px;font-family:{FONT_STACK};font-size:10px;font-weight:700;color:{BRAND_COLOR};letter-spacing:0.02em;">
           {_esc(LEGAL_BRAND_LINE)}
-        </p>
-        <p style="margin:0 0 2px;font-family:{FONT_STACK};font-size:10px;line-height:1.6;color:#9ca3af;">
-          Xepay est un service d'{_esc(LEGAL_ENTITY)}
         </p>
         <p style="margin:0 0 16px;font-family:{FONT_STACK};font-size:10px;line-height:1.6;color:#9ca3af;">
           {_esc(LEGAL_ADDRESS)}
