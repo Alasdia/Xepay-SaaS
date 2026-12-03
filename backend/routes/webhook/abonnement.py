@@ -8,6 +8,7 @@ from backend.models import UserDB, WorkspaceUser, Profile
 from backend.middleware.authorization import require_manager
 from backend.routes.webhook.stripe import get_authorized_connect_profile
 from backend.database import get_db
+from backend.routes.webhook.paiement import _download_invoice_pdf
 from backend.services.email_service import (
     send_subscription_email,
     send_subscription_updated_email,
@@ -19,6 +20,38 @@ from backend.services.email_service import (
 router = APIRouter()
 
 STRIPE_WEBHOOK_SECRET_SUBSCRIPTION = os.getenv("STRIPE_WEBHOOK_SECRET_SUBSCRIPTION")
+
+
+def _resolve_subscription_user(db: Session, invoice: dict):
+    """Retrouve le marchand abonné à partir d'une facture d'abonnement SaaS
+    Xepay, par ordre de fiabilité décroissante - partagé par invoice.paid
+    et invoice.payment_failed, qui ont exactement le même besoin."""
+    # 1) user_id directement (metadata de l'abonnement, snapshotée sur la
+    # facture via subscription_details) - indépendant de la version d'API
+    # négociée par ce point de terminaison webhook, contrairement à
+    # customer_account ci-dessous (champ preview, pas garanti présent sur
+    # CE webhook selon sa version configurée côté Dashboard Stripe).
+    sub_details_meta = (invoice.get("subscription_details") or {}).get("metadata") or {}
+    user_id = sub_details_meta.get("user_id")
+    if user_id:
+        user = db.query(UserDB).filter(UserDB.id == user_id).first()
+        if user:
+            return user
+    # 2) customer_account (compte v2, voir account_configuration dans
+    # /signup) - cas normal pour tout nouvel abonnement.
+    customer_account_id = invoice.get("customer_account")
+    if customer_account_id:
+        profile = db.query(Profile).filter(Profile.stripe_account_id == customer_account_id).first()
+        if profile:
+            user = db.query(UserDB).filter(UserDB.id == profile.user_id).first()
+            if user:
+                return user
+    # 3) customer_id (Customer v1, stripe_customer_id) - utile uniquement
+    # pour un éventuel abonnement créé avant ce changement.
+    customer_id = invoice.get("customer")
+    if customer_id:
+        return db.query(UserDB).filter(UserDB.stripe_customer_id == customer_id).first()
+    return None
 
 @router.post("/webhook")
 async def stripe_webhook(request: Request, stripe_signature: str = Header(None, alias="stripe-signature")):
@@ -44,12 +77,10 @@ async def stripe_webhook(request: Request, stripe_signature: str = Header(None, 
                 subscription = subscription_obj.to_dict()
                 invoice_id = subscription.get("latest_invoice")
                 invoice_pdf = None
-                hosted_invoice_url = None
                 if invoice_id:
                     invoice_obj = stripe.Invoice.retrieve(invoice_id)
                     invoice = invoice_obj.to_dict()
                     invoice_pdf = invoice.get("invoice_pdf")
-                    hosted_invoice_url = invoice.get("hosted_invoice_url")
                 session_meta = session.get("metadata") or {}
                 sub_meta = subscription.get("metadata") or {}
                 user_id = session_meta.get("user_id") or sub_meta.get("user_id")
@@ -81,12 +112,18 @@ async def stripe_webhook(request: Request, stripe_signature: str = Header(None, 
                     user.cancel_at_period_end = subscription.get("cancel_at_period_end", False)
                     db.commit()
                     if user.email and is_notification_enabled(user, "produits.subscription_created"):
-                        send_subscription_email(
-                            user.email,
-                            plan,
-                            invoice_pdf,
-                            hosted_invoice_url
-                        )
+                        # PDF joint, jamais un lien (voir
+                        # send_subscription_email) - best-effort : une
+                        # facture non envoyée ne doit pas faire échouer
+                        # l'activation de l'abonnement, déjà commitée.
+                        try:
+                            pdf_bytes = _download_invoice_pdf(invoice_pdf)
+                            if pdf_bytes:
+                                send_subscription_email(user.email, plan, pdf_bytes)
+                            else:
+                                print(f"⚠️ Abonnement {subscription_id} : PDF de facture non téléchargeable")
+                        except Exception as e:
+                            print(f"⚠️ Abonnement {subscription_id} : échec envoi facture : {e}")
         elif event_type == "customer.subscription.updated":
             subscription = event["data"]["object"].to_dict()
             sub_meta = subscription.get("metadata") or {}
@@ -127,33 +164,34 @@ async def stripe_webhook(request: Request, stripe_signature: str = Header(None, 
                 print("⚠️ ABONNEMENT RÉSILIÉ -> RETOUR AU PLAN FREE")
                 if user and user.email and is_notification_enabled(user, "produits.subscription_canceled"):
                     send_subscription_canceled_email(user.email)
+        elif event_type == "invoice.paid":
+            # Facture d'ÉCHÉANCE de l'abonnement SaaS Xepay. La toute
+            # première facture est volontairement ignorée ici : elle est
+            # déjà envoyée par checkout.session.completed ci-dessus, et la
+            # traiter aussi enverrait deux emails à la souscription.
+            invoice = event["data"]["object"].to_dict()
+            if invoice.get("billing_reason") == "subscription_create":
+                return {"status": "ignored"}
+            user = _resolve_subscription_user(db, invoice)
+            if user and user.email and is_notification_enabled(user, "produits.invoice_paid"):
+                # Best-effort : aucun état n'est modifié ici (le plan et sa
+                # date d'expiration sont tenus à jour par
+                # customer.subscription.updated), donc un échec d'envoi ne
+                # doit surtout pas faire retenter l'événement.
+                try:
+                    pdf_bytes = _download_invoice_pdf(invoice.get("invoice_pdf"))
+                    if pdf_bytes:
+                        send_subscription_email(
+                            user.email, user.plan, pdf_bytes, is_renewal=True
+                        )
+                    else:
+                        print(f"⚠️ Échéance {invoice.get('id')} : PDF de facture non téléchargeable")
+                except Exception as e:
+                    print(f"⚠️ Échéance {invoice.get('id')} : échec envoi facture : {e}")
         elif event_type == "invoice.payment_failed":
             invoice = event["data"]["object"].to_dict()
-            customer_id = invoice.get("customer")
-            customer_account_id = invoice.get("customer_account")
             customer_email = invoice.get("customer_email")
-            user = None
-            # 1) user_id directement (metadata de l'abonnement, snapshotée
-            # sur la facture via subscription_details) - indépendant de la
-            # version d'API négociée par ce point de terminaison webhook,
-            # contrairement à customer_account ci-dessous (champ preview,
-            # pas garanti présent sur CE webhook selon sa version
-            # configurée côté Dashboard Stripe).
-            sub_details_meta = (invoice.get("subscription_details") or {}).get("metadata") or {}
-            user_id = sub_details_meta.get("user_id")
-            if user_id:
-                user = db.query(UserDB).filter(UserDB.id == user_id).first()
-            # 2) customer_account (compte v2, voir account_configuration
-            # dans /signup) - cas normal pour tout nouvel abonnement.
-            if not user and customer_account_id:
-                profile = db.query(Profile).filter(Profile.stripe_account_id == customer_account_id).first()
-                if profile:
-                    user = db.query(UserDB).filter(UserDB.id == profile.user_id).first()
-            # 3) customer_id (Customer v1, stripe_customer_id) - utile
-            # uniquement pour un éventuel abonnement créé avant ce
-            # changement.
-            if not user and customer_id:
-                user = db.query(UserDB).filter(UserDB.stripe_customer_id == customer_id).first()
+            user = _resolve_subscription_user(db, invoice)
             if user:
                 user.subscription_status = "past_due"
                 db.commit()

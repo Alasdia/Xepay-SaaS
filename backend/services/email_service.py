@@ -208,13 +208,23 @@ def send_merchant_notification(to_email, payment):
     print(response.status_code)
     print(response.text)
 
-def send_subscription_email(
-    to_email,
-    plan,
-    invoice_pdf,
-    hosted_invoice_url
-):
+def send_subscription_email(to_email, plan, pdf_bytes, is_renewal=False):
+    """Facture de l'abonnement SaaS Xepay (plan Free/Pro/Business payé par
+    le marchand À Xepay) - à la souscription (checkout.session.completed)
+    comme à chaque échéance (invoice.paid), voir routes/webhook/
+    abonnement.py.
 
+    Le PDF Stripe est JOINT, jamais envoyé sous forme de lien : ce flux
+    était resté sur deux liens cliquables (invoice_pdf +
+    hosted_invoice_url) alors que tous les autres emails de facture
+    attachent le document depuis les PR #202/#206."""
+    titre = "Abonnement renouvelé 🔄" if is_renewal else "Bienvenue sur Xepay 🚀"
+    sujet = "Facture de votre abonnement Xepay" if is_renewal else "Abonnement Xepay activé"
+    phrase = (
+        f"Votre abonnement <b>{plan}</b> a été renouvelé."
+        if is_renewal
+        else f"Votre abonnement <b>{plan}</b> est maintenant actif."
+    )
     response = requests.post(
         "https://api.resend.com/emails",
         headers={
@@ -224,23 +234,19 @@ def send_subscription_email(
         json={
             "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
-            "subject": "Abonnement Xepay activé",
+            "subject": sujet,
             "html": f"""
-                <h2>Bienvenue sur Xepay 🚀</h2>
-                <p>
-                    Votre abonnement <b>{plan}</b> est maintenant actif.
-                </p>
-                <p>
-                    Télécharger votre facture :
-                </p>
-                <a href="{invoice_pdf}">
-                    Télécharger le PDF
-                </a>
-                <br><br>
-                <a href="{hosted_invoice_url}">
-                    Voir la facture Stripe
-                </a>
-            """
+                <h2>{titre}</h2>
+                <p>{phrase}</p>
+                <p>Votre facture est jointe à cet email.</p>
+            """,
+            "attachments": [
+                {
+                    "filename": "facture.pdf",
+                    "content": base64.b64encode(pdf_bytes).decode("utf-8"),
+                    "type": "application/pdf"
+                }
+            ]
         }
     )
     print(response.status_code)
