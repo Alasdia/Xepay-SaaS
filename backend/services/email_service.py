@@ -51,10 +51,25 @@ HELP_URL = "https://www.xepay.finance/centre-aide"
 
 # Identité affichée en pied de page. Les marchands ne connaissent que
 # "Xepay" : la raison sociale (Alasdia Technologies LLC) n'apparaît donc
-# pas - choix explicite du 2026-12-03. L'adresse postale, elle, reste
-# affichée : c'est elle qui est obligatoire sur un email commercial
-# (CAN-SPAM aux États-Unis) et que les filtres anti-spam pénalisent
-# quand elle manque. C'est l'adresse enregistrée de la LLC.
+# pas - choix explicite du 2026-12-03.
+#
+# L'adresse postale (celle enregistrée de la LLC) est affichée par CHOIX,
+# pas par obligation - correction d'une affirmation erronée faite en
+# introduisant ce pied de page. Le guide CAN-SPAM de la FTC n'impose
+# l'adresse postale qu'aux messages COMMERCIAUX ; il classe à part les
+# messages "transactional or relationship", qu'il déclare "otherwise
+# exempt from most provisions of the CAN-SPAM Act" (seule contrainte :
+# pas d'information de routage trompeuse). Or la quasi-totalité des
+# emails de ce fichier sont transactionnels (facture, remboursement,
+# virement, alerte de connexion, échéance d'abonnement) : l'adresse n'y
+# est donc PAS requise. Elle reste utile comme signal de confiance, et
+# couvre le cas où un email deviendrait promotionnel - mais elle peut
+# être retirée sans risque légal.
+#
+# À ne pas confondre non plus avec l'incident de délivrabilité Outlook
+# documenté plus haut (RESEND_FROM_ADDRESS) : celui-là venait d'un DKIM
+# invalide et d'un domaine d'envoi ne correspondant pas à la marque,
+# jamais d'une adresse postale manquante.
 LEGAL_BRAND_LINE = "Xepay Financial Technology"
 LEGAL_ADDRESS = "1021 E Lincolnway, Ste 10459, Cheyenne, Wyoming 82001, États-Unis"
 
