@@ -91,6 +91,51 @@ def send_payment_link_invoice_email(to_email, amount, currency, pdf_bytes):
     print(response.status_code)
     print(response.text)
 
+def send_connect_invoice_email(to_email, amount, currency, pdf_bytes, is_subscription=False):
+    """Envoyée au CLIENT DU MARCHAND quand une Facture Connect ou un cycle
+    d'abonnement Connect est payé (voir process_invoice_paid_event,
+    routes/webhook/stripe.py) - factures créées par le marchand via
+    /stripe/connect/invoices et /stripe/connect/subscriptions, pas les
+    liens de paiement (qui ont leur propre email, voir
+    send_payment_link_invoice_email).
+
+    Avant cet envoi, le client ne recevait RIEN sur ce flux : Stripe ne
+    poste pas la facture tout seul (auto_advance vaut false par défaut sur
+    une facture créée par API, ce qui désactive "Emailing invoices" chez
+    Stripe) et le webhook ne faisait que créditer le wallet du marchand.
+
+    Comme pour les liens de paiement, le PDF Stripe (déjà au branding du
+    marchand) est JOINT, jamais envoyé sous forme de lien à cliquer."""
+    pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
+    titre = "Paiement de votre abonnement confirmé ✅" if is_subscription else "Paiement confirmé ✅"
+    sujet = "Votre facture d'abonnement" if is_subscription else "Votre facture"
+    response = requests.post(
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "from": RESEND_FROM_ADDRESS,
+            "to": [to_email],
+            "subject": sujet,
+            "html": f"""
+                <h2>{titre}</h2>
+                <p>Montant : <b>{amount} {currency}</b></p>
+                <p>Votre facture est jointe à cet email.</p>
+            """,
+            "attachments": [
+                {
+                    "filename": "facture.pdf",
+                    "content": pdf_base64,
+                    "type": "application/pdf"
+                }
+            ]
+        }
+    )
+    print(response.status_code)
+    print(response.text)
+
 def send_merchant_invoice_email(to_email, payment, pdf_bytes):
     pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
     response = requests.post(
@@ -163,13 +208,23 @@ def send_merchant_notification(to_email, payment):
     print(response.status_code)
     print(response.text)
 
-def send_subscription_email(
-    to_email,
-    plan,
-    invoice_pdf,
-    hosted_invoice_url
-):
+def send_subscription_email(to_email, plan, pdf_bytes, is_renewal=False):
+    """Facture de l'abonnement SaaS Xepay (plan Free/Pro/Business payé par
+    le marchand À Xepay) - à la souscription (checkout.session.completed)
+    comme à chaque échéance (invoice.paid), voir routes/webhook/
+    abonnement.py.
 
+    Le PDF Stripe est JOINT, jamais envoyé sous forme de lien : ce flux
+    était resté sur deux liens cliquables (invoice_pdf +
+    hosted_invoice_url) alors que tous les autres emails de facture
+    attachent le document depuis les PR #202/#206."""
+    titre = "Abonnement renouvelé 🔄" if is_renewal else "Bienvenue sur Xepay 🚀"
+    sujet = "Facture de votre abonnement Xepay" if is_renewal else "Abonnement Xepay activé"
+    phrase = (
+        f"Votre abonnement <b>{plan}</b> a été renouvelé."
+        if is_renewal
+        else f"Votre abonnement <b>{plan}</b> est maintenant actif."
+    )
     response = requests.post(
         "https://api.resend.com/emails",
         headers={
@@ -179,23 +234,19 @@ def send_subscription_email(
         json={
             "from": RESEND_FROM_ADDRESS,
             "to": [to_email],
-            "subject": "Abonnement Xepay activé",
+            "subject": sujet,
             "html": f"""
-                <h2>Bienvenue sur Xepay 🚀</h2>
-                <p>
-                    Votre abonnement <b>{plan}</b> est maintenant actif.
-                </p>
-                <p>
-                    Télécharger votre facture :
-                </p>
-                <a href="{invoice_pdf}">
-                    Télécharger le PDF
-                </a>
-                <br><br>
-                <a href="{hosted_invoice_url}">
-                    Voir la facture Stripe
-                </a>
-            """
+                <h2>{titre}</h2>
+                <p>{phrase}</p>
+                <p>Votre facture est jointe à cet email.</p>
+            """,
+            "attachments": [
+                {
+                    "filename": "facture.pdf",
+                    "content": base64.b64encode(pdf_bytes).decode("utf-8"),
+                    "type": "application/pdf"
+                }
+            ]
         }
     )
     print(response.status_code)
@@ -333,22 +384,39 @@ def send_payment_failed_email(to_email, reason="Paiement échoué ou annulé"):
     )
     print("FAILED EMAIL", response.status_code, response.text)
 
-def send_payment_refunded_email(to_email, amount):
+def send_payment_refunded_email(to_email, amount, pdf_bytes=None):
+    """pdf_bytes : PDF de la NOTE DE CRÉDIT Stripe (credit note) émise pour
+    ce remboursement, quand le paiement était adossé à une facture - c'est
+    le document comptable officiel d'un remboursement de facture, avec son
+    propre numéro de séquence, jamais la facture d'origine renvoyée telle
+    quelle. Reste None pour un paiement sans facture : on envoie alors le
+    simple avis, comme avant (voir le handler charge.refunded,
+    routes/webhook/paiement.py)."""
+    body = {
+        "from": RESEND_FROM_ADDRESS,
+        "to": [to_email],
+        "subject": "Remboursement effectué",
+        "html": f"""
+            <h2>Remboursement confirmé 🔄</h2>
+            <p>Un montant de <b>{amount}</b> a été remboursé sur votre transaction.</p>
+            {"<p>La note de crédit est jointe à cet email.</p>" if pdf_bytes else ""}
+        """
+    }
+    if pdf_bytes:
+        body["attachments"] = [
+            {
+                "filename": "note-de-credit.pdf",
+                "content": base64.b64encode(pdf_bytes).decode("utf-8"),
+                "type": "application/pdf"
+            }
+        ]
     response = requests.post(
         "https://api.resend.com/emails",
         headers={
             "Authorization": f"Bearer {RESEND_API_KEY}",
             "Content-Type": "application/json"
         },
-        json={
-            "from": RESEND_FROM_ADDRESS,
-            "to": [to_email],
-            "subject": "Remboursement effectué",
-            "html": f"""
-                <h2>Remboursement confirmé 🔄</h2>
-                <p>Un montant de <b>{amount}</b> a été remboursé sur votre transaction.</p>
-            """
-        }
+        json=body
     )
     print("REFUND EMAIL", response.status_code, response.text)
 

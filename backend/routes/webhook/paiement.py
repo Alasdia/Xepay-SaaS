@@ -150,6 +150,57 @@ def _stripe_fee_from_balance_tx(balance_tx):
     return None
 
 
+def _issue_credit_note_pdf(payment, tx, charge, connected_account_id):
+    """Émet la NOTE DE CRÉDIT Stripe du remboursement qui vient d'avoir lieu
+    et renvoie son PDF (bytes), ou None s'il n'y a rien à émettre.
+
+    Une note de crédit est le document comptable officiel d'un
+    remboursement de facture (numéro de séquence propre, non supprimable -
+    seulement annulable) : on n'en émet donc JAMAIS deux pour le même
+    remboursement. L'appelant garantit l'unicité en n'appelant cette
+    fonction que dans la branche `just_refunded` du handler
+    charge.refunded, franchie une seule fois par remboursement.
+
+    `refunds=[...]` LIE le Refund déjà créé par POST /payments/{id}/refund
+    (payout.py) - surtout pas `refund_amount`, qui créerait un SECOND
+    remboursement réel en plus du premier.
+
+    email_type="none" : Stripe enverrait sinon sa propre notification au
+    client (comportement par défaut de l'API), ce qui changerait le
+    parcours client sans que ce soit demandé - à basculer sur
+    "credit_note" le jour où on veut prévenir le client."""
+    # L'ID de facture vit à deux endroits selon le flux : Payment.
+    # stripe_invoice_id pour un lien de paiement (Invoice auto-générée par
+    # invoice_creation), WalletTransaction.reference pour une Facture
+    # Connect ou un cycle d'abonnement (voir process_invoice_paid_event).
+    invoice_id = getattr(payment, "stripe_invoice_id", None)
+    if not invoice_id and tx is not None and tx.source in ("invoice", "subscription"):
+        invoice_id = tx.reference
+    if not invoice_id:
+        # Paiement sans facture adossée : aucun document à créditer.
+        return None
+
+    refunds_data = getattr(getattr(charge, "refunds", None), "data", None) or []
+    if not refunds_data:
+        return None
+    last_refund = max(refunds_data, key=lambda r: r.created)
+    # Montant de CE remboursement, dans la devise de la charge et en plus
+    # petite unité - jamais tx.amount, qui peut être converti en XOF.
+    amount = getattr(last_refund, "amount", None)
+    if not amount:
+        return None
+
+    stripe_kwargs = {"stripe_account": connected_account_id} if connected_account_id else {}
+    credit_note = stripe.CreditNote.create(
+        invoice=invoice_id,
+        amount=amount,
+        refunds=[{"refund": last_refund.id, "amount": amount}],
+        email_type="none",
+        **stripe_kwargs,
+    )
+    return _download_invoice_pdf(getattr(credit_note, "pdf", None))
+
+
 def _compute_balance_transaction_net(gross_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated):
     """Net réellement réglé au compte connecté, en USD.
 
@@ -708,9 +759,22 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
 
             if just_refunded:
                 db.refresh(tx)
+                # Note de crédit : best-effort, et surtout JAMAIS bloquant -
+                # le wallet est déjà débité et commité, donc lever ici ferait
+                # retenter tout l'événement, que `just_refunded` (déjà faux)
+                # court-circuiterait aussitôt. Une note de crédit étant un
+                # document comptable non supprimable, mieux vaut en manquer
+                # une que risquer d'en émettre deux.
+                credit_note_pdf = None
+                try:
+                    credit_note_pdf = _issue_credit_note_pdf(
+                        payment, tx, object_data, connected_account_id
+                    )
+                except Exception as e:
+                    print(f"⚠️ Note de crédit non émise (reference={reference}): {e}")
                 user = db.query(UserDB).filter(UserDB.id == tx.user_id).first()
                 if user and user.email and is_notification_enabled(user, "paiements.payment_refunded"):
-                    send_payment_refunded_email(user.email, tx.amount)
+                    send_payment_refunded_email(user.email, tx.amount, credit_note_pdf)
                 if user:
                     background_tasks.add_task(send_webhook_event, user.id, "refund.issued", {
                         "reference": reference,
