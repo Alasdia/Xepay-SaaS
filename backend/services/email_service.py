@@ -91,6 +91,51 @@ def send_payment_link_invoice_email(to_email, amount, currency, pdf_bytes):
     print(response.status_code)
     print(response.text)
 
+def send_connect_invoice_email(to_email, amount, currency, pdf_bytes, is_subscription=False):
+    """Envoyée au CLIENT DU MARCHAND quand une Facture Connect ou un cycle
+    d'abonnement Connect est payé (voir process_invoice_paid_event,
+    routes/webhook/stripe.py) - factures créées par le marchand via
+    /stripe/connect/invoices et /stripe/connect/subscriptions, pas les
+    liens de paiement (qui ont leur propre email, voir
+    send_payment_link_invoice_email).
+
+    Avant cet envoi, le client ne recevait RIEN sur ce flux : Stripe ne
+    poste pas la facture tout seul (auto_advance vaut false par défaut sur
+    une facture créée par API, ce qui désactive "Emailing invoices" chez
+    Stripe) et le webhook ne faisait que créditer le wallet du marchand.
+
+    Comme pour les liens de paiement, le PDF Stripe (déjà au branding du
+    marchand) est JOINT, jamais envoyé sous forme de lien à cliquer."""
+    pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
+    titre = "Paiement de votre abonnement confirmé ✅" if is_subscription else "Paiement confirmé ✅"
+    sujet = "Votre facture d'abonnement" if is_subscription else "Votre facture"
+    response = requests.post(
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "from": RESEND_FROM_ADDRESS,
+            "to": [to_email],
+            "subject": sujet,
+            "html": f"""
+                <h2>{titre}</h2>
+                <p>Montant : <b>{amount} {currency}</b></p>
+                <p>Votre facture est jointe à cet email.</p>
+            """,
+            "attachments": [
+                {
+                    "filename": "facture.pdf",
+                    "content": pdf_base64,
+                    "type": "application/pdf"
+                }
+            ]
+        }
+    )
+    print(response.status_code)
+    print(response.text)
+
 def send_merchant_invoice_email(to_email, payment, pdf_bytes):
     pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
     response = requests.post(

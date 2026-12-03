@@ -12,8 +12,8 @@ from backend.middleware.authorization import require_capability
 from backend.services.stripe_service import (create_connect_invoice, create_connect_product, create_connect_customer, update_connect_customer, ensure_merchant_stripe_account)
 from backend.services import commission_service, stripe_branding_service
 from backend.services import rate_limit as rate_limit_service
-from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, is_notification_enabled
-from backend.routes.webhook.paiement import _estimate_stripe_fee_amount, process_payment_link_invoice_paid
+from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, send_connect_invoice_email, is_notification_enabled
+from backend.routes.webhook.paiement import _download_invoice_pdf, _estimate_stripe_fee_amount, process_payment_link_invoice_paid
 import stripe
 import os
 
@@ -448,6 +448,43 @@ def process_invoice_paid_event(
         source,
         amount_local,
     )
+
+    # Facture envoyée au CLIENT DU MARCHAND, PDF joint (voir
+    # send_connect_invoice_email) - couvre aussi bien une facture ponctuelle
+    # qu'un cycle d'abonnement : Stripe émet un invoice.paid à CHAQUE
+    # échéance, ce handler est appelé sans filtre sur billing_reason, et
+    # chaque cycle porte son propre invoice_id (donc son propre passage de
+    # l'idempotence ci-dessus) - la récurrence est couverte sans traitement
+    # supplémentaire.
+    #
+    # Best-effort, contrairement au flux lien de paiement
+    # (process_payment_link_invoice_paid, qui lève pour faire retenter
+    # Stripe) : ici le wallet vient d'être crédité et commité, donc une
+    # exception ferait retenter tout l'événement, que l'idempotence
+    # ci-dessus court-circuiterait aussitôt en "already_processed" - l'email
+    # ne partirait jamais et on empilerait des 500 pour rien.
+    client_email = invoice_data.get("customer_email")
+    if client_email:
+        try:
+            pdf_bytes = _download_invoice_pdf(invoice_data.get("invoice_pdf"))
+            if pdf_bytes:
+                send_connect_invoice_email(
+                    client_email,
+                    gross_amount,
+                    currency,
+                    pdf_bytes,
+                    is_subscription=(source == "subscription"),
+                )
+            else:
+                logger.warning(
+                    "Facture Connect %s : PDF non téléchargeable, email client non envoyé",
+                    invoice_id,
+                )
+        except Exception:
+            logger.exception(
+                "Facture Connect %s : échec de l'envoi de la facture au client",
+                invoice_id,
+            )
 
     return {
         "status": "processed",
