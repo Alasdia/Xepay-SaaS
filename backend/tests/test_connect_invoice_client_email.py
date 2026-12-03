@@ -285,11 +285,13 @@ class TestRefundEmailAttachment(unittest.TestCase):
         self.assertEqual(base64.b64decode(attachment["content"]), b"%PDF-CN")
 
     def test_plain_notice_when_there_is_no_credit_note(self):
-        """Paiement sans facture adossée : comportement d'avant, aucun
-        attachement vide ni mention trompeuse."""
+        """Paiement sans facture adossée : aucun PDF joint ni mention
+        trompeuse. Le logo du gabarit reste attaché (image inline cid:,
+        voir LOGO_CID) - ce n'est pas une pièce jointe de document."""
         body = self._call(None)
 
-        self.assertNotIn("attachments", body)
+        pdfs = [a for a in body.get("attachments", []) if a.get("type") == "application/pdf"]
+        self.assertEqual(pdfs, [])
         self.assertNotIn("note de crédit", body["html"].lower())
 
 
