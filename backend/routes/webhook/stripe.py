@@ -1,7 +1,7 @@
 import io
 import re
 
-from fastapi import APIRouter, Request, Depends, HTTPException, File, UploadFile, Form
+from fastapi import APIRouter, BackgroundTasks, Request, Depends, HTTPException, File, UploadFile, Form
 from sqlalchemy.orm import Session
 from PIL import Image
 import stripe
@@ -14,6 +14,7 @@ from backend.services import commission_service, stripe_branding_service
 from backend.services import rate_limit as rate_limit_service
 from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, send_connect_invoice_email, send_merchant_invoice_email, is_notification_enabled
 from backend.routes.webhook.paiement import _download_invoice_pdf, _estimate_stripe_fee_amount, process_payment_link_invoice_paid
+from backend.services.webhook_service import send_webhook_event
 import stripe
 import os
 
@@ -65,6 +66,7 @@ def process_invoice_paid_event(
     invoice_data: dict,
     connected_account_id: str,
     db: Session,
+    background_tasks: BackgroundTasks | None = None,
 ):
     """Crédite le wallet du marchand à la facturation d'une Facture Connect
     ou au règlement d'un cycle d'abonnement Connect (les abonnements Stripe
@@ -441,6 +443,27 @@ def process_invoice_paid_event(
         db.rollback()
         raise
 
+    # Événement public : "subscription.paid" pour une échéance d'abonnement
+    # Connect, "invoice.paid" pour une facture ponctuelle - `source` est le
+    # seul signal fiable qui les distingue (voir plus haut). En tâche de
+    # fond : send_webhook_event retente 3 fois avec 5s de timeout, bien
+    # au-delà du délai avant que Stripe ne considère ce webhook en échec.
+    if background_tasks is not None:
+        background_tasks.add_task(
+            send_webhook_event,
+            merchant_id,
+            "subscription.paid" if source == "subscription" else "invoice.paid",
+            {
+                "reference": invoice_id,
+                "amount": float(gross_amount),
+                "currency": currency,
+                "amount_xof": float(amount_local),
+                "status": "paid",
+                "customer_email": invoice_data.get("customer_email"),
+                "subscription_id": subscription_id,
+            },
+        )
+
     logger.info(
         "Facture Connect traitée : id=%s marchand=%s source=%s montant_XOF=%s",
         invoice_id,
@@ -509,7 +532,7 @@ def process_invoice_paid_event(
     }
 
 @router.post("/webhook/stripe")
-async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+async def stripe_webhook(request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     import logging
     from datetime import datetime, timezone
 
@@ -595,6 +618,25 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
                 # ("chaque clic -> un mail"). On ne notifie qu'une fois,
                 # au moment où le compte devient réellement opérationnel.
                 is_ready = bool(account.charges_enabled) and bool(account.payouts_enabled)
+
+                # Événement public : seul moyen pour un intégrateur de savoir
+                # QUAND le compte devient capable d'encaisser, sans sonder
+                # GET /stripe/status. Émis à chaque account.updated (Stripe
+                # en envoie un par champ rempli pendant l'onboarding) avec
+                # les trois drapeaux : c'est à l'intégrateur de filtrer sur
+                # la transition qui l'intéresse, exactement comme chez Stripe.
+                if user:
+                    background_tasks.add_task(
+                        send_webhook_event, user.id, "account.updated",
+                        {
+                            "stripe_account_id": stripe_id,
+                            "charges_enabled": bool(account.charges_enabled),
+                            "payouts_enabled": bool(account.payouts_enabled),
+                            "details_submitted": bool(getattr(account, "details_submitted", False)),
+                            "ready": is_ready,
+                        },
+                    )
+
                 if (
                     is_ready
                     and not profile.verification_email_sent
@@ -668,6 +710,24 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
                         send_payout_failed_email(
                             merchant.email, wd.amount
                         )
+
+                # Événement public manquant jusqu'ici : "withdrawal.done"
+                # existait (routes/payout.py) sans son pendant d'échec, donc
+                # un intégrateur qui réconciliait ses virements attendait un
+                # événement qui n'arrivait jamais.
+                if event_type != "payout.paid":
+                    background_tasks.add_task(
+                        send_webhook_event, wd.user_id, "withdrawal.failed",
+                        {
+                            "withdrawal_id": wd.id,
+                            "amount": wd.amount,
+                            "currency": "XOF",
+                            "status": "failed",
+                            "reference": wd.reference,
+                            "stripe_payout_id": wd.stripe_payout_id,
+                            "failure_message": wd.payout_failure_message,
+                        },
+                    )
         # --------------------------------------------------
         # FACTURES CONNECT
         # --------------------------------------------------
@@ -698,6 +758,7 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
                         invoice_data=invoice_data,
                         connected_account_id=connected_account_id,
                         db=db,
+                        background_tasks=background_tasks,
                     )
 
                     logger.info(
@@ -710,6 +771,24 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
                     event_type,
                     invoice_data.get("id"),
                 )
+                # invoice.finalized/voided restent purement informatifs ;
+                # seul l'échec de paiement mérite un événement public (le
+                # marchand doit pouvoir relancer son client).
+                if event_type == "invoice.payment_failed" and connected_account_id:
+                    failed_profile = db.query(Profile).filter(
+                        Profile.stripe_account_id == connected_account_id
+                    ).first()
+                    if failed_profile:
+                        background_tasks.add_task(
+                            send_webhook_event, failed_profile.user_id, "invoice.payment_failed",
+                            {
+                                "reference": invoice_data.get("id"),
+                                "amount": (invoice_data.get("amount_due") or 0) / 100,
+                                "currency": (invoice_data.get("currency") or "usd").upper(),
+                                "status": "payment_failed",
+                                "customer_email": invoice_data.get("customer_email"),
+                            },
+                        )
         # --------------------------------------------------
         # CYCLE DE VIE DES ABONNEMENTS CONNECT
         # --------------------------------------------------
@@ -744,9 +823,25 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
                     subscription_id
                 )
 
-            # Relier ici l'événement à la notification d'abonnement
-            # de Xepay. Un abonnement créé ou modifié ne signifie
-            # pas nécessairement qu'un paiement a réussi.
+            # Événements publics du cycle de vie. Un abonnement créé ou
+            # modifié ne signifie PAS qu'un paiement a réussi : c'est
+            # "subscription.paid" (voir process_invoice_paid_event) qui
+            # porte le règlement effectif de chaque échéance.
+            if profile:
+                public_event = {
+                    "customer.subscription.created": "subscription.created",
+                    "customer.subscription.updated": "subscription.updated",
+                    "customer.subscription.deleted": "subscription.canceled",
+                }[event_type]
+                background_tasks.add_task(
+                    send_webhook_event, profile.user_id, public_event,
+                    {
+                        "subscription_id": subscription_id,
+                        "status": subscription_status,
+                        "customer": object_data.get("customer"),
+                        "cancel_at_period_end": bool(object_data.get("cancel_at_period_end")),
+                    },
+                )
 
         else:
             return {"status": "ignored", "event_type": event_type}

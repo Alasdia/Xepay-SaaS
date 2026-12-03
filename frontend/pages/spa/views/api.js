@@ -2,6 +2,39 @@
 import { apiFetch } from "../core/apiClient.js";
 import { setViewStyles } from "../core/styleLoader.js";
 
+// Catalogue des événements auxquels un marchand peut s'abonner. DOIT rester
+// aligné sur ce que le serveur émet réellement (send_webhook_event dans
+// routes/webhook/paiement.py, routes/webhook/stripe.py et routes/payout.py) :
+// proposer un événement jamais émis ferait attendre l'intégrateur
+// indéfiniment. Les cases sont générées à partir de cette liste, et les
+// valeurs envoyées à l'API en sont lues directement (data-event) - plus de
+// correspondance ev1..evN à maintenir en double.
+const WEBHOOK_EVENTS = [
+  {
+    label: "Paiements",
+    events: ["payment.success", "payment.failed", "refund.issued"],
+  },
+  {
+    label: "Factures et abonnements",
+    events: [
+      "invoice.paid",
+      "invoice.payment_failed",
+      "subscription.created",
+      "subscription.paid",
+      "subscription.updated",
+      "subscription.canceled",
+    ],
+  },
+  {
+    label: "Virements",
+    events: ["withdrawal.done", "withdrawal.failed"],
+  },
+  {
+    label: "Compte",
+    events: ["account.updated"],
+  },
+];
+
 const TEMPLATE = `
 <div id="api-content">
 <div class="mb-4">
@@ -74,10 +107,12 @@ const TEMPLATE = `
     </div>
     <div class="mb-3">
       <label style="font-size:11px;font-weight:600;color:#7b82b0;text-transform:uppercase;display:block;margin-bottom:6px;">Événements</label>
-      <label class="check-label"><input type="checkbox" id="ev1" checked/> payment.success</label>
-      <label class="check-label"><input type="checkbox" id="ev2"/> payment.failed</label>
-      <label class="check-label"><input type="checkbox" id="ev3"/> withdrawal.done</label>
-      <label class="check-label"><input type="checkbox" id="ev4"/> refund.issued</label>
+      ${WEBHOOK_EVENTS.map((group) => `
+        <div style="font-size:10px;font-weight:700;color:#7b82b0;text-transform:uppercase;letter-spacing:0.06em;margin:10px 0 4px;">${group.label}</div>
+        ${group.events.map((ev) => `
+          <label class="check-label">
+            <input type="checkbox" class="wh-event" data-event="${ev}"${ev === "payment.success" ? " checked" : ""}/> ${ev}
+          </label>`).join("")}`).join("")}
     </div>
     <div class="d-flex gap-2 justify-content-end mt-3">
       <button class="btn-api btn-out" onclick="closeModal()">Annuler</button>
@@ -181,9 +216,8 @@ export async function mount(container) {
       alert("URL requise");
       return;
     }
-    const events = ["ev1", "ev2", "ev3", "ev4"]
-      .filter((id) => document.getElementById(id).checked)
-      .map((id) => ({ ev1: "payment.success", ev2: "payment.failed", ev3: "withdrawal.done", ev4: "refund.issued" }[id]));
+    const events = [...document.querySelectorAll(".wh-event:checked")]
+      .map((el) => el.dataset.event);
     if (!events.length) {
       alert("Sélectionnez un événement");
       return;
