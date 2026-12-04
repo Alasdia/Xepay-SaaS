@@ -452,6 +452,50 @@ def _resolve_xepay_reference_for_link(db: Session, link) -> str | None:
     return payment.stripe_payment_intent_id or payment.id
 
 
+def count_unsynced_paid_orders(db: Session, shop_domain: str) -> dict:
+    """Combien de commandes sont RÉELLEMENT désynchronisées : payées côté
+    Xepay mais restées impayées côté Shopify.
+
+    Le critère doit rester IDENTIQUE à celui de
+    reconcile_unsynced_shopify_payments ci-dessous (marked_paid_at/
+    completed_at vide ET un Payment "paid" rattaché au Link) : compter
+    les seules lignes sans date de synchro ferait remonter toutes les
+    commandes dont le client n'a simplement pas encore payé - une
+    fausse alerte permanente, pire que pas d'indicateur du tout.
+
+    Sert à prévenir le marchand qu'un clic sur "Réessayer la
+    synchronisation" est nécessaire : le bouton existait déjà mais rien
+    n'indiquait jamais qu'il fallait l'utiliser (voir
+    frontend/pages/spa/views/commerce.js)."""
+    orders = (
+        db.query(ShopifyOrderPayment.id)
+        .join(Payment, Payment.link_id == ShopifyOrderPayment.link_id)
+        .filter(
+            ShopifyOrderPayment.shop_domain == shop_domain,
+            ShopifyOrderPayment.marked_paid_at.is_(None),
+            Payment.status == "paid",
+        )
+        .distinct()
+        .count()
+    )
+    draft_orders = (
+        db.query(ShopifyDraftOrderPayment.id)
+        .join(Payment, Payment.link_id == ShopifyDraftOrderPayment.link_id)
+        .filter(
+            ShopifyDraftOrderPayment.shop_domain == shop_domain,
+            ShopifyDraftOrderPayment.completed_at.is_(None),
+            Payment.status == "paid",
+        )
+        .distinct()
+        .count()
+    )
+    return {
+        "orders": orders,
+        "draft_orders": draft_orders,
+        "total": orders + draft_orders,
+    }
+
+
 def reconcile_unsynced_shopify_payments(db: Session, shop_domain: str) -> dict:
     """Rattrape les commandes Shopify restées désynchronisées après un
     échec DÉFINITIF de sync_order_paid_with_shopify/sync_draft_order_

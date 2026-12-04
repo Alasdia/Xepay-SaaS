@@ -6992,6 +6992,11 @@ async function renderShopifyOrdersSection(container, { silent = false } = {}) {
         const data = await ordersResponse.json();
         if (!ordersResponse.ok) throw new Error(data.detail || "Impossible de récupérer les commandes Shopify");
         const orders = data.data || [];
+        // Désynchronisations réelles (payées chez Xepay, impayées chez
+        // Shopify) - voir count_unsynced_paid_orders côté serveur. Le
+        // bouton de resynchronisation existait déjà, mais rien n'indiquait
+        // jamais qu'il fallait l'utiliser.
+        const unsynced = data.unsynced?.total || 0;
         container.innerHTML = `
             <div class="table-wrap">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -7000,10 +7005,18 @@ async function renderShopifyOrdersSection(container, { silent = false } = {}) {
                         <div class="page-subtitle">${orders.length} commande(s) - ${data.shop_domain}</div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="create-client-btn" id="shopify-resync-payments">Réessayer la synchronisation</button>
+                        <button type="button" class="create-client-btn${unsynced ? " btn-attention" : ""}" id="shopify-resync-payments">
+                            Réessayer la synchronisation${unsynced ? ` (${unsynced})` : ""}
+                        </button>
                         <button type="button" class="create-client-btn" id="shopify-open-create-draft-order">+ Créer une commande</button>
                     </div>
                 </div>
+                ${unsynced ? `
+                <div class="shopify-unsynced-alert">
+                    <strong>${unsynced} commande(s) payée(s) mais non synchronisée(s).</strong>
+                    Le paiement a bien été reçu et votre solde est à jour, mais Shopify les affiche encore
+                    comme impayées. Cliquez sur « Réessayer la synchronisation » pour corriger.
+                </div>` : ""}
                 ${!orders.length ? `<p class="text-muted">Aucune commande dans cette boutique.</p>` : `
                 <table class="table">
                     <thead>
