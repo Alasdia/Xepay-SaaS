@@ -354,6 +354,17 @@ class ShopifyDraftOrderCreateRequest(BaseModel):
     line_items: list[ShopifyDraftOrderLineItem] = Field(min_length=1)
     note: str | None = Field(default=None, max_length=500)
 
+class ShopifyDraftOrderUpdateRequest(BaseModel):
+    # Édition d'une commande créée depuis Xepay et PAS ENCORE PAYÉE (voir
+    # PATCH /shopify/draft-orders/{gid}, routes/shopify.py). line_items
+    # REMPLACE la liste entière côté Shopify (comportement de
+    # DraftOrderInput) - toujours envoyer la liste complète voulue,
+    # jamais un delta. customer_email volontairement non modifiable ici :
+    # le Link Xepay et l'email déjà envoyé au client sont liés à cette
+    # adresse, la changer demanderait de renvoyer un nouveau lien.
+    line_items: list[ShopifyDraftOrderLineItem] = Field(min_length=1)
+    note: str | None = Field(default=None, max_length=500)
+
 class ShopifyOrderCancelRequest(BaseModel):
     # Enum EXACT confirmé contre la doc officielle Shopify le 2026-11-24
     # (OrderCancelReason) - Literal pour un 422 FastAPI plutôt qu'un
