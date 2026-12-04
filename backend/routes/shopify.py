@@ -65,6 +65,7 @@ from backend.models import (
     ShopifyCustomerUpsertRequest,
     ShopifyDraftOrderCreateRequest,
     ShopifyDraftOrderPayment,
+    ShopifyDraftOrderUpdateRequest,
     ShopifyOrderCancelRequest,
     ShopifyOrderPayment,
     ShopifyProductUpsertRequest,
@@ -95,6 +96,7 @@ from backend.services.shopify_service import (
     create_customer,
     create_draft_order,
     create_product,
+    delete_draft_order,
     exchange_code_for_token,
     get_shop_info,
     is_order_webhook_registered,
@@ -110,6 +112,7 @@ from backend.services.shopify_service import (
     register_order_updated_webhook,
     register_refund_created_webhook,
     register_order_webhook,
+    update_draft_order,
     register_product_created_webhook,
     register_product_deleted_webhook,
     register_product_updated_webhook,
@@ -876,6 +879,180 @@ async def create_shopify_draft_order(
         logger.exception("Échec envoi email lien Xepay pour la commande Shopify (draft %s)", draft_order_gid)
 
     return {"shop_domain": shop_row.shop_domain, "draft_order_gid": draft_order_gid, "pay_url": pay_url, "customer_email": data.customer_email}
+
+
+def _get_editable_draft_order(db: Session, workspace_id: str, draft_order_gid: str):
+    """Retrouve une commande brouillon de CE workspace encore modifiable,
+    avec son Link Xepay. Deux refus distincts, volontairement séparés :
+
+    - 404 : brouillon inconnu, ou appartenant à un autre workspace (jamais
+      une fuite d'information sur l'existence d'un brouillon d'autrui).
+    - 409 : déjà payé - draftOrderUpdate/draftOrderDelete n'ont plus de
+      sens, l'argent est encaissé. Un remboursement est alors le seul
+      recours (voir POST /payments/{id}/refund).
+
+    Le refus 409 ne se contente PAS de completed_at : ce champ n'est posé
+    qu'une fois draftOrderComplete réussi, or un paiement peut être
+    acquis côté Xepay sans que cette synchro soit encore passée (c'est
+    exactement le cas de désynchronisation que couvre
+    count_unsynced_paid_orders). Se fier à completed_at seul laisserait
+    donc supprimer une commande DÉJÀ PAYÉE par le client : encaissement
+    sans contrepartie. Le critère réel est l'existence d'un Payment
+    "paid" rattaché au Link - le même que
+    _resolve_xepay_reference_for_link (shopify_order_sync_service.py)."""
+    record = (
+        db.query(ShopifyDraftOrderPayment)
+        .filter(
+            ShopifyDraftOrderPayment.draft_order_gid == draft_order_gid,
+            ShopifyDraftOrderPayment.merchant_id == workspace_id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=404, detail="Commande brouillon introuvable")
+    link = db.query(Link).filter(Link.id == record.link_id).first()
+    already_paid = record.completed_at is not None
+    if not already_paid and link:
+        already_paid = (
+            db.query(Payment)
+            .filter(Payment.link_id == link.id, Payment.status == "paid")
+            .first()
+            is not None
+        )
+    if already_paid:
+        raise HTTPException(
+            status_code=409,
+            detail="Cette commande est déjà payée - elle ne peut plus être modifiée ni supprimée",
+        )
+    return record, link
+
+
+@router.patch("/shopify/draft-orders/{draft_order_gid:path}")
+async def update_shopify_draft_order(
+    draft_order_gid: str,
+    data: ShopifyDraftOrderUpdateRequest,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_shopify_data")),
+):
+    """Modifie une commande créée depuis Xepay et PAS ENCORE PAYÉE.
+
+    Le montant du Link Xepay est reporté depuis le total recalculé par
+    Shopify : sans ça, le client paierait l'ancien montant pour une
+    commande qui en attend un autre, et draftOrderComplete marquerait
+    payée une commande dont le règlement ne correspond pas.
+
+    Le lien de paiement reste le MÊME (même token, même URL) - l'email
+    déjà reçu par le client continue de fonctionner. Aucun nouvel email
+    n'est envoyé : c'est au marchand de prévenir son client que le
+    montant a changé, Xepay n'a pas à décider d'écrire au client dans
+    son dos."""
+    shop_row = _get_connected_shop(db, membership.workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+
+    record, link = _get_editable_draft_order(db, membership.workspace_id, draft_order_gid)
+    if record.shop_domain != shop_row.shop_domain:
+        raise HTTPException(status_code=404, detail="Commande brouillon introuvable")
+
+    note = "Commande créée depuis le dashboard Xepay - payée via un lien de paiement Xepay."
+    if data.note:
+        note = f"{note} {data.note}"
+
+    try:
+        draft_order = await update_draft_order(
+            shop_row.shop_domain, decrypt_secret(shop_row.access_token), draft_order_gid,
+            [item.model_dump() for item in data.line_items], note=note,
+        )
+    except ShopifyScopeError:
+        raise HTTPException(
+            status_code=409,
+            detail="Le scope write_draft_orders n'est pas accordé - reconnectez la boutique après l'avoir ajouté au Partner Dashboard",
+        )
+    except ShopifyRateLimitError:
+        raise HTTPException(status_code=429, detail="Limite Shopify atteinte, réessayez dans quelques secondes")
+    except ShopifyAPIError as e:
+        logger.warning("Échec draftOrderUpdate pour %s (%s) : %s", draft_order_gid, shop_row.shop_domain, e.body)
+        raise HTTPException(status_code=400, detail="Shopify a refusé la modification de cette commande")
+
+    total = (draft_order.get("totalPriceSet") or {}).get("shopMoney") or {}
+    amount = total.get("amount")
+    currency = total.get("currencyCode")
+    if link and amount is not None:
+        link.amount = float(amount)
+        if currency:
+            link.currency = str(currency).upper()
+        db.commit()
+
+    return {
+        "shop_domain": shop_row.shop_domain,
+        "draft_order_gid": draft_order_gid,
+        "amount": float(amount) if amount is not None else None,
+        "currency": (currency or (link.currency if link else None)),
+        "pay_url": link.url if link else None,
+    }
+
+
+@router.delete("/shopify/draft-orders/{draft_order_gid:path}")
+async def delete_shopify_draft_order(
+    draft_order_gid: str,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_shopify_data")),
+):
+    """Supprime une commande créée depuis Xepay et PAS ENCORE PAYÉE.
+
+    Shopify n'offre pas d'"annulation" pour un brouillon (orderCancel ne
+    vaut que pour une vraie Order) : la suppression est le seul recours
+    pour une commande créée par erreur.
+
+    Le Link Xepay est désactivé DANS la même opération - sans ça, le
+    client pourrait encore payer une commande qui n'existe plus côté
+    Shopify, l'argent arriverait, et draftOrderComplete échouerait sur un
+    brouillon supprimé : encaissement sans contrepartie.
+
+    Ordre volontaire : Shopify d'abord, désactivation locale ensuite. Si
+    Shopify refuse, rien n'est désactivé et le lien reste valide (la
+    commande existe toujours). L'inverse laisserait un lien mort pour une
+    commande bien vivante."""
+    shop_row = _get_connected_shop(db, membership.workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+
+    record, link = _get_editable_draft_order(db, membership.workspace_id, draft_order_gid)
+    if record.shop_domain != shop_row.shop_domain:
+        raise HTTPException(status_code=404, detail="Commande brouillon introuvable")
+
+    try:
+        await delete_draft_order(shop_row.shop_domain, decrypt_secret(shop_row.access_token), draft_order_gid)
+    except ShopifyScopeError:
+        raise HTTPException(
+            status_code=409,
+            detail="Le scope write_draft_orders n'est pas accordé - reconnectez la boutique après l'avoir ajouté au Partner Dashboard",
+        )
+    except ShopifyRateLimitError:
+        raise HTTPException(status_code=429, detail="Limite Shopify atteinte, réessayez dans quelques secondes")
+    except ShopifyAPIError as e:
+        logger.warning("Échec draftOrderDelete pour %s (%s) : %s", draft_order_gid, shop_row.shop_domain, e.body)
+        raise HTTPException(status_code=400, detail="Shopify a refusé la suppression de cette commande")
+
+    if link:
+        # `deleted`, PAS `active` : la route publique de paiement
+        # (GET /pay/{token}, routes/lien.py) ne teste QUE link.deleted,
+        # max_uses/paiements réussis et expires_at - jamais link.active,
+        # qui ne sert qu'à filtrer un export (routes/export.py). Poser
+        # active=False n'aurait donc rien empêché : le client aurait pu
+        # payer une commande supprimée côté Shopify.
+        link.deleted = True
+        link.active = False
+        db.commit()
+    # ShopifyDraftOrderPayment est volontairement CONSERVÉE, sans
+    # marqueur de suppression : aucun code ne la confondrait avec un
+    # brouillon vivant (reconcile_unsynced_shopify_payments l'ignore
+    # faute de Payment payé, et la liste de l'onglet Commerce est lue en
+    # direct chez Shopify, où le brouillon n'existe plus). Ajouter une
+    # colonne deleted_at imposerait une migration pour une information
+    # que rien ne consomme.
+
+    return {"shop_domain": shop_row.shop_domain, "draft_order_gid": draft_order_gid, "deleted": True}
 
 
 @router.get("/shopify/draft-orders")

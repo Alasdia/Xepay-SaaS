@@ -1101,6 +1101,83 @@ async def create_draft_order(
     return payload.get("draftOrder") or {}
 
 
+async def update_draft_order(
+    shop: str, access_token: str, draft_order_gid: str, line_items: list[dict],
+    customer_email: str | None = None, note: str | None = None,
+) -> dict:
+    """draftOrderUpdate(id: ID!, input: DraftOrderInput!) - signature
+    confirmée contre shopify.dev le 2026-12-04.
+
+    Mêmes lignes PERSONNALISÉES que create_draft_order (jamais un
+    variantId). lineItems est REMPLACÉ en bloc, pas fusionné : c'est le
+    comportement de DraftOrderInput, l'appelant doit donc toujours
+    envoyer la liste complète voulue, jamais un delta.
+
+    Renvoie le total recalculé par Shopify (totalPriceSet), que
+    l'appelant DOIT reporter sur le Link Xepay associé - sans quoi le
+    client paierait l'ancien montant pour une commande qui en attend un
+    autre (voir PATCH /shopify/draft-orders/{gid}, routes/shopify.py)."""
+    input_data = {
+        "lineItems": [
+            {"title": li["title"], "originalUnitPrice": str(li["price"]), "quantity": li["quantity"]}
+            for li in line_items
+        ],
+    }
+    if customer_email:
+        input_data["email"] = customer_email
+    if note:
+        input_data["note"] = note
+
+    result = await _admin_graphql(
+        shop, access_token,
+        """
+        mutation draftOrderUpdate($id: ID!, $input: DraftOrderInput!) {
+          draftOrderUpdate(id: $id, input: $input) {
+            draftOrder { id totalPriceSet { shopMoney { amount currencyCode } } }
+            userErrors { field message }
+          }
+        }
+        """,
+        {"id": draft_order_gid, "input": input_data},
+    )
+    payload = result.get("draftOrderUpdate") or {}
+    user_errors = payload.get("userErrors") or []
+    if user_errors:
+        raise ShopifyAPIError(200, str(user_errors))
+    return payload.get("draftOrder") or {}
+
+
+async def delete_draft_order(shop: str, access_token: str, draft_order_gid: str) -> str | None:
+    """draftOrderDelete(input: DraftOrderDeleteInput!) - l'id passe dans
+    un objet `input`, PAS en argument direct comme draftOrderUpdate
+    ci-dessus (asymétrie réelle de l'API Shopify, confirmée contre
+    shopify.dev le 2026-12-04). Renvoie deletedId.
+
+    Shopify n'a pas d'équivalent "annuler" pour un brouillon (orderCancel
+    ne vaut que pour une vraie Order) : la suppression est le seul moyen
+    de retirer une commande créée par erreur. Irréversible côté Shopify -
+    l'appelant doit donc désactiver le Link Xepay associé dans la même
+    opération, sinon le client pourrait encore payer une commande qui
+    n'existe plus (voir DELETE /shopify/draft-orders/{gid})."""
+    result = await _admin_graphql(
+        shop, access_token,
+        """
+        mutation draftOrderDelete($input: DraftOrderDeleteInput!) {
+          draftOrderDelete(input: $input) {
+            deletedId
+            userErrors { field message }
+          }
+        }
+        """,
+        {"input": {"id": draft_order_gid}},
+    )
+    payload = result.get("draftOrderDelete") or {}
+    user_errors = payload.get("userErrors") or []
+    if user_errors:
+        raise ShopifyAPIError(200, str(user_errors))
+    return payload.get("deletedId")
+
+
 async def complete_draft_order(shop: str, access_token: str, draft_order_gid: str) -> dict:
     """draftOrderComplete SANS paymentGatewayId - confirmé optionnel le
     2026-11-28 (shopify.dev) : aucune API fiable n'expose l'id réel du
