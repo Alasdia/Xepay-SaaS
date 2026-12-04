@@ -151,9 +151,9 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
   <div class="code-block">
     <button class="copy-btn" onclick="copyCode(this)">Copy</button>
   <pre><code class="language-http">Content-Type: application/json
-  X-Xepay-Signature: &lt;hmac_sha256_signature&gt;
-  X-Xepay-Event: &lt;event_type&gt;
-  X-Xepay-Timestamp: &lt;unix_timestamp&gt;</code></pre>
+  Xepay-Signature: &lt;hmac_sha256_signature&gt;
+  Xepay-Event: &lt;event_type&gt;
+  Xepay-Timestamp: &lt;unix_timestamp&gt;</code></pre>
   </div>
   <!-- Webhook Secret -->
   <h3><i class="fa-solid fa-lock"></i> Webhook Secret</h3>
@@ -233,7 +233,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
   <pre><code class="language-python">import hmac
   import hashlib
   # raw_body : corps brut de la requête HTTP (bytes)
-  signature = request.headers.get("X-Xepay-Signature")
+  signature = request.headers.get("Xepay-Signature")
   expected = hmac.new(
     WEBHOOK_SECRET.encode("utf-8"),
     raw_body,
