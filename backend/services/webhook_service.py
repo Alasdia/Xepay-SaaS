@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 import hmac
 import hashlib
@@ -7,7 +8,9 @@ import requests
 from datetime import datetime, timezone
 from backend.database import SessionLocal
 from backend.models import Webhook, WebhookDeliveryLog
-from backend.security import assert_public_webhook_url
+from backend.security import assert_public_webhook_url, decrypt_secret
+
+logger = logging.getLogger(__name__)
 
 def send_webhook_event(
     user_id: str,
@@ -26,6 +29,27 @@ def send_webhook_event(
         for webhook in webhooks:
             if event_type not in webhook.events.split(","):
                 continue
+            try:
+                # webhook.secret est CHIFFRÉ (encrypt_secret, voir POST
+                # /webhooks-api) - jamais utilisé en clair pour signer.
+                decrypted_secret = decrypt_secret(webhook.secret)
+            except Exception:
+                # Un secret créé avant ce chiffrement (en clair, jamais
+                # migré - choix explicite) lève ici plutôt que de signer
+                # avec le texte brut : ne doit jamais faire échouer la
+                # livraison des AUTRES webhooks de ce même marchand.
+                logger.exception(
+                    "Secret illisible pour le webhook %s (user_id=%s) - livraison ignorée",
+                    webhook.id, user_id,
+                )
+                log = WebhookDeliveryLog(
+                    user_id=user_id, webhook_id=webhook.id, url=webhook.url,
+                    event=event_type, status_code=0, success=False,
+                    created_at=datetime.now(timezone.utc),
+                )
+                db.add(log)
+                webhook.status = "error"
+                continue
             payload = {
                 "id": f"evt_{uuid.uuid4().hex}",
                 "timestamp": int(time.time()),
@@ -38,7 +62,7 @@ def send_webhook_event(
                 ensure_ascii=False
             ).encode("utf-8")
             signature = hmac.new(
-                webhook.secret.encode("utf-8"),
+                decrypted_secret.encode("utf-8"),
                 raw_body,
                 hashlib.sha256
             ).hexdigest()
@@ -56,9 +80,16 @@ def send_webhook_event(
                             content=raw_body,
                             headers={
                                 "Content-Type": "application/json",
-                                "X-Xepay-Signature": signature,
-                                "X-Xepay-Event": event_type,
-                                "X-Xepay-Timestamp": str(
+                                # Sans préfixe "X-" (RFC 6648, qui déconseille
+                                # ce préfixe depuis 2012 - même choix que
+                                # Stripe-Signature chez Stripe) et avec des
+                                # TIRETS, jamais des underscores : plusieurs
+                                # reverse proxies (Nginx par défaut) retirent
+                                # silencieusement les en-têtes contenant un
+                                # underscore (underscores_in_headers off).
+                                "Xepay-Signature": signature,
+                                "Xepay-Event": event_type,
+                                "Xepay-Timestamp": str(
                                     payload["timestamp"]
                                 )
                             },

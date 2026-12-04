@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import UserDB, Webhook, WebhookDeliveryLog, Payment
 from backend.auth import get_current_user
-from backend.security import assert_public_webhook_url
+from backend.security import assert_public_webhook_url, encrypt_secret, decrypt_secret
 from pydantic import BaseModel
 from typing import List
 import httpx
@@ -48,20 +48,29 @@ def create_webhook(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    # raw_secret : montré UNE SEULE FOIS au marchand dans cette réponse,
+    # jamais recalculable ensuite (même principe que sk_live_, routes/
+    # api_keys.py) - c'est lui qui sert à vérifier le HMAC envoyé dans
+    # X-Xepay-Signature, donc sa compromission permettrait de forger des
+    # événements. webhook.secret stocke sa version CHIFFRÉE
+    # (encrypt_secret, même mécanisme que ShopifyShop.access_token) :
+    # send_webhook_event (services/webhook_service.py) le déchiffre à
+    # l'envoi, jamais de secret en clair en base.
+    raw_secret = "xepay_whsec_" + secrets.token_hex(32)
     webhook = Webhook(
         user_id=current_user.id,
         url=data.url,
         events=",".join(data.events),
         is_active=True,
-        secret="whsec_" + secrets.token_hex(32)
+        secret=encrypt_secret(raw_secret)
     )
     db.add(webhook)
     db.commit()
     db.refresh(webhook)
     return {
-        "message": "Webhook créé", 
+        "message": "Webhook créé",
         "id": webhook.id,
-        "secret": webhook.secret
+        "secret": raw_secret
     }
 
 @router.delete("/webhooks-api/{webhook_id}")
@@ -136,8 +145,10 @@ async def test_webhook(
             separators=(",", ":"),
             ensure_ascii=False
         ).encode("utf-8")
+        # webhook.secret est CHIFFRÉ (encrypt_secret, voir POST
+        # /webhooks-api ci-dessus) - jamais utilisé en clair pour signer.
         signature = hmac.new(
-            webhook.secret.encode("utf-8"),
+            decrypt_secret(webhook.secret).encode("utf-8"),
             raw_body,
             hashlib.sha256
         ).hexdigest()
@@ -147,9 +158,12 @@ async def test_webhook(
                 content=raw_body,
                 headers={
                     "Content-Type": "application/json",
-                    "X-Xepay-Signature": signature,
-                    "X-Xepay-Event": payload["event"],
-                    "X-Xepay-Timestamp": str(payload["timestamp"])
+                    # Sans préfixe "X-" (RFC 6648) et avec des tirets,
+                    # jamais des underscores - voir le même choix dans
+                    # send_webhook_event, services/webhook_service.py.
+                    "Xepay-Signature": signature,
+                    "Xepay-Event": payload["event"],
+                    "Xepay-Timestamp": str(payload["timestamp"])
                 }
             )
         status_code = response.status_code
@@ -162,6 +176,11 @@ async def test_webhook(
         error_message = str(e)
     except ValueError as e:
         error_message = str(e)
+    except Exception as e:
+        # Secret illisible (créé avant ce chiffrement, en clair, jamais
+        # migré - choix explicite) : ne doit jamais lever un 500 nu sur
+        # un test manuel déclenché depuis le dashboard.
+        error_message = f"Secret webhook illisible : {e}"
     webhook.last_triggered = now
     log = WebhookDeliveryLog(
         user_id=current_user.id,

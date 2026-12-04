@@ -17,8 +17,8 @@ def get_api_keys(
     db: Session = Depends(get_db)
 ):
     if not current_user.api_key_public:
-        public_key = "pk_live_" + secrets.token_hex(12)
-        raw_secret = "sk_live_" + secrets.token_hex(16)
+        public_key = "xepay_pk_live_" + secrets.token_hex(12)
+        raw_secret = "xepay_sk_live_" + secrets.token_hex(16)
         hashed_secret = pwd_context.hash(raw_secret)
         current_user.api_key_public = public_key
         current_user.api_key_secret = hashed_secret
@@ -37,8 +37,8 @@ def regenerate_keys(
     current_user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    public_key = "pk_live_" + secrets.token_hex(12)
-    raw_secret = "sk_live_" + secrets.token_hex(16)
+    public_key = "xepay_pk_live_" + secrets.token_hex(12)
+    raw_secret = "xepay_sk_live_" + secrets.token_hex(16)
     hashed_secret = pwd_context.hash(raw_secret)
     current_user.api_key_public = public_key
     current_user.api_key_secret = hashed_secret
