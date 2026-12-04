@@ -82,13 +82,23 @@ PUBLIC_API_URL = os.getenv("PUBLIC_API_URL", "https://api.xepay.finance")
 
 def _uses_xepay_gateway(order: dict) -> bool:
     """payment_gateway_names (liste, une commande peut en théorie en avoir
-    plusieurs) doit contenir EXACTEMENT le nom configuré par le marchand
-    (SHOPIFY_MANUAL_GATEWAY_NAME), comparé insensible à la casse - sinon
-    cette commande relève d'une AUTRE méthode manuelle du même marchand
-    (COD, virement...) ou de Shopify Payments, jamais pour nous."""
+    plusieurs) doit mentionner le nom configuré par le marchand
+    (SHOPIFY_MANUAL_GATEWAY_NAME) - sinon cette commande relève d'une
+    AUTRE méthode manuelle du même marchand (COD, virement...) ou de
+    Shopify Payments, jamais pour nous.
+
+    Comparaison par INCLUSION insensible à la casse, et non plus exacte
+    (corrigé le 2026-12-04). Shopify renvoie ici le nom d'affichage
+    saisi à la main par le marchand - sa propre documentation en donne
+    l'exemple avec une méthode manuelle : ["authorize_net", "Cash on
+    Delivery (COD)"]. Une correspondance exacte faisait donc échouer
+    SILENCIEUSEMENT tout marchand ayant nommé sa méthode autrement
+    qu'"Xepay" au caractère près ("Paiement Xepay", "Xepay (carte)") :
+    la commande était ignorée, aucun lien de paiement créé, aucune
+    erreur levée, et le client n'avait jamais de quoi payer."""
     names = order.get("payment_gateway_names") or []
     target = SHOPIFY_MANUAL_GATEWAY_NAME.strip().lower()
-    return any(str(n).strip().lower() == target for n in names)
+    return any(target in str(n).strip().lower() for n in names)
 
 
 def _resolve_shop_merchant_id(db, shop: str) -> str | None:
@@ -99,7 +109,15 @@ def _resolve_shop_merchant_id(db, shop: str) -> str | None:
     products/create + customers/create), jamais utilisé pour créer une
     copie du produit/client/commande, seulement pour savoir à QUEL
     workspace adresser la notification."""
-    shop_row = db.query(ShopifyShop).filter(ShopifyShop.shop_domain == shop).first()
+    # uninstalled_at IS NULL : une boutique désinstallée ne doit plus
+    # avoir aucun contact avec Xepay, à aucun niveau (même règle que
+    # _get_connected_shop, routes/shopify.py) - son access_token est
+    # révoqué côté Shopify, tout appel réel échouerait de toute façon.
+    shop_row = (
+        db.query(ShopifyShop)
+        .filter(ShopifyShop.shop_domain == shop, ShopifyShop.uninstalled_at.is_(None))
+        .first()
+    )
     if not shop_row or not shop_row.merchant_id:
         return None
     return shop_row.merchant_id
@@ -152,15 +170,37 @@ async def shopify_orders_create_webhook(request: Request):
     # notification ci-dessus a déjà été créée pour TOUTE commande, ce
     # filtre ne concerne QUE la génération d'un lien Xepay.
     if order.get("financial_status") != "pending" or not _uses_xepay_gateway(order):
+        # Une commande EN ATTENTE de paiement dont aucune passerelle ne
+        # correspond est le seul cas réellement suspect : le marchand a
+        # probablement nommé sa méthode manuelle autrement que prévu, et
+        # ce handler ne peut alors rien créer. Loggué avec les noms
+        # réellement reçus, sinon l'échec reste invisible (le client
+        # n'obtient jamais de lien, et rien ne le signale côté Xepay) -
+        # une hypothèse sur un format externe ne se valide pas par un
+        # test unitaire, seulement par ce que la prod renvoie vraiment.
+        if order.get("financial_status") == "pending":
+            logger.warning(
+                "Commande Shopify %s (%s) en attente ignorée : aucune passerelle ne "
+                "correspond à %r - noms reçus : %r",
+                order_id, shop, SHOPIFY_MANUAL_GATEWAY_NAME,
+                order.get("payment_gateway_names"),
+            )
         return {"ok": True, "ignored": True}
 
     db = SessionLocal()
     try:
-        shop_row = db.query(ShopifyShop).filter(ShopifyShop.shop_domain == shop).first()
+        # uninstalled_at IS NULL : sans ce filtre, une boutique
+        # désinstallée continuait de générer des liens de paiement et
+        # d'envoyer des emails à ses clients au nom du marchand.
+        shop_row = (
+            db.query(ShopifyShop)
+            .filter(ShopifyShop.shop_domain == shop, ShopifyShop.uninstalled_at.is_(None))
+            .first()
+        )
         if not shop_row or not shop_row.merchant_id:
-            # Boutique inconnue, ou connue mais jamais rattachée à un
-            # marchand Xepay (voir GET /shopify/install, routes/shopify.py)
-            # - rien à faire tant que ce rattachement n'existe pas.
+            # Boutique inconnue, désinstallée, ou connue mais jamais
+            # rattachée à un marchand Xepay (voir GET /shopify/install,
+            # routes/shopify.py) - rien à faire dans ces trois cas.
             logger.warning(
                 "Commande Shopify %s (%s) ignorée : boutique non rattachée à un marchand Xepay",
                 order_id, shop,

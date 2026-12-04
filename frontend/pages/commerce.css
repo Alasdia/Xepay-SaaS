@@ -1609,3 +1609,34 @@
 .shopify-row-action-btn:hover {
     color: #111827;
 }
+
+/* =========================================================
+   DÉSYNCHRONISATION SHOPIFY
+   Commandes payées chez Xepay mais encore impayées chez Shopify
+   (voir count_unsynced_paid_orders). Reprend l'ambre #b45309 déjà
+   utilisé par .status-warning / .badge-warning plutôt qu'une nouvelle
+   couleur : c'est un avertissement, pas une erreur - l'argent est bien
+   arrivé, seul l'affichage côté Shopify est en retard.
+========================================================= */
+
+.shopify-unsynced-alert {
+    display: block;
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border: 1px solid rgba(180, 83, 9, 0.3);
+    border-left: 3px solid #b45309;
+    border-radius: 6px;
+    background: rgba(180, 83, 9, 0.06);
+    color: #7c3f06;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.shopify-unsynced-alert strong {
+    color: #b45309;
+}
+
+.create-client-btn.btn-attention {
+    border-color: #b45309;
+    color: #b45309;
+}

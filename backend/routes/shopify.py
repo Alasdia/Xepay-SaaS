@@ -78,7 +78,7 @@ from backend.models import (
 from backend.routes.buildness import _get_latest_company
 from backend.security import create_shopify_state_token, decode_shopify_state_token, decrypt_secret, encrypt_secret
 from backend.services.email_service import send_shopify_payment_link_email, send_shopify_store_request_internal_email
-from backend.services.shopify_order_sync_service import reconcile_unsynced_shopify_payments
+from backend.services.shopify_order_sync_service import count_unsynced_paid_orders, reconcile_unsynced_shopify_payments
 from backend.services.buildshop_service import (
     get_buildshop_readiness,
     provision_catalog,
@@ -570,7 +570,15 @@ async def shopify_orders(
     except ShopifyAPIError:
         logger.exception("Échec list_orders pour %s", shop_row.shop_domain)
         raise HTTPException(status_code=502, detail="Impossible de récupérer les commandes Shopify")
-    return {"shop_domain": shop_row.shop_domain, "data": orders}
+    # Désynchronisations réelles (payé chez Xepay, encore impayé chez
+    # Shopify) renvoyées avec la liste : évite un aller-retour séparé, et
+    # c'est l'onglet où le marchand peut agir (bouton "Réessayer la
+    # synchronisation").
+    return {
+        "shop_domain": shop_row.shop_domain,
+        "data": orders,
+        "unsynced": count_unsynced_paid_orders(db, shop_row.shop_domain),
+    }
 
 
 @router.get("/shopify/customers")
