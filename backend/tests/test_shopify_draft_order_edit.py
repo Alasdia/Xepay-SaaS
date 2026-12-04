@@ -12,9 +12,12 @@ différence entre une fonctionnalité correcte et un bug d'argent :
 1. PATCH doit reporter sur le Link Xepay le total recalculé par Shopify,
    sinon le client paie l'ancien montant pour une commande qui en attend
    un autre.
-2. DELETE doit désactiver le Link, sinon le client peut encore payer une
-   commande qui n'existe plus côté Shopify : encaissement sans
-   contrepartie.
+2. DELETE doit rendre le Link IMPAYABLE, sinon le client peut encore
+   payer une commande qui n'existe plus côté Shopify : encaissement sans
+   contrepartie. Le champ qui compte est `deleted` : GET /pay/{token}
+   (routes/lien.py) ne teste que `deleted`, max_uses/paiements réussis et
+   expires_at - jamais `active`, qui ne sert qu'à filtrer un export.
+   Poser `active=False` seul n'aurait donc rien bloqué du tout.
 
 Et le refus 409 ne se fie pas à completed_at seul : un paiement peut être
 acquis sans que draftOrderComplete soit passé (cas de désynchronisation,
@@ -124,6 +127,7 @@ class _Base(unittest.TestCase):
             currency="EUR",
             url="https://api.xepay.finance/pay/pl_abc",
             active=True,
+            deleted=False,
             max_uses=1,
         )
         self.db.add(self.link)
@@ -255,9 +259,11 @@ class TestUpdateDraftOrder(_Base):
 
 
 class TestDeleteDraftOrder(_Base):
-    def test_deactivates_the_xepay_link(self):
+    def test_makes_the_xepay_link_unpayable(self):
         """Le couplage critique : sans ça, le client peut encore payer une
-        commande supprimée côté Shopify."""
+        commande supprimée côté Shopify. Vérifie `deleted` et PAS
+        seulement `active` : GET /pay/{token} (routes/lien.py) ne teste
+        que `deleted` - poser `active=False` seul n'aurait rien bloqué."""
         async def _delete(*args, **kwargs):
             return GID
 
@@ -267,9 +273,10 @@ class TestDeleteDraftOrder(_Base):
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.json()["deleted"])
         self.db.refresh(self.link)
+        self.assertTrue(self.link.deleted)
         self.assertFalse(self.link.active)
 
-    def test_shopify_refusal_keeps_the_link_active(self):
+    def test_shopify_refusal_keeps_the_link_payable(self):
         """Ordre volontaire : Shopify d'abord. Si la suppression échoue,
         la commande existe toujours et son lien doit rester payable."""
         async def _delete(*args, **kwargs):
@@ -280,7 +287,7 @@ class TestDeleteDraftOrder(_Base):
 
         self.assertEqual(res.status_code, 400)
         self.db.refresh(self.link)
-        self.assertTrue(self.link.active)
+        self.assertFalse(self.link.deleted)
 
     def test_refuses_when_already_completed(self):
         self.record.completed_at = datetime.now(timezone.utc)
@@ -292,7 +299,7 @@ class TestDeleteDraftOrder(_Base):
         self.assertEqual(res.status_code, 409)
         mock_delete.assert_not_called()
         self.db.refresh(self.link)
-        self.assertTrue(self.link.active)
+        self.assertFalse(self.link.deleted)
 
     def test_refuses_when_paid_but_not_yet_synced(self):
         """Encaissement sans contrepartie évité : le client a payé, la
@@ -305,7 +312,7 @@ class TestDeleteDraftOrder(_Base):
         self.assertEqual(res.status_code, 409)
         mock_delete.assert_not_called()
         self.db.refresh(self.link)
-        self.assertTrue(self.link.active)
+        self.assertFalse(self.link.deleted)
 
     def test_unknown_draft_order_is_404(self):
         with patch("backend.routes.shopify.delete_draft_order") as mock_delete:
@@ -349,7 +356,7 @@ class TestWorkspaceIsolation(_Base):
         mock_update.assert_not_called()
         mock_delete.assert_not_called()
         self.db.refresh(self.link)
-        self.assertTrue(self.link.active)
+        self.assertFalse(self.link.deleted)
         self.assertEqual(self.link.amount, 49.90)
 
 

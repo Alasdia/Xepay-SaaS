@@ -1035,6 +1035,13 @@ async def delete_shopify_draft_order(
         raise HTTPException(status_code=400, detail="Shopify a refusé la suppression de cette commande")
 
     if link:
+        # `deleted`, PAS `active` : la route publique de paiement
+        # (GET /pay/{token}, routes/lien.py) ne teste QUE link.deleted,
+        # max_uses/paiements réussis et expires_at - jamais link.active,
+        # qui ne sert qu'à filtrer un export (routes/export.py). Poser
+        # active=False n'aurait donc rien empêché : le client aurait pu
+        # payer une commande supprimée côté Shopify.
+        link.deleted = True
         link.active = False
         db.commit()
     # ShopifyDraftOrderPayment est volontairement CONSERVÉE, sans
