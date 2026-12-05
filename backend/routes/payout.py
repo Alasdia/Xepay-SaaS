@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 import uuid
 from backend.database import get_db
+from backend.external_call_pool import run_isolated
 from backend.models import Wallet, Withdrawal, WithdrawRequest, WalletTransaction, WebhookDeliveryLog, Webhook, RefundRequest
 from backend.services.webhook_service import send_webhook_event
 from backend.middleware.authorization import require_capability
@@ -494,13 +495,12 @@ def get_withdrawals(
             detail=str(e)
         )
 
-@router.post("/payments/{payment_id}/refund")
-def refund_payment(
+def _refund_payment_blocking(
     payment_id: str,
     req: RefundRequest,
-    db: Session = Depends(get_db),
-    user=Depends(get_current_user),
-    workspace_id: str = Header(None, alias="X-Workspace-Id")
+    db: Session,
+    user,
+    workspace_id: str | None,
 ):
     owner_id = get_workspace_owner_id(user, workspace_id, db)
     payment = (
@@ -777,6 +777,27 @@ def refund_payment(
             status_code=502,
             detail=getattr(e, "user_message", None) or str(e)
         )
+
+
+@router.post("/payments/{payment_id}/refund")
+async def refund_payment(
+    payment_id: str,
+    req: RefundRequest,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+    workspace_id: str = Header(None, alias="X-Workspace-Id")
+):
+    """`async def` + run_isolated plutôt qu'une route `def` : ce
+    remboursement répercute aussi l'annulation vers Shopify
+    (sync_order_refund_with_shopify/sync_draft_order_refund_with_shopify,
+    jusqu'à ~70s de backoff) EN PLUS des appels Stripe, le tout dans la
+    requête du marchand. Déclarée `def`, elle occupait tout ce temps une
+    place du pool par défaut de 40 partagé avec les ~160 autres routes
+    synchrones de l'app."""
+    return await run_isolated(
+        _refund_payment_blocking, payment_id, req, db, user, workspace_id
+    )
+
 
 @router.get("/withdrawals/{withdrawal_id}")
 def get_withdrawal_detail(

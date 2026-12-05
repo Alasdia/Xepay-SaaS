@@ -63,6 +63,7 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
 
 from backend.database import SessionLocal
+from backend.external_call_pool import run_isolated
 from backend.models import Link, ShopifyOrderPayment, ShopifyShop, UserDB, generate_prefixed_id
 from backend.services.email_service import send_shopify_payment_link_email
 from backend.services.notification_service import create_notification
@@ -513,8 +514,14 @@ async def shopify_refunds_create_webhook(request: Request):
     contre l'écho d'un remboursement déjà initié depuis Xepay)."""
     shop, payload = await _verify_shopify_webhook(request)
     db = SessionLocal()
+    # run_isolated OBLIGATOIRE ici : cette route est `async def`, donc un
+    # appel direct exécuterait sync_shopify_initiated_refund SUR la boucle
+    # d'événements - elle enchaîne des appels Stripe synchrones
+    # (PaymentIntent/Charge puis le remboursement), ce qui gelait tout le
+    # worker le temps de la latence Stripe, et pas seulement une place du
+    # pool de threads.
     try:
-        sync_shopify_initiated_refund(db, shop, payload)
+        await run_isolated(sync_shopify_initiated_refund, db, shop, payload)
     finally:
         db.close()
     return {"ok": True}

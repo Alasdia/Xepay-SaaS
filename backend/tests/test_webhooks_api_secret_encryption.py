@@ -50,7 +50,7 @@ _database.engine.connect = lambda *a, **kw: _NullConnection()
 try:
     from backend.routes.api_keys import router as api_keys_router
     from backend.routes.webhooks_api import router as webhooks_router
-    from backend.services.webhook_service import send_webhook_event
+    from backend.services.webhook_service import send_webhook_event_blocking
 finally:
     _database.engine.connect = _real_engine_connect
 
@@ -151,7 +151,7 @@ class TestSendWebhookEventHeadersAndSigning(unittest.TestCase):
              patch("backend.services.webhook_service.assert_public_webhook_url"), \
              patch("backend.services.webhook_service.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
-            send_webhook_event(self.user.id, "payment.success", {"amount": 10})
+            send_webhook_event_blocking(self.user.id, "payment.success", {"amount": 10})
 
         headers = mock_post.call_args.kwargs["headers"]
         self.assertIn("Xepay-Signature", headers)
@@ -169,7 +169,7 @@ class TestSendWebhookEventHeadersAndSigning(unittest.TestCase):
              patch("backend.services.webhook_service.assert_public_webhook_url"), \
              patch("backend.services.webhook_service.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
-            send_webhook_event(self.user.id, "payment.success", {"amount": 10})
+            send_webhook_event_blocking(self.user.id, "payment.success", {"amount": 10})
 
         sent_body = mock_post.call_args.kwargs["content"]
         sent_signature = mock_post.call_args.kwargs["headers"]["Xepay-Signature"]
@@ -195,7 +195,7 @@ class TestSendWebhookEventHeadersAndSigning(unittest.TestCase):
              patch("backend.services.webhook_service.assert_public_webhook_url"), \
              patch("backend.services.webhook_service.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
-            send_webhook_event(self.user.id, "payment.success", {"amount": 10})
+            send_webhook_event_blocking(self.user.id, "payment.success", {"amount": 10})
 
         # Le webhook EN CLAIR n'a jamais été envoyé - seul le valide l'a
         # été (1 seul appel HTTP, vers la bonne URL).
@@ -226,9 +226,9 @@ class TestSendWebhookEventHeadersAndSigning(unittest.TestCase):
              patch("backend.services.webhook_service.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
             try:
-                send_webhook_event(self.user.id, "payment.success", {"amount": 10})
+                send_webhook_event_blocking(self.user.id, "payment.success", {"amount": 10})
             except Exception as e:
-                self.fail(f"send_webhook_event a levé au lieu d'ignorer le webhook illisible : {e}")
+                self.fail(f"send_webhook_event_blocking a levé au lieu d'ignorer le webhook illisible : {e}")
 
         delivered_urls = [c.args[0] if c.args else c.kwargs.get("url") for c in mock_post.call_args_list]
         self.assertIn("https://exemple.com/hook", delivered_urls)

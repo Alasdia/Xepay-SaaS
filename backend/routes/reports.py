@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from backend.database import get_db
+from backend.external_call_pool import run_isolated
 from backend.models import Profile, WorkspaceUser
 from backend.middleware.authorization import require_capability
 from backend.auth import get_current_user
@@ -15,15 +16,7 @@ stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 router = APIRouter()
 
-@router.get("/reports/financial")
-def download_financial_report(
-    start_date: str,
-    end_date: str,
-    db: Session = Depends(get_db),
-    membership: WorkspaceUser = Depends(require_capability("export_reports")),
-    _=Depends(get_current_user)
-):
-    owner_id = membership.workspace_id
+def _download_financial_report_blocking(start_date: str, end_date: str, db: Session, owner_id: str):
     profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
     if not profile or not profile.stripe_account_id:
         raise HTTPException(400, "Compte Stripe non connecté")
@@ -67,6 +60,29 @@ def download_financial_report(
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=rapport_financier_{start_date}_{end_date}.csv"}
     )
+
+
+@router.get("/reports/financial")
+async def download_financial_report(
+    start_date: str,
+    end_date: str,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("export_reports")),
+    _=Depends(get_current_user)
+):
+    """`async def` + run_isolated plutôt qu'une route `def` : la
+    génération d'un rapport Stripe est asynchrone CHEZ STRIPE, on la
+    sonde jusqu'à 30 fois avec 2s d'attente (voir la boucle ci-dessus),
+    soit jusqu'à ~60s. Déclarée `def`, cette route occupait tout ce temps
+    une place du pool par défaut de 40 partagé avec les ~160 autres
+    routes synchrones - quelques marchands téléchargeant leur rapport en
+    même temps suffisaient à ralentir des requêtes qui, elles, ne
+    dépendent d'aucun service externe."""
+    return await run_isolated(
+        _download_financial_report_blocking, start_date, end_date, db, membership.workspace_id
+    )
+
+
 @router.post("/reports/connect-session")
 def create_connect_session(
     db: Session = Depends(get_db),

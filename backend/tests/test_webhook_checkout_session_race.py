@@ -163,7 +163,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         }
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
@@ -190,7 +190,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         mock_sleep.assert_not_called()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.Transfer.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.ApplicationFee.retrieve")
@@ -238,7 +238,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.Transfer.retrieve")
     @patch("backend.routes.webhook.paiement.stripe.ApplicationFee.retrieve")
@@ -289,7 +289,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
@@ -323,7 +323,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
@@ -358,7 +358,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
@@ -400,7 +400,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         self.assertFalse(payment.stripe_fee_is_estimated)
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
@@ -440,7 +440,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         self.assertTrue(payment.stripe_fee_is_estimated)
 
     @patch("backend.routes.webhook.paiement.time.sleep")
-    @patch("backend.routes.webhook.paiement.send_webhook_event")
+    @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
     @patch("backend.routes.webhook.paiement.send_merchant_notification")
     @patch("backend.routes.webhook.paiement.stripe.BalanceTransaction.list")
     @patch("backend.routes.webhook.paiement.stripe.Charge.retrieve")
