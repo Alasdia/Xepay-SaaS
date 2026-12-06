@@ -7,12 +7,35 @@ import uuid
 import requests
 from datetime import datetime, timezone
 from backend.database import SessionLocal
+from backend.external_call_pool import run_isolated
 from backend.models import Webhook, WebhookDeliveryLog
 from backend.security import assert_public_webhook_url, decrypt_secret
 
 logger = logging.getLogger(__name__)
 
-def send_webhook_event(
+
+async def send_webhook_event(
+    user_id: str,
+    event_type: str,
+    data: dict
+):
+    """Point d'entrée : confine la livraison dans le pool de threads
+    DÉDIÉ aux appels externes (backend/external_call_pool.py).
+
+    `async def` volontairement : les appelants passent cette fonction à
+    `background_tasks.add_task(...)`, et Starlette await une coroutine
+    directement sur la boucle d'événements - sans consommer de place
+    dans le pool par défaut de 40, partagé avec toutes les routes
+    synchrones. L'attente réelle (jusqu'à ~19s par endpoint : 3
+    tentatives, 5s de timeout, 2s de backoff) a lieu dans le pool dédié.
+
+    Un appelant DÉJÀ dans ce pool appelle send_webhook_event_blocking
+    directement (voir process_checkout_session_payment).
+    """
+    await run_isolated(send_webhook_event_blocking, user_id, event_type, data)
+
+
+def send_webhook_event_blocking(
     user_id: str,
     event_type: str,
     data: dict

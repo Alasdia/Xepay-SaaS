@@ -57,6 +57,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.external_call_pool import run_isolated
 from backend.middleware.authorization import require_capability
 from backend.models import (
     BuildshopProvisionRequest,
@@ -376,8 +377,14 @@ async def shopify_callback(request: Request, db: Session = Depends(get_db)):
     # réussir là où l'ancien a échoué (ex. token révoqué au moment du
     # paiement). Best-effort, même raison que les webhooks ci-dessus :
     # un échec ici ne doit jamais faire échouer le callback OAuth.
+    # run_isolated OBLIGATOIRE ici : cette route est `async def`, donc un
+    # appel direct exécuterait reconcile_unsynced_shopify_payments SUR la
+    # boucle d'événements - elle boucle sur CHAQUE commande désynchronisée
+    # avec jusqu'à ~70s de backoff chacune, ce qui gelait tout le worker
+    # (toutes les requêtes de tous les marchands) pendant une panne
+    # Shopify, et pas seulement une place du pool de threads.
     try:
-        reconcile_unsynced_shopify_payments(db, shop)
+        await run_isolated(reconcile_unsynced_shopify_payments, db, shop)
     except Exception:
         logger.exception("Échec de la reconciliation des paiements Shopify pour %s", shop)
 
@@ -1119,8 +1126,16 @@ def list_shopify_draft_orders(
     }
 
 
+def _resync_shopify_payments_blocking(db: Session, workspace_id: str) -> dict:
+    shop_row = _get_connected_shop(db, workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+    result = reconcile_unsynced_shopify_payments(db, shop_row.shop_domain)
+    return {"shop_domain": shop_row.shop_domain, **result}
+
+
 @router.post("/shopify/resync")
-def resync_shopify_payments(
+async def resync_shopify_payments(
     db: Session = Depends(get_db),
     membership: WorkspaceUser = Depends(require_capability("manage_shopify_data")),
 ):
@@ -1132,12 +1147,15 @@ def resync_shopify_payments(
     marchand qui préfère réessayer manuellement plutôt que d'attendre
     une reconnexion (voir aussi le rattrapage automatique dans
     shopify_callback). Même capacité que les autres écritures Shopify
-    (manage_shopify_data)."""
-    shop_row = _get_connected_shop(db, membership.workspace_id)
-    if not shop_row:
-        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
-    result = reconcile_unsynced_shopify_payments(db, shop_row.shop_domain)
-    return {"shop_domain": shop_row.shop_domain, **result}
+    (manage_shopify_data).
+
+    `async def` + run_isolated plutôt qu'une route `def` : reconcile_
+    unsynced_shopify_payments boucle sur CHAQUE commande désynchronisée
+    avec jusqu'à ~70s de backoff chacune (donc potentiellement plusieurs
+    MINUTES sur une boutique qui en a plusieurs). Déclarée `def`, cette
+    route occupait tout ce temps une place du pool par défaut de 40,
+    partagé avec les ~160 autres routes synchrones de l'app."""
+    return await run_isolated(_resync_shopify_payments_blocking, db, membership.workspace_id)
 
 
 # =========================================================

@@ -40,12 +40,17 @@ def _catalog() -> set[str]:
 def _emitted() -> set[str]:
     """Événements réellement passés à send_webhook_event, sous ses trois
     formes d'appel : littéral, table de correspondance (abonnements) et
-    ternaire (facture vs échéance d'abonnement)."""
+    ternaire (facture vs échéance d'abonnement).
+
+    `(?:_blocking)?` : un appelant qui tourne DÉJÀ dans le pool de
+    threads dédié aux appels externes (process_checkout_session_payment)
+    appelle send_webhook_event_blocking plutôt que le point d'entrée
+    async - l'événement est émis pareil, et doit rester compté ici."""
     found = set()
     for path in _EMITTERS:
         src = path.read_text(encoding="utf-8")
         found |= set(re.findall(
-            r"send_webhook_event[,(]\s*[^,]+,\s*\n?\s*" + _EVENT_NAME, src
+            r"send_webhook_event(?:_blocking)?[,(]\s*[^,]+,\s*\n?\s*" + _EVENT_NAME, src
         ))
         found |= set(re.findall(
             r'"customer\.subscription\.[a-z]+":\s*' + _EVENT_NAME, src

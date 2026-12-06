@@ -14,7 +14,8 @@ from backend.services.email_service import (
     send_merchant_invoice_email,
     is_notification_enabled
 )
-from backend.services.webhook_service import send_webhook_event
+from backend.external_call_pool import run_isolated
+from backend.services.webhook_service import send_webhook_event, send_webhook_event_blocking
 from backend.services import commission_service
 from backend.services.shopify_order_sync_service import (
     sync_draft_order_paid_with_shopify,
@@ -580,7 +581,11 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
             traceback.print_exc()
             print(f"⚠️ Échec synchronisation Shopify (link_id={link_id}, reference={reference_key})")
 
-        send_webhook_event(user_id, "payment.success", {
+        # ..._blocking : on tourne DÉJÀ dans le pool dédié aux appels
+        # externes (cette fonction y est dispatchée par
+        # stripe_payment_webhook) - la variante async redemanderait une
+        # 2e place du même pool pour le même travail.
+        send_webhook_event_blocking(user_id, "payment.success", {
             "reference": reference_key,
             "amount": amount_local,
             "currency": "XOF",
@@ -919,7 +924,15 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
             # toutes les relectures Stripe dans process_checkout_session_
             # payment (PaymentIntent/Charge/BalanceTransaction ont alors
             # besoin de stripe_account=).
+            # run_isolated : confine cette tâche dans le pool de threads
+            # dédié aux appels externes (backend/external_call_pool.py)
+            # plutôt que dans le pool par défaut de 40 partagé avec
+            # toutes les routes synchrones - elle attend Stripe (retries
+            # de settlement) puis Shopify (jusqu'à ~70s de backoff), et
+            # saturait ce pool commun sous plusieurs paiements
+            # simultanés pendant une panne Shopify.
             background_tasks.add_task(
+                run_isolated,
                 process_checkout_session_payment,
                 session_dict, user_id, link_id, reference_key, pi_id, event_type, event.account
             )
