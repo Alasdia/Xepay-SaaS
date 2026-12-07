@@ -365,6 +365,30 @@ class ShopifyDraftOrderUpdateRequest(BaseModel):
     line_items: list[ShopifyDraftOrderLineItem] = Field(min_length=1)
     note: str | None = Field(default=None, max_length=500)
 
+
+class ShopifySettingsUpdate(BaseModel):
+    # PATCH /shopify/settings (routes/shopify.py) - réglages Xepay de la
+    # boutique connectée. None = champ non fourni, donc inchangé ;
+    # chaîne vide = retour explicite au défaut de la plateforme
+    # (SHOPIFY_MANUAL_GATEWAY_NAME).
+    #
+    # Pas de contrainte sur le contenu au-delà de la longueur : c'est le
+    # marchand qui a saisi ce nom à la main dans son admin Shopify, et
+    # Shopify y autorise des libellés libres ("Paiement Xepay",
+    # "Mobile Money"...) - la comparaison reste une inclusion
+    # insensible à la casse (_uses_xepay_gateway).
+    manual_gateway_name: str | None = Field(default=None, max_length=100)
+
+
+class ShopifyDisconnectRequest(BaseModel):
+    # POST /shopify/disconnect (routes/shopify.py). force contourne le
+    # refus (409) opposé quand des commandes payées sur Xepay ne sont pas
+    # encore marquées payées sur Shopify - à ne confirmer qu'en
+    # connaissance de cause, la synchronisation devient impossible après
+    # déconnexion.
+    force: bool = False
+
+
 class ShopifyOrderCancelRequest(BaseModel):
     # Enum EXACT confirmé contre la doc officielle Shopify le 2026-11-24
     # (OrderCancelReason) - Literal pour un 422 FastAPI plutôt qu'un
@@ -1159,6 +1183,22 @@ class ShopifyShop(Base):
     installed_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     uninstalled_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Nom de la méthode de paiement MANUELLE que le marchand a créée dans
+    # son admin Shopify (Paramètres > Paiements > Méthodes manuelles) -
+    # c'est lui qui déclenche la génération d'un lien Xepay au checkout
+    # (voir _uses_xepay_gateway, routes/webhook/shopify.py).
+    #
+    # NULL = le défaut de la plateforme (SHOPIFY_MANUAL_GATEWAY_NAME,
+    # services/shopify_service.py, "Xepay"). Rendu configurable PAR
+    # BOUTIQUE le 2026-12-07 : cette valeur était globale à toute la
+    # plateforme, donc un marchand ayant nommé sa méthode autrement
+    # ("Mobile Money", "Paiement en ligne"...) voyait ses commandes
+    # ignorées SILENCIEUSEMENT - aucun lien créé, aucune erreur, client
+    # sans moyen de payer. La correspondance reste une inclusion
+    # insensible à la casse (PR #221), ce champ ne change que la chaîne
+    # recherchée.
+    manual_gateway_name = Column(String, nullable=True)
 
 
 class ShopifyOrderPayment(Base):

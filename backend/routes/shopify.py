@@ -66,10 +66,12 @@ from backend.models import (
     ShopifyCustomerUpsertRequest,
     ShopifyDraftOrderCreateRequest,
     ShopifyDraftOrderPayment,
+    ShopifyDisconnectRequest,
     ShopifyDraftOrderUpdateRequest,
     ShopifyOrderCancelRequest,
     ShopifyOrderPayment,
     ShopifyProductUpsertRequest,
+    ShopifySettingsUpdate,
     ShopifyShop,
     ShopifyStoreRequest,
     ShopifyStoreRequestCreate,
@@ -89,6 +91,8 @@ from backend.services.buildshop_service import (
 )
 from backend.services.shopify_service import (
     SHOPIFY_CLIENT_ID,
+    SHOPIFY_MANUAL_GATEWAY_NAME,
+    XEPAY_WEBHOOK_TOPICS,
     ShopifyAPIError,
     ShopifyRateLimitError,
     ShopifyScopeError,
@@ -98,6 +102,7 @@ from backend.services.shopify_service import (
     create_draft_order,
     create_product,
     delete_draft_order,
+    delete_xepay_webhooks,
     exchange_code_for_token,
     get_shop_info,
     is_order_webhook_registered,
@@ -436,7 +441,139 @@ def shopify_status(
     shop_row = _get_connected_shop(db, membership.workspace_id)
     if not shop_row:
         return {"connected": False}
-    return {"connected": True, "shop_domain": shop_row.shop_domain, "scope": shop_row.scope}
+    return {
+        "connected": True,
+        "shop_domain": shop_row.shop_domain,
+        "scope": shop_row.scope,
+        # Réglages modifiables (PATCH /shopify/settings) - manual_gateway_name
+        # est renvoyé résolu (valeur propre à la boutique ou défaut de la
+        # plateforme) pour que l'UI affiche ce qui s'applique RÉELLEMENT,
+        # avec is_default pour distinguer les deux cas.
+        "manual_gateway_name": shop_row.manual_gateway_name or SHOPIFY_MANUAL_GATEWAY_NAME,
+        "manual_gateway_name_is_default": not (shop_row.manual_gateway_name or "").strip(),
+    }
+
+
+@router.patch("/shopify/settings")
+def update_shopify_settings(
+    body: ShopifySettingsUpdate,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_shopify_integration")),
+):
+    """Modifie les réglages Xepay de la boutique connectée (Paramètres >
+    Shopify) - par opposition à GET /shopify/readiness, qui ne fait que
+    LIRE la config réelle côté Shopify.
+
+    Seul réglage exposé : manual_gateway_name, le nom de la méthode de
+    paiement manuelle que le marchand a créée dans son admin Shopify.
+    Jusqu'ici cette valeur était GLOBALE à toute la plateforme
+    (SHOPIFY_MANUAL_GATEWAY_NAME) : un marchand l'ayant nommée autrement
+    qu'"Xepay" voyait ses commandes ignorées SILENCIEUSEMENT (aucun lien
+    créé, aucune erreur, client sans moyen de payer).
+
+    Ne touche VOLONTAIREMENT ni la devise, ni le fuseau horaire, ni les
+    scopes : les deux premiers sont en lecture seule côté API Shopify
+    (vérifié le 2026-11-25, voir get_shop_info) et les scopes ne peuvent
+    changer que par un nouveau consentement OAuth (GET /shopify/install,
+    bouton "Renouveler les autorisations"). Les webhooks ont déjà leur
+    action dédiée (POST /shopify/readiness/fix-webhook)."""
+    shop_row = _get_connected_shop(db, membership.workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+
+    if body.manual_gateway_name is not None:
+        name = body.manual_gateway_name.strip()
+        # Chaîne vide = revenir explicitement au défaut de la plateforme
+        # (NULL en base), jamais une passerelle qui ne matcherait rien -
+        # _uses_xepay_gateway renvoie False sur une cible vide, ce qui
+        # ignorerait TOUTES les commandes de la boutique.
+        shop_row.manual_gateway_name = name or None
+
+    db.commit()
+    db.refresh(shop_row)
+    logger.info(
+        "Réglages Shopify mis à jour pour %s (workspace %s) - passerelle manuelle : %r",
+        shop_row.shop_domain, membership.workspace_id, shop_row.manual_gateway_name,
+    )
+    return {
+        "shop_domain": shop_row.shop_domain,
+        "manual_gateway_name": shop_row.manual_gateway_name or SHOPIFY_MANUAL_GATEWAY_NAME,
+        "manual_gateway_name_is_default": not (shop_row.manual_gateway_name or "").strip(),
+    }
+
+
+@router.post("/shopify/disconnect")
+async def disconnect_shopify(
+    body: ShopifyDisconnectRequest | None = None,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_shopify_integration")),
+):
+    """Déconnecte la boutique de Xepay (Paramètres > Shopify).
+
+    uninstalled_at est le SEUL signal de déconnexion (même champ que le
+    webhook app/uninstalled) : access_token n'est jamais vidé (contrainte
+    explicite du modèle, "la colonne access_token ne doit jamais être
+    vide"), il devient simplement inutilisé. Toutes les lectures le
+    filtrent déjà (_get_connected_shop ici, _resolve_shop_merchant_id et
+    le handler orders/create dans routes/webhook/shopify.py), donc poser
+    ce champ suffit à couper tout contact Xepay -> Shopify.
+
+    Les webhooks sont retirés côté Shopify en plus (delete_xepay_webhooks,
+    services/shopify_service.py) pour couper aussi le sens Shopify ->
+    Xepay : sans ça, Shopify continuerait de nous appeler indéfiniment.
+    Best-effort, et JAMAIS bloquant : un token déjà révoqué ou Shopify
+    injoignable ne doit pas empêcher la déconnexion côté Xepay.
+
+    Réversible : se reconnecter via GET /shopify/install remet
+    uninstalled_at à NULL et réenregistre les webhooks (voir
+    shopify_callback) - la même ligne ShopifyShop est réutilisée
+    (shop_domain UNIQUE).
+
+    Garde-fou : refuse (409) s'il reste des commandes payées sur Xepay mais
+    pas encore marquées payées sur Shopify - déconnecter à ce moment-là
+    rendrait la synchronisation impossible, laissant des commandes payées
+    affichées impayées sur la boutique. `force: true` passe outre
+    explicitement."""
+    shop_row = _get_connected_shop(db, membership.workspace_id)
+    if not shop_row:
+        raise HTTPException(status_code=404, detail="Aucune boutique Shopify connectée")
+
+    shop = shop_row.shop_domain
+    force = bool(body.force) if body else False
+    unsynced = count_unsynced_paid_orders(db, shop)
+    if unsynced["total"] and not force:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"{unsynced['total']} commande(s) payée(s) sur Xepay ne sont pas encore "
+                "synchronisée(s) avec Shopify. Lancez \"Réessayer la synchronisation\" "
+                "avant de déconnecter, ou confirmez la déconnexion malgré tout."
+            ),
+        )
+
+    # Avant de poser uninstalled_at : une fois la boutique marquée
+    # déconnectée, plus rien ne doit utiliser ce token (même règle que
+    # partout ailleurs), y compris cet appel-ci.
+    failed_topics: list[str] = []
+    try:
+        failed_topics = await delete_xepay_webhooks(shop, decrypt_secret(shop_row.access_token))
+    except Exception:
+        logger.exception("Échec du retrait des webhooks Shopify pour %s - déconnexion poursuivie", shop)
+        failed_topics = [t for t, _ in XEPAY_WEBHOOK_TOPICS]
+
+    shop_row.uninstalled_at = datetime.now(timezone.utc)
+    db.commit()
+    logger.info(
+        "Boutique Shopify %s déconnectée (workspace %s) - webhooks non retirés : %s, commandes non synchronisées ignorées : %d",
+        shop, membership.workspace_id, failed_topics or "aucun", unsynced["total"],
+    )
+    return {
+        "shop_domain": shop,
+        "disconnected": True,
+        "webhooks_removed": not failed_topics,
+        "failed_topics": failed_topics,
+        "unsynced_orders_at_disconnect": unsynced["total"],
+    }
 
 
 # Demande d'une boutique Shopify "prête à l'emploi" (ajouté le

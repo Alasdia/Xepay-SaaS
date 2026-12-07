@@ -561,12 +561,24 @@ def _get_llc_details(db: Session, workspace_id: str, caller_user_id: str) -> dic
 # passerelle vient de la vraie constante (shopify_service), jamais d'une
 # copie en dur ici : si SHOPIFY_MANUAL_GATEWAY_NAME change, ces étapes
 # suivent. À garder cohérent avec le texte affiché dans parametres.js.
-_SHOPIFY_SETUP_STEPS = [
-    f'Dans l\'admin Shopify, aller dans Paramètres > Paiements > Méthodes de paiement manuelles et créer une méthode nommée EXACTEMENT "{SHOPIFY_MANUAL_GATEWAY_NAME}" (gratuit, aucune app de paiement à installer).',
-    "Depuis Xepay, onglet Commerce, connecter la boutique (installation de Xepay Sync via Shopify).",
-    f'Au checkout, le client qui choisit "{SHOPIFY_MANUAL_GATEWAY_NAME}" crée une commande en attente de paiement ; Xepay lui envoie alors par email un lien de paiement.',
-    "Dès que le client paie ce lien, Xepay marque automatiquement la commande comme payée sur Shopify (et répercute les remboursements dans les deux sens).",
-]
+def _shopify_setup_steps(gateway_name: str) -> list[str]:
+    """Étapes paramétrées par le nom réellement attendu pour CETTE
+    boutique (2026-12-07) : il n'est plus global à la plateforme mais
+    configurable par boutique (ShopifyShop.manual_gateway_name, PATCH
+    /shopify/settings), donc Alhu doit annoncer le nom qui s'applique
+    vraiment au marchand qui pose la question - sinon il l'enverrait
+    créer une méthode au mauvais nom.
+
+    "EXACTEMENT" a disparu de la 1re étape : la correspondance est une
+    INCLUSION insensible à la casse depuis PR #221 (_uses_xepay_gateway),
+    et le marchand peut désormais déclarer son propre nom."""
+    return [
+        f'Dans l\'admin Shopify, aller dans Paramètres > Paiements > Méthodes de paiement manuelles et créer une méthode dont le nom contient "{gateway_name}" (gratuit, aucune app de paiement à installer).',
+        "Depuis Xepay, onglet Commerce, connecter la boutique (installation de Xepay Sync via Shopify).",
+        f'Au checkout, le client qui choisit "{gateway_name}" crée une commande en attente de paiement ; Xepay lui envoie alors par email un lien de paiement.',
+        "Dès que le client paie ce lien, Xepay marque automatiquement la commande comme payée sur Shopify (et répercute les remboursements dans les deux sens).",
+        f'Si la méthode porte déjà un autre nom dans Shopify, le déclarer dans Paramètres > Shopify côté Xepay plutôt que de la renommer (le nom attendu par défaut est "{SHOPIFY_MANUAL_GATEWAY_NAME}").',
+    ]
 
 
 def _get_shopify_status(db: Session, workspace_id: str, caller_user_id: str) -> dict:
@@ -578,7 +590,7 @@ def _get_shopify_status(db: Session, workspace_id: str, caller_user_id: str) -> 
     est-elle connectée" / "comment je branche Shopify" : le mécanisme réel
     vit dans le backend (hors périmètre des outils produit, volontairement
     limités à frontend/) et l'instruction de mise en route côté frontend
-    est hors d'atteinte de read_product_file (voir _SHOPIFY_SETUP_STEPS).
+    est hors d'atteinte de read_product_file (voir _shopify_setup_steps).
 
     Même capacité que la route équivalente GET /shopify/status
     (manage_shopify_integration). N'expose JAMAIS access_token (chiffré en
@@ -597,8 +609,15 @@ def _get_shopify_status(db: Session, workspace_id: str, caller_user_id: str) -> 
         return {
             "connected": False,
             "gateway_name": SHOPIFY_MANUAL_GATEWAY_NAME,
-            "setup_steps": _SHOPIFY_SETUP_STEPS,
+            "gateway_name_is_default": True,
+            "setup_steps": _shopify_setup_steps(SHOPIFY_MANUAL_GATEWAY_NAME),
         }
+
+    # Nom propre à CETTE boutique si le marchand l'a déclaré (PATCH
+    # /shopify/settings), sinon le défaut de la plateforme - même
+    # résolution que _resolve_shop_gateway_name (routes/webhook/shopify.py).
+    configured_gateway = (shop.manual_gateway_name or "").strip()
+    gateway_name = configured_gateway or SHOPIFY_MANUAL_GATEWAY_NAME
 
     payments = (
         db.query(ShopifyOrderPayment)
@@ -616,13 +635,14 @@ def _get_shopify_status(db: Session, workspace_id: str, caller_user_id: str) -> 
         "shop_domain": shop.shop_domain,
         "installed_at": shop.installed_at.isoformat() if shop.installed_at else None,
         "uninstalled_at": shop.uninstalled_at.isoformat() if shop.uninstalled_at else None,
-        "gateway_name": SHOPIFY_MANUAL_GATEWAY_NAME,
+        "gateway_name": gateway_name,
+        "gateway_name_is_default": not configured_gateway,
         "orders_total": len(payments),
         "orders_paid_and_synced": len(paid),
         "orders_awaiting_payment": len(payments) - len(paid),
         "orders_refunded": len([p for p in payments if p.refunded_at]),
         "last_paid_order_at": last_paid.isoformat() if last_paid else None,
-        "setup_steps": _SHOPIFY_SETUP_STEPS,
+        "setup_steps": _shopify_setup_steps(gateway_name),
     }
 
 
