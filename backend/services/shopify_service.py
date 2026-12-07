@@ -573,6 +573,69 @@ async def register_refund_created_webhook(shop: str, access_token: str) -> None:
     await _register_webhook_topic(shop, access_token, "REFUNDS_CREATE", SHOPIFY_REFUNDS_CREATE_WEBHOOK_URL)
 
 
+# Tous les topics que Xepay enregistre sur une boutique connectée -
+# miroir de la liste de POST /shopify/readiness/fix-webhook
+# (routes/shopify.py), ici pour les RETIRER à la déconnexion.
+XEPAY_WEBHOOK_TOPICS: tuple[tuple[str, str], ...] = (
+    ("ORDERS_CREATE", SHOPIFY_ORDERS_WEBHOOK_URL),
+    ("APP_UNINSTALLED", SHOPIFY_APP_UNINSTALLED_WEBHOOK_URL),
+    ("PRODUCTS_CREATE", SHOPIFY_PRODUCTS_CREATE_WEBHOOK_URL),
+    ("CUSTOMERS_CREATE", SHOPIFY_CUSTOMERS_CREATE_WEBHOOK_URL),
+    ("PRODUCTS_UPDATE", SHOPIFY_PRODUCTS_UPDATE_WEBHOOK_URL),
+    ("PRODUCTS_DELETE", SHOPIFY_PRODUCTS_DELETE_WEBHOOK_URL),
+    ("CUSTOMERS_UPDATE", SHOPIFY_CUSTOMERS_UPDATE_WEBHOOK_URL),
+    ("CUSTOMERS_DELETE", SHOPIFY_CUSTOMERS_DELETE_WEBHOOK_URL),
+    ("ORDERS_UPDATED", SHOPIFY_ORDERS_UPDATED_WEBHOOK_URL),
+    ("ORDERS_DELETE", SHOPIFY_ORDERS_DELETE_WEBHOOK_URL),
+    ("REFUNDS_CREATE", SHOPIFY_REFUNDS_CREATE_WEBHOOK_URL),
+)
+
+
+async def delete_xepay_webhooks(shop: str, access_token: str) -> list[str]:
+    """Retire de la boutique les abonnements webhook posés par Xepay -
+    appelé à la déconnexion (POST /shopify/disconnect, routes/shopify.py).
+
+    Sans ça, Shopify continuerait d'appeler nos endpoints indéfiniment
+    après une déconnexion : les handlers les rejetteraient bien (filtre
+    uninstalled_at), mais une boutique déconnectée ne doit plus avoir
+    AUCUN contact avec Xepay, à aucun niveau.
+
+    Ne supprime QUE les abonnements pointant vers nos propres callbackUrl
+    (voir _find_webhook_subscription_id) - jamais ceux d'une autre app
+    installée sur la même boutique. Idempotent : un topic déjà absent est
+    simplement sauté.
+
+    Ne lève JAMAIS : renvoie la liste des topics qu'il n'a pas pu retirer.
+    La déconnexion côté Xepay (uninstalled_at) ne doit jamais échouer
+    parce que Shopify est injoignable ou le token déjà révoqué."""
+    failed_topics: list[str] = []
+    for topic, callback_url in XEPAY_WEBHOOK_TOPICS:
+        try:
+            subscription_id = await _find_webhook_subscription_id(shop, access_token, topic, callback_url)
+            if not subscription_id:
+                continue
+            result = await _admin_graphql(
+                shop, access_token,
+                """
+                mutation webhookSubscriptionDelete($id: ID!) {
+                  webhookSubscriptionDelete(id: $id) {
+                    deletedWebhookSubscriptionId
+                    userErrors { field message }
+                  }
+                }
+                """,
+                {"id": subscription_id},
+            )
+            user_errors = (result.get("webhookSubscriptionDelete") or {}).get("userErrors") or []
+            if user_errors:
+                logger.warning("Suppression du webhook %s refusée par Shopify (%s) : %s", topic, shop, user_errors)
+                failed_topics.append(topic)
+        except ShopifyAPIError:
+            logger.exception("Échec de la suppression du webhook %s pour %s", topic, shop)
+            failed_topics.append(topic)
+    return failed_topics
+
+
 async def mark_order_as_paid(shop: str, access_token: str, order_id) -> dict:
     """Mutation orderMarkAsPaid - requiert UNIQUEMENT le scope write_orders
     (déjà accordé par le Partner Dashboard pour "Xepay Sync", confirmé

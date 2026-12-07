@@ -3185,13 +3185,37 @@ function shopifyTemplate() {
 // pour savoir QUAND s'en servir.
 function shopifyCardHtml(status) {
   if (status && status.connected) {
+    // Le nom de la passerelle et le domaine ne sont JAMAIS interpolés ici :
+    // manual_gateway_name est du texte libre saisi par le marchand, donc
+    // posé via .textContent/.value après insertion (voir
+    // renderShopifySection) plutôt que concaténé dans ce gabarit.
     return `
       <div class="params-promo-card">
         <h3 class="params-promo-title">Boutique Shopify connectée</h3>
-        <p class="params-promo-sub">Xepay Sync encaisse les commandes de <strong>${status.shop_domain}</strong> payées avec la méthode de paiement manuelle "Xepay" et met à jour leur statut sur Shopify une fois réglées.</p>
+        <p class="params-promo-sub">Xepay Sync encaisse les commandes de <strong id="p-shopify-domain-label"></strong> payées avec la méthode de paiement manuelle <strong id="p-shopify-gateway-label"></strong> et met à jour leur statut sur Shopify une fois réglées.</p>
         <p class="params-promo-sub" style="margin-top:8px;">En cas d'erreur de permission sur une action précise (clients, produits, commandes...), renouvelez les autorisations ci-dessous après les avoir ajoutées au Partner Dashboard.</p>
         <div class="params-promo-actions" style="gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
           <button type="button" id="p-shopify-reconnect-btn" class="create-client-btn" data-shop-domain="${status.shop_domain}">Renouveler les autorisations</button>
+        </div>
+      </div>
+
+      <div class="params-promo-card" style="margin-top:16px;">
+        <h3 class="params-promo-title">Méthode de paiement manuelle</h3>
+        <p class="params-promo-sub">Nom de la méthode que vous avez créée dans votre admin Shopify (Paramètres &gt; Paiements &gt; Méthodes de paiement manuelles). Une commande n'est encaissée par Xepay que si le nom choisi au checkout contient ce texte - la casse n'a pas d'importance.</p>
+        <p class="params-promo-sub" style="margin-top:8px;">Renseignez-le si votre méthode porte un autre nom que celui par défaut : sinon, ses commandes sont ignorées sans message d'erreur et vos clients n'ont aucun moyen de payer.</p>
+        <div class="params-promo-actions" style="gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+          <input type="text" id="p-shopify-gateway-input" class="form-control" style="max-width:280px;" maxlength="100" placeholder="Xepay">
+          <button type="button" id="p-shopify-gateway-save-btn" class="create-client-btn">Enregistrer</button>
+        </div>
+        <p class="params-promo-sub" id="p-shopify-gateway-hint" style="margin-top:8px;"></p>
+      </div>
+
+      <div class="params-promo-card" style="margin-top:16px;">
+        <h3 class="params-promo-title">Déconnecter la boutique</h3>
+        <p class="params-promo-sub">Xepay cesse immédiatement d'encaisser les commandes de cette boutique et retire ses webhooks côté Shopify. Les commandes et paiements déjà enregistrés sont conservés.</p>
+        <p class="params-promo-sub" style="margin-top:8px;">Réversible : vous pourrez reconnecter la même boutique à tout moment depuis cette page.</p>
+        <div class="params-promo-actions" style="margin-top:8px;">
+          <button type="button" id="p-shopify-disconnect-btn" class="params-danger-btn">Déconnecter cette boutique</button>
         </div>
       </div>
     `;
@@ -3199,7 +3223,8 @@ function shopifyCardHtml(status) {
   return `
     <div class="params-promo-card">
       <h3 class="params-promo-title">Connecter une boutique Shopify</h3>
-      <p class="params-promo-sub">Créez d'abord, dans votre admin Shopify (Paramètres &gt; Paiements &gt; Méthodes de paiement manuelles), une méthode nommée exactement "Xepay" - c'est gratuit et ne demande aucune app de paiement. Connectez ensuite votre boutique ci-dessous.</p>
+      <p class="params-promo-sub">Créez d'abord, dans votre admin Shopify (Paramètres &gt; Paiements &gt; Méthodes de paiement manuelles), une méthode dont le nom contient "Xepay" - c'est gratuit et ne demande aucune app de paiement. Connectez ensuite votre boutique ci-dessous.</p>
+      <p class="params-promo-sub" style="margin-top:8px;">Si votre méthode porte déjà un autre nom, vous pourrez le déclarer ici après la connexion plutôt que de la renommer dans Shopify.</p>
       <div class="params-promo-actions" style="gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="text" id="p-shopify-domain-input" class="form-control" style="max-width:280px;" placeholder="maboutique.myshopify.com">
         <button type="button" id="p-shopify-connect-btn" class="create-client-btn">Connecter</button>
@@ -3251,6 +3276,101 @@ async function renderShopifySection() {
       // déjà connu (status.shop_domain) - pas besoin de le ressaisir.
       const shop = reconnectBtn.dataset.shopDomain;
       window.location.href = `${XEPAY_API_BASE_URL}/shopify/install?shop=${encodeURIComponent(shop)}`;
+    });
+  }
+
+  // Texte libre côté marchand : posé via textContent/.value, jamais
+  // concaténé dans le gabarit HTML (voir shopifyCardHtml).
+  const domainLabel = container.querySelector("#p-shopify-domain-label");
+  if (domainLabel) domainLabel.textContent = status.shop_domain || "";
+  const gatewayLabel = container.querySelector("#p-shopify-gateway-label");
+  if (gatewayLabel) gatewayLabel.textContent = `"${status.manual_gateway_name || ""}"`;
+
+  const gatewayInput = container.querySelector("#p-shopify-gateway-input");
+  const gatewayHint = container.querySelector("#p-shopify-gateway-hint");
+  const renderGatewayHint = () => {
+    if (!gatewayHint) return;
+    gatewayHint.textContent = status.manual_gateway_name_is_default
+      ? `Valeur par défaut appliquée : "${status.manual_gateway_name}". Laissez le champ vide pour la conserver.`
+      : `Nom personnalisé appliqué : "${status.manual_gateway_name}". Videz le champ pour revenir au nom par défaut.`;
+  };
+  if (gatewayInput) {
+    // Pré-rempli UNIQUEMENT si le marchand a personnalisé le nom : sinon
+    // le placeholder montre déjà le défaut, et un champ pré-rempli
+    // laisserait croire qu'une valeur propre à la boutique est enregistrée.
+    gatewayInput.value = status.manual_gateway_name_is_default ? "" : (status.manual_gateway_name || "");
+    renderGatewayHint();
+  }
+
+  const gatewaySaveBtn = container.querySelector("#p-shopify-gateway-save-btn");
+  if (gatewaySaveBtn && gatewayInput) {
+    gatewaySaveBtn.addEventListener("click", async () => {
+      const previousLabel = gatewaySaveBtn.textContent;
+      gatewaySaveBtn.disabled = true;
+      gatewaySaveBtn.textContent = "Enregistrement...";
+      try {
+        const res = await apiFetch("/shopify/settings", {
+          method: "PATCH",
+          // Chaîne vide volontairement envoyée : c'est ainsi qu'on revient
+          // au nom par défaut de la plateforme (voir PATCH /shopify/settings).
+          body: { manual_gateway_name: gatewayInput.value.trim() },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Impossible d'enregistrer la méthode de paiement");
+        status.manual_gateway_name = data.manual_gateway_name;
+        status.manual_gateway_name_is_default = data.manual_gateway_name_is_default;
+        if (gatewayLabel) gatewayLabel.textContent = `"${data.manual_gateway_name}"`;
+        gatewayInput.value = data.manual_gateway_name_is_default ? "" : data.manual_gateway_name;
+        renderGatewayHint();
+        showToast("Méthode de paiement enregistrée", "success");
+      } catch (err) {
+        showToast(err.message || "Erreur lors de l'enregistrement", "error");
+      } finally {
+        gatewaySaveBtn.disabled = false;
+        gatewaySaveBtn.textContent = previousLabel;
+      }
+    });
+  }
+
+  const disconnectBtn = container.querySelector("#p-shopify-disconnect-btn");
+  if (disconnectBtn) {
+    const runDisconnect = async (force) => {
+      const res = await apiFetch("/shopify/disconnect", { method: "POST", body: { force } });
+      const data = await res.json().catch(() => ({}));
+      // 409 = des commandes payées sur Xepay ne sont pas encore marquées
+      // payées sur Shopify (voir POST /shopify/disconnect) : on ne force
+      // JAMAIS sans un second accord explicite du marchand, la synchro
+      // devenant impossible après déconnexion.
+      if (res.status === 409 && !force) {
+        if (confirm(`${data.detail}\n\nDéconnecter quand même ?`)) return runDisconnect(true);
+        return null;
+      }
+      if (!res.ok) throw new Error(data.detail || "Impossible de déconnecter la boutique");
+      return data;
+    };
+    disconnectBtn.addEventListener("click", async () => {
+      if (!confirm("Déconnecter cette boutique Shopify ? Xepay cessera d'encaisser ses commandes.")) return;
+      const previousLabel = disconnectBtn.textContent;
+      disconnectBtn.disabled = true;
+      disconnectBtn.textContent = "Déconnexion...";
+      try {
+        const data = await runDisconnect(false);
+        if (!data) return;
+        showToast(
+          data.webhooks_removed
+            ? "Boutique Shopify déconnectée"
+            : "Boutique déconnectée - certains webhooks n'ont pas pu être retirés côté Shopify",
+          data.webhooks_removed ? "success" : "warning",
+        );
+        // Recharge la section : elle doit maintenant afficher le
+        // formulaire de connexion, pas la boutique déconnectée.
+        renderShopifySection();
+      } catch (err) {
+        showToast(err.message || "Erreur lors de la déconnexion", "error");
+      } finally {
+        disconnectBtn.disabled = false;
+        disconnectBtn.textContent = previousLabel;
+      }
     });
   }
 }
