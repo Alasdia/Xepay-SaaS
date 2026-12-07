@@ -81,6 +81,35 @@ function refreshSession() {
   return refreshPromise;
 }
 
+// DÉBOGAGE TEMPORAIRE (demande du 2026-12-07) - journalise dans la
+// console du navigateur l'objet renvoyé par CHAQUE route /shopify/*,
+// quelle que soit la vue qui l'appelle (Commerce : produits, commandes,
+// brouillons, clients, configuration ; Paramètres : statut, réglages,
+// déconnexion ; et toute route ajoutée plus tard).
+//
+// Posé ICI, au point de passage unique de tous les appels, plutôt qu'à
+// chaque appel : aucune vue ne peut être oubliée, et le retrait tient en
+// une seule suppression. À RETIRER une fois le débogage terminé - ces
+// réponses contiennent des données client (emails, noms, montants) et
+// n'ont rien à faire dans la console d'une session de production.
+function logShopifyResponse(path, options, response) {
+  if (!path.startsWith("/shopify")) return;
+  const method = (options.method || "GET").toUpperCase();
+  // clone() est indispensable : le corps d'une Response ne se lit qu'UNE
+  // fois, et c'est l'appelant qui va le lire. Le lire ici sans cloner lui
+  // renverrait "body stream already read" - donc une vue cassée par le
+  // simple fait de la journaliser.
+  //
+  // Volontairement PAS attendu (pas de await) : la journalisation ne doit
+  // jamais retarder la vue. Et toute erreur est avalée - un corps non-JSON
+  // (204, redirection, page d'erreur HTML) ne doit pas faire échouer
+  // l'appel réel.
+  response.clone().json().then(
+    (data) => console.log(`🛒 Shopify ${method} ${path} → ${response.status}`, data),
+    () => console.log(`🛒 Shopify ${method} ${path} → ${response.status} (corps non-JSON)`),
+  );
+}
+
 export async function apiFetch(path, options = {}, _isRetry = false) {
   const response = await buildRequest(path, options);
 
@@ -89,11 +118,14 @@ export async function apiFetch(path, options = {}, _isRetry = false) {
   if (response.status === 401 && !_isRetry && path !== "/refresh") {
     const refreshed = await refreshSession();
     if (refreshed) {
+      // Le rejeu journalise lui-même sa propre réponse (celle qui compte).
       return apiFetch(path, options, true);
     }
     clearSession();
     window.location.href = "/login";
   }
+
+  logShopifyResponse(path, options, response);
 
   return response;
 }
