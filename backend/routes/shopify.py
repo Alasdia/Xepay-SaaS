@@ -104,6 +104,7 @@ from backend.services.shopify_service import (
     delete_draft_order,
     delete_xepay_webhooks,
     exchange_code_for_token,
+    get_shop_configuration,
     get_shop_info,
     is_order_webhook_registered,
     is_valid_shop_domain,
@@ -1482,7 +1483,32 @@ async def shopify_readiness(
     overall_status = "needs_attention" if (has_error or has_warning) else "ready"
     outstanding = [c["label"] for c in checks if c["status"] in ("warning", "error")]
 
-    return {"shop_domain": shop, "status": overall_status, "outstanding": outstanding, "checks": checks}
+    # Paramétrage complet de la boutique (demande du 2026-12-07) - EN PLUS
+    # des checks ci-dessus, qui restent la partie actionnable du rapport.
+    # Les checks répondent "qu'est-ce qui bloque ?", ce bloc répond
+    # "comment cette boutique est-elle réglée ?" : deux questions
+    # différentes, deux sections.
+    #
+    # Renvoyé tel que Shopify le donne, sans rien retirer ni réinterpréter
+    # (contrairement aux checks) : c'est précisément la demande. Son
+    # échec est isolé - un refus de Shopify ici laisse tous les checks
+    # intacts et vaut None, que le frontend sait afficher.
+    try:
+        shop_configuration = await get_shop_configuration(shop, token)
+    except ShopifyScopeError:
+        logger.warning("Scope refusé pour le paramétrage complet de %s", shop)
+        shop_configuration = None
+    except ShopifyAPIError:
+        logger.exception("Échec récupération du paramétrage complet pour %s", shop)
+        shop_configuration = None
+
+    return {
+        "shop_domain": shop,
+        "status": overall_status,
+        "outstanding": outstanding,
+        "checks": checks,
+        "shop_configuration": shop_configuration,
+    }
 
 
 @router.post("/shopify/readiness/fix-webhook")

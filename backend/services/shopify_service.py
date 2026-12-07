@@ -719,6 +719,76 @@ async def get_shop_info(shop: str, access_token: str) -> dict:
     return result.get("shop") or {}
 
 
+async def get_shop_configuration(shop: str, access_token: str) -> dict:
+    """Paramétrage COMPLET de la boutique, pour l'onglet Configuration
+    (demande du 2026-12-07 : "je veux la liste complète de la
+    configuration/le paramétrage de la boutique").
+
+    Volontairement SÉPARÉE de get_shop_info plutôt qu'un élargissement de
+    celle-ci : les checks de shopify_readiness (devise, fuseau horaire,
+    entité juridique) dépendent de get_shop_info, et si un seul champ
+    demandé ici était refusé par Shopify (scope manquant), l'erreur
+    GraphQL ferait tomber TOUTE la requête - donc aussi ces checks, qui
+    fonctionnent aujourd'hui. Deux appels, deux échecs indépendants.
+
+    Tous les champs ci-dessous ont été vérifiés contre la doc officielle
+    shopify.dev pour l'API 2025-01 le 2026-12-07, un par un. Ne RIEN y
+    ajouter sans la même vérification : un nom de champ inexistant ne
+    renvoie pas une valeur vide, il invalide la requête entière et vide
+    l'onglet. Au passage, ces champs n'existent PAS sur le type Shop,
+    contrairement à ce que leur nom laisserait croire : taxSettings,
+    shippingZones, enabledSalesChannels, installedApps, paymentGateways,
+    markets. billingAddress existe mais est déprécié (shopAddress le
+    remplace).
+
+    GraphQL n'a pas d'équivalent de "SELECT *" : "tout l'objet" ne peut
+    qu'être énuméré champ par champ, et ce que Shopify renvoie est
+    exactement ce qui est demandé ici - jamais davantage."""
+    result = await _admin_graphql(
+        shop, access_token,
+        """
+        query {
+          shop {
+            name
+            description
+            email
+            contactEmail
+            url
+            myshopifyDomain
+            primaryDomain { host url sslEnabled }
+            currencyCode
+            enabledPresentmentCurrencies
+            currencyFormats { moneyFormat moneyWithCurrencyFormat }
+            ianaTimezone
+            timezoneAbbreviation
+            timezoneOffset
+            weightUnit
+            unitSystem
+            taxesIncluded
+            taxShipping
+            setupRequired
+            checkoutApiSupported
+            plan { publicDisplayName shopifyPlus partnerDevelopment }
+            shopAddress {
+              company
+              address1
+              address2
+              city
+              province
+              provinceCode
+              zip
+              country
+              countryCodeV2
+              phone
+              formatted
+            }
+          }
+        }
+        """,
+    )
+    return result.get("shop") or {}
+
+
 async def list_products(shop: str, access_token: str) -> list[dict]:
     """GET produits - titre, statut, stock total, image, fourchette de
     prix (priceRangeV2 : min/max des variantes, jamais un prix unique -
