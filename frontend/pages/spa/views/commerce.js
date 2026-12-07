@@ -6871,6 +6871,127 @@ function escapeHtmlAttr(value) {
     return String(value ?? "").replace(/"/g, "&quot;");
 }
 
+// Échappement du CONTENU (escapeHtmlAttr ci-dessus ne traite que les
+// guillemets, suffisant pour un attribut, pas pour du texte). Nécessaire
+// pour le paramétrage de la boutique : ces valeurs viennent du marchand
+// via Shopify, et currencyFormats.moneyFormat contient littéralement du
+// HTML ("Money without currency in HTML" dans la doc Shopify) - injecté
+// tel quel, il s'exécuterait.
+function escapeHtmlText(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// Rend lisible une valeur de paramétrage, quel que soit son type GraphQL
+// (booléen, liste d'énumérations, nombre, null) - jamais "undefined" ou
+// "true" brut dans la colonne.
+function shopifyConfigValue(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    if (typeof value === "boolean") return value ? "Oui" : "Non";
+    if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
+    return String(value);
+}
+
+// Paramétrage COMPLET de la boutique (demande du 2026-12-07) - affiché
+// EN PLUS du tableau de vérifications, qui reste la partie actionnable.
+// Les vérifications répondent "qu'est-ce qui bloque ?", ce tableau
+// répond "comment cette boutique est-elle réglée ?".
+//
+// Chaque ligne correspond à un champ réellement renvoyé par l'API Admin
+// Shopify (voir get_shop_configuration, backend/services/
+// shopify_service.py, dont tous les champs ont été vérifiés un par un
+// contre shopify.dev pour l'API 2025-01).
+function shopifyConfigurationTableHtml(config) {
+    if (!config) {
+        return `
+            <div class="commerce-card" style="margin-top:16px;">
+                <div class="table-title">Paramétrage de la boutique</div>
+                <p class="text-muted mb-0" style="font-size:12.5px; margin-top:4px;">Shopify n'a pas renvoyé le paramétrage (erreur ou autorisation refusée). Les vérifications ci-dessus restent valables.</p>
+            </div>
+        `;
+    }
+
+    const domain = config.primaryDomain || {};
+    const plan = config.plan || {};
+    const formats = config.currencyFormats || {};
+    const address = config.shopAddress || {};
+
+    const groups = [
+        ["Identité", [
+            ["Nom", config.name],
+            ["Description", config.description],
+            ["Domaine myshopify", config.myshopifyDomain],
+            ["Domaine principal", domain.host],
+            ["HTTPS actif sur le domaine", domain.sslEnabled],
+            ["URL de la boutique", config.url],
+            ["Email", config.email],
+            ["Email de contact", config.contactEmail],
+        ]],
+        ["Abonnement Shopify", [
+            ["Plan", plan.publicDisplayName],
+            ["Shopify Plus", plan.shopifyPlus],
+            ["Boutique de développement", plan.partnerDevelopment],
+            ["Configuration initiale encore requise", config.setupRequired],
+            ["API Checkout supportée", config.checkoutApiSupported],
+        ]],
+        ["Devises", [
+            ["Devise de la boutique", config.currencyCode],
+            ["Devises de présentation activées", config.enabledPresentmentCurrencies],
+            ["Format monétaire", formats.moneyFormat],
+            ["Format monétaire avec devise", formats.moneyWithCurrencyFormat],
+        ]],
+        ["Unités et fiscalité", [
+            ["Unité de poids", config.weightUnit],
+            ["Système d'unités", config.unitSystem],
+            ["Prix affichés taxes incluses", config.taxesIncluded],
+            ["Livraison taxée", config.taxShipping],
+        ]],
+        ["Fuseau horaire", [
+            ["Fuseau (IANA)", config.ianaTimezone],
+            ["Abréviation", config.timezoneAbbreviation],
+            ["Décalage UTC", config.timezoneOffset],
+        ]],
+        ["Adresse de la boutique", [
+            ["Société", address.company],
+            ["Adresse complète", address.formatted],
+            ["Ville", address.city],
+            ["Région", address.province],
+            ["Code région", address.provinceCode],
+            ["Code postal", address.zip],
+            ["Pays", address.country],
+            ["Code pays", address.countryCodeV2],
+            ["Téléphone", address.phone],
+        ]],
+    ];
+
+    return `
+        <div class="table-wrap" style="margin-top:16px;">
+            <div class="table-title">Paramétrage de la boutique</div>
+            <div class="page-subtitle">Lu en direct depuis l'API Shopify, tel que renvoyé - sans interprétation.</div>
+            <table class="table" style="margin-top:12px;">
+                <thead>
+                    <tr><th>Paramètre</th><th>Valeur</th></tr>
+                </thead>
+                <tbody>
+                    ${groups.map(([groupLabel, rows]) => `
+                        <tr><td colspan="2" style="font-weight:600;">${escapeHtmlText(groupLabel)}</td></tr>
+                        ${rows.map(([label, value]) => `
+                            <tr>
+                                <td style="padding-left:20px;">${escapeHtmlText(label)}</td>
+                                <td>${escapeHtmlText(shopifyConfigValue(value))}</td>
+                            </tr>
+                        `).join("")}
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
 async function renderShopifyProductsSection(container, { silent = false } = {}) {
     // silent (demande du 2026-11-25) : un rafraîchissement (clic sur un
     // onglet déjà actif, "Revérifier", ou après une action sur CE même
@@ -7194,6 +7315,7 @@ async function renderShopifyReadinessSection(container, { silent = false } = {})
                     </tbody>
                 </table>
             </div>
+            ${shopifyConfigurationTableHtml(data.shop_configuration)}
         `;
     } catch (error) {
         console.error(error);
