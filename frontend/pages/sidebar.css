@@ -25,7 +25,18 @@
   top: 5vh;
   left: 0;
   width: 100%;
-  z-index: 500000;
+  /* z-index 1030 (slot "fixed" de Bootstrap) et NON 500000 comme
+     #sidebar/#top-banner : ce bandeau ne doit JAMAIS passer au-dessus
+     d'un modal. 11 des 13 modals du SPA restent au z-index Bootstrap
+     par defaut (1055) - a 500000 le bandeau flottait par-dessus eux.
+     Il est sous le backdrop (1050) aussi, donc assombri avec la page :
+     voulu, contrairement a #sidebar/#top-banner qui sont du chrome de
+     shell volontairement jamais assombri. Ne pas remonter cette valeur
+     au-dessus de 1050 sans revoir les 13 modals un par un.
+     Aucun recouvrement a craindre en baissant : applyTopStackOffset()
+     (spa/shared/topBannerStack.js) decale #sidebar/#main-content SOUS
+     la pile de bandeaux, ils sont geometriquement disjoints. */
+  z-index: 1030;
   align-items: center;
   gap: 16px;
   background: #fff7ed;
@@ -110,7 +121,9 @@
   top: 5vh;
   left: 0;
   width: 100%;
-  z-index: 500000;
+  /* z-index 1030, meme raison que #llc-required-banner ci-dessus :
+     jamais au-dessus d'un modal (voir le commentaire detaille la-bas). */
+  z-index: 1030;
   align-items: center;
   gap: 16px;
   background: #eff6ff;
