@@ -170,70 +170,102 @@ body.nav-dropdown-open footer {
   .nav-links .btn-nav-primary:hover { background: #2b241d !important; color: #ffffff !important; }
 
   /* ======================================================================
-     PANNEAU HAMBURGER COMPLET
+     TIROIR DE NAVIGATION MOBILE
      Le <nav> porte "Produits"/"Ressources"/"Tarifs" dans .nav-left et les
-     3 boutons d'authentification dans .nav-links. Le JS
-     (marketing/router.js) ne pose .open que sur .nav-links, qui est donc
-     seul à devenir plein écran : le menu mobile ne contenait que les
-     boutons d'auth, et .nav-left empilait ses items (width:100% ci-dessus)
-     dans une barre de 10vh, qu'ils débordaient.
-
-     Corrigé sans toucher au HTML : le markup du <nav> est dupliqué dans 21
-     fichiers (marketing.html, les 10 copies seo/, blog, statut, carrieres,
-     pages légales - dont plusieurs variantes), et déplacer les items dans
-     .nav-links casserait le desktop, où ils doivent rester à gauche du
-     logo. nav:has(.nav-links.open) laisse le JS et le HTML en l'état et
-     corrige les 21 pages d'un coup. :has() est déjà utilisé ici
-     (transactions.css, API.css, commerce.css).
+     3 boutons d'authentification dans .nav-links, deux frères : aucun
+     sélecteur CSS ne peut faire entrer l'un dans l'autre. C'est donc leur
+     parent commun, .nav-inner, qui devient le tiroir - il contient déjà
+     les deux groupes, sans la moindre modification du HTML (le markup du
+     <nav> est dupliqué dans 21 fichiers, et déplacer les items casserait
+     le desktop où ils doivent rester à gauche du logo).
      ====================================================================== */
 
-  /* Barre repliée : logo + hamburger seuls. */
-  .nav-left { flex-wrap: nowrap; }
-  .nav-left .nav-dropdown,
-  .nav-left .nav-plain-link { display: none; }
-
-  /* Panneau déplié : c'est le <nav> entier qui devient l'écran, pour
-     contenir les DEUX groupes (impossible de faire entrer .nav-left dans
-     .nav-links en CSS, ce sont des frères). */
-  nav:has(.nav-links.open) {
+  /* Barre repliée : logo collé au bord gauche, hamburger collé au bord
+     droit. .nav-inner étant sorti du flux (il est le tiroir, règle
+     suivante), ces deux éléments se positionnent directement contre les
+     bords de la fenêtre : l'écart entre eux est maximal par construction,
+     sans dépendre du padding de nav ou de .nav-inner. */
+  .logo-lockup {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 16px;
+    height: 10vh;
+    align-items: center;
+    z-index: 2;
+  }
+  /* display:flex ici et pas seulement via responsive.css, qui ne révèle le
+     hamburger qu'à ≤768px : les items de nav passent dans le tiroir dès
+     1024px, donc sans cette ligne les tablettes de 769 à 1024px se
+     retrouvaient avec une barre sans hamburger et sans liens.
+     5vh = milieu de la barre de 10vh, moins la moitié des 40px du bouton
+     (largeur/hauteur posées par responsive.css). */
+  .nav-hamburger {
+    display: flex;
+    position: fixed;
+    top: calc(5vh - 20px);
+    right: 16px;
+  }
+
+  /* Tiroir : même effet que les tiroirs de détail du dashboard
+     (spa/shared/detailsDrawer.js) - entrée par la droite, .25s ease,
+     box-shadow -12px 0 40px rgba(0,0,0,.18), coins droits, contenu
+     scrollable. Deux écarts assumés :
+     - largeur 80% (demandée) au lieu de min(480px, 100%), donc 20% de la
+       page reste visible et n'est pas masquée ;
+     - glissement animé sur `right`, pas sur `transform` : un transform
+       ferait de .nav-inner le bloc conteneur de ses descendants en
+       position:fixed, et le logo comme le hamburger - qui doivent rester
+       dans la barre - glisseraient avec le tiroir. */
+  .nav-inner {
+    position: fixed;
+    top: 0;
+    right: -80%;
+    width: 80%;
+    max-width: none;
     height: 100vh;
     height: 100dvh;
-    padding: 0 !important;
-    border-bottom: none;
-    /* overflow-y seul ne suffirait pas : responsive.css pose
-       nav{overflow:visible !important} - un raccourci, donc il écrase les
-       deux axes et prime sur un longhand non-important. */
-    overflow-y: auto !important;
-    z-index: 1000;
-  }
-  /* Le survol ambré de .nav-inner est un effet desktop ; sur tactile le
-     :hover reste collé après le tap et teintait tout le panneau. */
-  nav:has(.nav-links.open):hover .nav-inner { background: transparent; }
-
-  nav:has(.nav-links.open) .nav-inner {
-    height: auto;
-    min-height: 100%;
-    max-width: none;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
     gap: 4px;
-    padding: 14px 24px 32px;
+    padding: calc(10vh + 8px) 20px 32px;
+    background: #ffffff;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, .18);
+    overflow-y: auto;
+    transition: right .25s ease;
+    z-index: 2;
   }
-  nav:has(.nav-links.open) .nav-left {
+  nav:has(.nav-links.open) .nav-inner { right: 0; }
+
+  /* Le survol ambré de .nav-inner est un effet desktop ; sur tactile le
+     :hover reste collé après le tap et teintait tout le tiroir. */
+  nav:hover .nav-inner { background: #ffffff; }
+
+  /* Fond assombri sur les 20% restants, comme les tiroirs du dashboard.
+     Porté par nav (z-index 100, donc au-dessus du contenu de page en
+     z-index 2) ; le tiroir, le logo et le hamburger passent au-dessus
+     grâce à leur z-index dans ce même contexte d'empilement. */
+  nav:has(.nav-links.open)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .4);
+    z-index: 1;
+  }
+
+  /* Les items de nav vivent désormais dans le tiroir (hors écran au
+     repos), ils n'ont plus à être masqués dans la barre. */
+  .nav-left {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
     gap: 4px;
+    flex-wrap: nowrap;
   }
-  nav:has(.nav-links.open) .nav-left .nav-dropdown,
-  nav:has(.nav-links.open) .nav-left .nav-plain-link { display: flex; }
-  nav:has(.nav-links.open) .logo-lockup { align-self: flex-start; margin-bottom: 12px; }
 
-  /* .nav-links cesse d'être l'overlay et redevient un bloc du panneau,
-     sous les liens de nav, séparé par un filet. */
+  /* .nav-links cesse d'être l'overlay plein écran de responsive.css et
+     redevient un bloc du tiroir, sous les liens de nav, séparé par un
+     filet. */
   nav:has(.nav-links.open) .nav-links {
     position: static;
     height: auto;
@@ -244,22 +276,11 @@ body.nav-dropdown-open footer {
     border-top: 1px solid var(--border);
   }
 
-  /* Hamburger (croix) toujours atteignable, au-dessus du contenu empilé. */
-  nav:has(.nav-links.open) .nav-hamburger {
-    position: fixed;
-    top: 14px;
-    right: 14px;
-  }
-
   /* Sous-panneaux de dropdown : le padding 28px du desktop est trop large
-     une fois imbriqué dans le panneau. */
-  nav:has(.nav-links.open) .nav-dropdown-panel {
-    padding: 8px;
-    gap: 8px;
-    border-color: var(--border);
-  }
+     une fois imbriqué dans le tiroir. */
+  .nav-dropdown-panel { padding: 8px; gap: 8px; border-color: var(--border); }
 
-  /* Page figée derrière le menu. En CSS plutôt qu'une classe posée sur
+  /* Page figée derrière le tiroir. En CSS plutôt qu'une classe posée sur
      body en JS : une classe survit à une navigation SPA si un chemin de
      sortie l'oublie, pas un :has(). Le !important est requis,
      responsive.css posant html,body{overflow-y:auto !important}. */
