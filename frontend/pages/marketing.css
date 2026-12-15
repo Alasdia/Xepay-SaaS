@@ -620,14 +620,38 @@ footer .logo { font-size: 18px; }
 .sf-support { font-size: 12px; color: var(--muted2); text-decoration: none; transition: color 0.15s; }
 .sf-support:hover { color: var(--text); }
 
+/* Le footer reste EN LIGNE à toutes les tailles : les 4 colonnes de liens
+   ne s'empilent jamais, seule la marque passe sur sa propre rangée.
+   Auparavant .sf-top retombait à 1fr sous 520px, empilant les 18 liens -
+   plus de 600px de haut sur un téléphone. */
 @media (max-width: 860px) {
-  .sf-top { grid-template-columns: 1fr 1fr; }
+  .sf-top { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .sf-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
-  .site-footer { padding: 44px 24px 24px; }
-  .sf-top { grid-template-columns: 1fr; gap: 28px; }
-  .sf-bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
+  /* !important obligatoire : responsive.css pose
+     footer{padding:... !important}, un sélecteur d'élément mais en
+     !important, qui prime donc sur la classe .site-footer. */
+  .site-footer { padding: 32px 16px 20px !important; }
+  .sf-top { gap: 10px; padding-bottom: 22px; }
+  .sf-brand { margin-bottom: 4px; }
+  .sf-tagline { font-size: 12px; max-width: none; }
+  .sf-col { gap: 7px; }
+  .sf-col-title { font-size: 10px; letter-spacing: 0.02em; margin-bottom: 2px; }
+  /* À 4 colonnes sur 360px, chaque colonne fait ~73px : "confidentialité"
+     (15 caractères) dépasserait sans césure. break-word est le filet,
+     hyphens:auto la coupe propre quand la langue du document le permet. */
+  .sf-col a {
+    font-size: 11px;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  /* .sf-bottom reste une rangée - c'est elle que "footer plat" vise en
+     premier : le copyright et le contact tenaient sur deux lignes. */
+  .sf-bottom { gap: 10px; padding-top: 16px; }
+  .footer-copy { font-size: 10px; }
+  .sf-support { font-size: 10px; white-space: nowrap; }
 }
 
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease;}
