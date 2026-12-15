@@ -130,14 +130,140 @@ body.nav-dropdown-open footer {
 .btn-nav-primary:hover { background: #2b241d; transform: translateY(-1px); box-shadow: var(--shadow-sm);}
 .nav-hamburger { display: none; }
 /* Surcharge locale de responsive.css (partagé avec login/signup/pages
-   légales, pensé pour un fond sombre) : juste la couleur, le layout
-   responsive.css reste inchangé. */
+   légales, pensé pour un fond sombre) : couleurs ET gabarit du panneau
+   mobile, le layout de positionnement de responsive.css (fixed, slide
+   depuis la droite) restant inchangé. */
 @media (max-width: 1024px) {
   .nav-hamburger { border-color: var(--border); background: var(--bg-soft); }
   .nav-hamburger:hover { background: #f1f2f5; }
   .nav-hamburger span { background: var(--text); }
   .nav-links { background: #ffffff !important; border-top: 1px solid var(--border); }
   .nav-links a { color: var(--text) !important; font-size: 18px !important; padding: 14px 28px !important;}
+
+  /* Le panneau est blanc (règle ci-dessus) alors que responsive.css le
+     dessine pour un fond sombre. Sans ces surcharges, mesuré sur la
+     cascade réelle (responsive.css puis marketing.css) : "Créer un
+     compte" sortait en #0f1115 sur #171310, soit 1.03:1, et tout lien
+     au survol en #fff sur #fff, soit 1:1 - invisible dans les deux cas.
+     Les !important sont nécessaires : responsive.css pose lui-même
+     color/background en !important sur .nav-links a et a:hover. */
+  .nav-links { gap: 12px; padding: 0 24px; backdrop-filter: none; }
+  .nav-links a { border-color: var(--border); }
+
+  /* height:50% vient du gabarit desktop (nav de 10vh, donc 5vh de haut).
+     Dans un panneau de 100vh, les 3 boutons réclamaient 50vh chacun et
+     se compressaient à ~30vh : trois pavés occupant tout l'écran.
+     margin-left est l'espacement horizontal du desktop, sans objet dans
+     une pile verticale (il décalait les boutons l'un par rapport à
+     l'autre). */
+  .nav-links .btn-nav-outline,
+  .nav-links .btn-nav-primary { height: auto; margin-left: 0; }
+
+  .nav-links .btn-nav-outline { background: #ffffff; border-color: rgba(23, 19, 16, 0.18); }
+  .nav-links .btn-nav-primary { background: #171310; border-color: #171310; color: #ffffff !important; }
+
+  /* Teinte cyan de responsive.css (#00e5ff, hérité du thème sombre)
+     remplacée par l'ambre de marque, avec un texte lisible dessus. */
+  .nav-links a:hover,
+  .nav-links a.active { background: var(--gold-wash) !important; color: var(--gold-deep) !important; }
+  .nav-links .btn-nav-outline:hover { background: var(--gold-wash) !important; border-color: var(--gold); color: var(--gold-deep) !important; }
+  .nav-links .btn-nav-primary:hover { background: #2b241d !important; color: #ffffff !important; }
+
+  /* ======================================================================
+     PANNEAU HAMBURGER COMPLET
+     Le <nav> porte "Produits"/"Ressources"/"Tarifs" dans .nav-left et les
+     3 boutons d'authentification dans .nav-links. Le JS
+     (marketing/router.js) ne pose .open que sur .nav-links, qui est donc
+     seul à devenir plein écran : le menu mobile ne contenait que les
+     boutons d'auth, et .nav-left empilait ses items (width:100% ci-dessus)
+     dans une barre de 10vh, qu'ils débordaient.
+
+     Corrigé sans toucher au HTML : le markup du <nav> est dupliqué dans 21
+     fichiers (marketing.html, les 10 copies seo/, blog, statut, carrieres,
+     pages légales - dont plusieurs variantes), et déplacer les items dans
+     .nav-links casserait le desktop, où ils doivent rester à gauche du
+     logo. nav:has(.nav-links.open) laisse le JS et le HTML en l'état et
+     corrige les 21 pages d'un coup. :has() est déjà utilisé ici
+     (transactions.css, API.css, commerce.css).
+     ====================================================================== */
+
+  /* Barre repliée : logo + hamburger seuls. */
+  .nav-left { flex-wrap: nowrap; }
+  .nav-left .nav-dropdown,
+  .nav-left .nav-plain-link { display: none; }
+
+  /* Panneau déplié : c'est le <nav> entier qui devient l'écran, pour
+     contenir les DEUX groupes (impossible de faire entrer .nav-left dans
+     .nav-links en CSS, ce sont des frères). */
+  nav:has(.nav-links.open) {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding: 0 !important;
+    border-bottom: none;
+    /* overflow-y seul ne suffirait pas : responsive.css pose
+       nav{overflow:visible !important} - un raccourci, donc il écrase les
+       deux axes et prime sur un longhand non-important. */
+    overflow-y: auto !important;
+    z-index: 1000;
+  }
+  /* Le survol ambré de .nav-inner est un effet desktop ; sur tactile le
+     :hover reste collé après le tap et teintait tout le panneau. */
+  nav:has(.nav-links.open):hover .nav-inner { background: transparent; }
+
+  nav:has(.nav-links.open) .nav-inner {
+    height: auto;
+    min-height: 100%;
+    max-width: none;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 14px 24px 32px;
+  }
+  nav:has(.nav-links.open) .nav-left {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 4px;
+  }
+  nav:has(.nav-links.open) .nav-left .nav-dropdown,
+  nav:has(.nav-links.open) .nav-left .nav-plain-link { display: flex; }
+  nav:has(.nav-links.open) .logo-lockup { align-self: flex-start; margin-bottom: 12px; }
+
+  /* .nav-links cesse d'être l'overlay et redevient un bloc du panneau,
+     sous les liens de nav, séparé par un filet. */
+  nav:has(.nav-links.open) .nav-links {
+    position: static;
+    height: auto;
+    width: 100%;
+    align-items: stretch;
+    padding: 16px 0 0;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Hamburger (croix) toujours atteignable, au-dessus du contenu empilé. */
+  nav:has(.nav-links.open) .nav-hamburger {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+  }
+
+  /* Sous-panneaux de dropdown : le padding 28px du desktop est trop large
+     une fois imbriqué dans le panneau. */
+  nav:has(.nav-links.open) .nav-dropdown-panel {
+    padding: 8px;
+    gap: 8px;
+    border-color: var(--border);
+  }
+
+  /* Page figée derrière le menu. En CSS plutôt qu'une classe posée sur
+     body en JS : une classe survit à une navigation SPA si un chemin de
+     sortie l'oublie, pas un :has(). Le !important est requis,
+     responsive.css posant html,body{overflow-y:auto !important}. */
+  body:has(.nav-links.open) { overflow: hidden !important; }
   .nav-dropdown { flex-direction: column; width: 100%; margin-left: 0; }
   .nav-dropdown-trigger { width: 100%; justify-content: center; color: var(--text) !important; font-size: 18px !important; padding: 14px 28px !important; }
   .nav-dropdown-panel { position: static; width: 100%; transform: none; margin-top: 4px; box-shadow: none; }
