@@ -1,1316 +1,36 @@
-/* =============================================
-   XEPAY — RESPONSIVE.CSS
-   Mobile-first, testé sur vrais appareils
-   Breakpoints : 480 · 768 · 1024
-============================================= */
+/* =============================================================
+   XEPAY — responsive.css
+   Couche responsive PARTAGÉE : pages marketing/légales/SEO,
+   pages d'authentification, et contenu des vues dashboard.
 
-/* ─── RESET GLOBAL MOBILE ─── */
-*, *::before, *::after {
-  box-sizing: border-box;
+   PÉRIMÈTRE — ce fichier ne pose AUCUN layout de dashboard.
+   La géométrie sidebar/hamburger/#main-content appartient à
+   sidebar.css (seul fichier chargé en permanence par le shell
+   dashboard.html, et seul à connaître l'offset du bandeau haut
+   de 5vh). Dupliquer ces règles ici les faisait gagner sur
+   sidebar.css dans les vues SPA qui chargent responsive.css à
+   la demande (liens, parametres) — géométrie de tiroir erronée
+   sur ces 2 vues uniquement, et `main{margin-left:220px}` qui
+   décalait les 18 pages marketing entre 769px et 1024px.
+
+   ORDRE DE CHARGEMENT — responsive.css est chargé AVANT le CSS
+   de page (marketing.css, liens.css, parametres.css…). Les
+   `!important` ci-dessous sont donc porteurs : ils existent
+   pour primer sur des règles de page chargées plus tard, pas
+   par confort. Ne pas les retirer sans vérifier la page.
+
+   BREAKPOINTS : 1024px (tablette) · 768px (mobile) · 480px (XS)
+============================================================= */
+
+:root {
+  /* Gouttière latérale unique, redéfinie par palier : évite de
+     répéter 24px/18px dans ~40 règles de padding/margin. */
+  --rsp-gutter: 24px;
 }
-
-/* ─── HAMBURGER BUTTON (caché par défaut) ─── */
-.nav-hamburger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  width: 40px;
-  height: 40px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.04);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s;
-}
-.nav-hamburger:hover {
-  background: rgba(255,255,255,0.08);
-}
-.nav-hamburger span {
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  background: rgba(255,255,255,0.8);
-  border-radius: 2px;
-  transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-  transform-origin: center;
-}
-.nav-hamburger.open span:nth-child(1) {
-  transform: translateY(6.5px) rotate(45deg);
-}
-.nav-hamburger.open span:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
-}
-.nav-hamburger.open span:nth-child(3) {
-  transform: translateY(-6.5px) rotate(-45deg);
-}
-
-/* =============================================
-   TABLETTES — max-width: 1024px
-============================================= */
-@media screen and (max-width: 1024px) {
-
-  /* NAV */
-  nav {
-    padding: 16px 24px;
-  }
-
-  /* HERO GRIDS */
-  .hero-inner {
-    grid-template-columns: 1fr !important;
-    gap: 48px;
-    padding: 0 24px;
-  }
-
-  .hero-visual {
-    order: -1;
-  }
-
-  /* FEATURE SECTIONS */
-  .feature-section {
-    grid-template-columns: 1fr !important;
-    padding: 80px 24px;
-    direction: ltr !important;
-    gap: 40px;
-  }
-
-  .feature-section.reverse {
-    direction: ltr !important;
-  }
-
-  .feature-section.reverse > * {
-    direction: ltr !important;
-  }
-
-  /* STATS BAR */
-  .stats-inner {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 24px;
-    padding: 0 24px;
-  }
-
-  .stat-item:nth-child(2) {
-    border-right: none !important;
-  }
-
-  /* PLANS */
-  .plans-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .plan-pro,
-  .plan-pro.visible {
-    transform: none !important;
-  }
-
-  /* HOW GRID */
-  .how-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
-  /* COMM GRID */
-  .comm-grid {
-    grid-template-columns: 1fr !important;
-    text-align: center;
-  }
-
-  /* COMPARE TABLE */
-  .compare-table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-
-  /* CTA + SECTIONS */
-  .cta-section,
-  .cta-strip {
-    padding: 80px 24px;
-    margin: 0 0 60px;
-  }
-
-  .disclaimer-strip {
-    margin: 0 24px 60px;
-  }
-
-  .sglow {
-    margin: 0 24px 60px;
-  }
-
-  /* FOOTER */
-  footer {
-    flex-direction: column;
-    gap: 20px;
-    text-align: center;
-    padding: 28px 24px;
-  }
-
-  .footer-links {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-  }
-}
-
-/* =============================================
-   MOBILE — max-width: 768px
-============================================= */
-@media screen and (max-width: 768px) {
-
-  /* Désactiver curseur personnalisé */
-  body {
-    cursor: auto !important;
-    overflow-x: hidden;
-  }
-
-  #cursor,
-  #cursor-ring {
-    display: none !important;
-  }
-
-  /* ── NAV HAMBURGER ── */
-  nav {
-  padding: 14px 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  z-index: 1000;
-}
-
-.logo {
-  z-index: 1001;
-}
-
-.nav-hamburger {
-  display: flex !important;
-  z-index: 1001;
-}
-.nav-links {
-  position: fixed;
-  top: 0;
-  right: -100%;
-  width: 100%;
-  height: 100vh;
-
-  background: rgba(2, 4, 8, 0.98);
-  backdrop-filter: blur(30px);
-
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-
-  gap: 20px;
-
-  transition: right 0.35s ease;
-
-  z-index: 999;
-}
-
-.nav-links.open {
-  right: 0;
-}
-nav {
-  overflow: visible !important;
-}
-  .nav-links a {
-    font-size: 18px !important;
-    padding: 14px 28px !important;
-    width: 100%;
-    text-align: center;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
-    color: rgba(255,255,255,0.75) !important;
-  }
-
-  .nav-links a:hover,
-  .nav-links a.active {
-    background: rgba(0,229,255,0.08) !important;
-    color: #fff !important;
-  }
-
-  .btn-nav-outline,
-  .btn-nav-primary,
-  .btn-nav {
-    width: 100% !important;
-    text-align: center !important;
-    justify-content: center;
-    padding: 14px 24px !important;
-    font-size: 14px !important;
-  }
-
-  /* Fermer le menu au clic en dehors */
-  .nav-close-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 998;
-  }
-
-  /* ── HERO ── */
-  .hero {
-    padding: 120px 18px 60px !important;
-    min-height: auto;
-  }
-
-  .hero-inner {
-    grid-template-columns: 1fr !important;
-    padding: 0 !important;
-    gap: 36px;
-  }
-
-  .hero h1,
-  .page-hero h1 {
-    font-size: clamp(44px, 14vw, 72px) !important;
-    line-height: 0.95 !important;
-  }
-
-  .hero-desc,
-  .page-hero p,
-  .hero-sub {
-    font-size: 15px !important;
-    line-height: 1.7 !important;
-  }
-
-  .hero-actions,
-  .cta-actions,
-  .cta-btns {
-    flex-direction: column !important;
-    gap: 12px !important;
-  }
-
-  .btn-primary,
-  .btn-ghost {
-    width: 100% !important;
-    justify-content: center !important;
-    text-align: center !important;
-    padding: 16px 24px !important;
-    font-size: 14px !important;
-  }
-
-  .hero-stats {
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-
-  /* Hero card (mockup) */
-  .hero-card {
-    width: 100%;
-    border-radius: 16px;
-  }
-
-  .hcard-balance {
-    font-size: 38px !important;
-  }
-
-  /* ── STATS BAR ── */
-  .stats-bar {
-    padding: 20px 0;
-  }
-
-  .stats-inner {
-    grid-template-columns: repeat(2, 1fr) !important;
-    padding: 0 18px !important;
-    gap: 16px;
-  }
-
-  .stat-item {
-    border-right: none !important;
-    padding: 0 8px !important;
-    text-align: center;
-  }
-
-  .stat-num {
-    font-size: 22px !important;
-  }
-
-  /* ── FEATURE SECTIONS ── */
-  .feature-section {
-    grid-template-columns: 1fr !important;
-    padding: 60px 18px !important;
-    gap: 32px;
-    direction: ltr !important;
-  }
-
-  .feature-section.reverse {
-    direction: ltr !important;
-  }
-
-  .feature-section.reverse > * {
-    direction: ltr !important;
-  }
-
-  .feature-text h2 {
-    font-size: clamp(40px, 12vw, 62px) !important;
-  }
-
-  .feature-mockup-inner {
-    transform: none !important;
-    animation: none !important;
-    border-radius: 16px;
-  }
-
-  /* ── PAGE HERO (features/pricing) ── */
-  .page-hero {
-    padding: 120px 18px 40px !important;
-    text-align: center;
-  }
-
-  .page-hero h1 {
-    font-size: clamp(40px, 13vw, 68px) !important;
-    line-height: 0.95 !important;
-  }
-
-  /* ── AFRICA BADGE ── */
-  .africa-badge {
-    flex-direction: column !important;
-    gap: 12px !important;
-    padding: 16px 20px !important;
-    text-align: center;
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .africa-badge .sep {
-    display: none;
-  }
-
-  /* ── FEAT TABS ── */
-  .feat-tabs {
-    width: calc(100% - 0px) !important;
-    overflow-x: auto !important;
-    justify-content: flex-start !important;
-    padding: 6px !important;
-    margin-bottom: 40px;
-    scrollbar-width: none;
-  }
-
-  .feat-tabs::-webkit-scrollbar { display: none; }
-
-  .feat-tab {
-    white-space: nowrap;
-    padding: 8px 14px !important;
-    font-size: 10px !important;
-  }
-
-  /* ── FEAT GRID ── */
-  .feat-grid {
-    grid-template-columns: 1fr !important;
-    padding: 0 18px 80px !important;
-    gap: 14px;
-  }
-
-  .fc-span2 {
-    grid-column: span 1 !important;
-  }
-
-  .feat-card {
-    padding: 22px 18px !important;
-    border-radius: 18px;
-  }
-
-  .feat-card h3 {
-    font-size: 28px !important;
-  }
-
-  .country-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
-  }
-
-  /* ── CAROUSEL ── */
-  .carousel-section {
-    padding: 60px 0;
-  }
-
-  .carousel-label {
-    padding: 0 18px;
-    margin-bottom: 28px;
-  }
-
-  .carousel-label h3 {
-    font-size: 22px !important;
-  }
-
-  .carousel-card {
-    width: 260px !important;
-  }
-
-  /* ── ARCHITECTURE ── */
-  .arch-section {
-    padding: 60px 18px !important;
-  }
-
-  .arch-flow {
-    flex-direction: column !important;
-    gap: 0 !important;
-    align-items: stretch;
-  }
-
-  .arch-node {
-    min-width: 0 !important;
-    width: 100%;
-    padding: 18px !important;
-    border-radius: 14px;
-    text-align: center;
-  }
-
-  .arch-arrow {
-    flex-direction: column !important;
-    align-items: center;
-    padding: 4px 0 !important;
-    margin: 0 !important;
-  }
-
-  .arch-arrow-line {
-    width: 1px !important;
-    height: 28px !important;
-    background: linear-gradient(180deg, rgba(0,229,255,.4), rgba(168,85,247,.4)) !important;
-  }
-
-  .arch-arrow-head {
-    transform: rotate(45deg) !important;
-    margin-top: -4px !important;
-    margin-left: 0 !important;
-  }
-
-  /* ── DISCLAIMER ── */
-  .disclaimer-strip {
-    margin: 0 18px 50px !important;
-    padding: 18px !important;
-    flex-direction: column;
-    gap: 10px;
-    border-radius: 14px;
-  }
-
-  .ds-text {
-    font-size: 13px !important;
-  }
-
-  /* ── COMMISSION ── */
-  .commission-section {
-    padding: 0 18px 60px !important;
-  }
-
-  .commission-card {
-    padding: 28px 18px !important;
-    border-radius: 20px;
-  }
-
-  .comm-grid {
-    grid-template-columns: 1fr !important;
-    gap: 24px;
-    text-align: center;
-  }
-
-  .comm-rate {
-    font-size: clamp(72px, 22vw, 112px) !important;
-  }
-
-  .comm-info h3 {
-    font-size: 30px !important;
-  }
-
-  .comm-info p {
-    font-size: 14px !important;
-    max-width: 100% !important;
-  }
-
-  .comm-breakdown {
-    text-align: left;
-  }
-
-  .cb-row {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .comm-example {
-    text-align: left;
-  }
-
-  /* ── PLANS ── */
-  .plans-section {
-    padding: 0 18px 70px !important;
-  }
-
-  .plans-header {
-    padding: 0 4px;
-  }
-
-  .plans-header h2 {
-    font-size: clamp(38px, 12vw, 58px) !important;
-    line-height: 0.95 !important;
-  }
-
-  .plans-header p {
-    font-size: 14px !important;
-  }
-
-  .plans-grid {
-    grid-template-columns: 1fr !important;
-    gap: 16px;
-  }
-
-  .plan-card {
-    padding: 26px 20px !important;
-    border-radius: 20px;
-  }
-
-  .plan-name {
-    font-size: 34px !important;
-  }
-
-  .plan-price .amount {
-    font-size: 52px !important;
-  }
-
-  .plan-pro,
-  .plan-pro.visible {
-    transform: none !important;
-  }
-
-  .plan-cta {
-    padding: 14px !important;
-    font-size: 14px !important;
-  }
-
-  /* ── COMPARE TABLE ── */
-  .compare-section {
-    padding: 0 18px 70px !important;
-  }
-
-  .compare-header h3 {
-    font-size: clamp(32px, 10vw, 52px) !important;
-  }
-
-  .compare-table {
-    display: block !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    border-radius: 14px;
-    font-size: 12px;
-  }
-
-  .compare-table th,
-  .compare-table td {
-    padding: 10px 14px !important;
-  }
-
-  /* ── HOW IT WORKS ── */
-  .how-section {
-    padding: 0 18px 70px !important;
-  }
-
-  .how-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .how-card {
-    padding: 22px 18px !important;
-    border-radius: 16px;
-  }
-
-  .how-title {
-    font-size: 22px !important;
-  }
-
-  .how-text {
-    font-size: 13px !important;
-  }
-
-  /* ── FAQ ── */
-  .faq-section {
-    padding: 0 18px 70px !important;
-  }
-
-  .faq-title {
-    font-size: clamp(36px, 11vw, 52px) !important;
-  }
-
-  .faq-q {
-    font-size: 14px !important;
-    gap: 12px;
-    padding: 18px 0;
-  }
-
-  .faq-a {
-    font-size: 13px !important;
-    line-height: 1.75 !important;
-  }
-
-  /* ── CTA SECTIONS ── */
-  .cta-section {
-    padding: 80px 18px !important;
-  }
-
-  .cta-strip {
-    margin: 0 18px 60px !important;
-    padding: 40px 20px !important;
-    border-radius: 20px;
-  }
-
-  .cta-inner h2,
-  .cta-strip h2 {
-    font-size: clamp(44px, 14vw, 68px) !important;
-    line-height: 0.93 !important;
-  }
-
-  .cta-inner p,
-  .cta-strip p {
-    font-size: 14px !important;
-  }
-
-  /* ── FOOTER ── */
-  footer {
-    padding: 24px 18px !important;
-    flex-direction: column !important;
-    gap: 18px !important;
-    text-align: center !important;
-  }
-
-  .footer-links {
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    gap: 12px 18px !important;
-  }
-
-  .footer-links a {
-    font-size: 12px !important;
-  }
-
-  /* ── SGLOW / DIVIDERS ── */
-  .sglow,
-  .section-glow {
-    margin: 0 18px 50px !important;
-  }
-
-  /* ── SIGNUP / LOGIN PAGES ── */
-  .page {
-    grid-template-columns: 1fr !important;
-    height: auto !important;
-    min-height: 100vh;
-    overflow: auto !important;
-  }
-
-  html, body {
-    height: auto !important;
-    overflow: auto !important;
-  }
-
-  /* Sur mobile les pages auth ont overflow:hidden — on le force */
-  body {
-    overflow-y: auto !important;
-  }
-
-  .left-panel {
-    display: none !important;
-  }
-
-  .right-panel {
-    padding: 24px 18px !important;
-    min-height: 100vh;
-    align-items: flex-start;
-    padding-top: 40px !important;
-  }
-
-  .auth-card {
-    max-width: 100% !important;
-    padding: 28px 20px 24px !important;
-    border-radius: 20px;
-  }
-
-  .card-title {
-    font-size: 30px !important;
-  }
-
-  .btn-google {
-    padding: 13px 16px !important;
-    font-size: 13px !important;
-  }
-
-  .input-wrap {
-    height: 50px !important;
-  }
-
-  .input-wrap input {
-    font-size: 15px !important; /* évite le zoom iOS */
-  }
-
-  .btn-submit,
-  .btn-primary {
-    padding: 15px !important;
-    font-size: 14px !important;
-  }
-}
-
-/* =============================================
-   PETITS MOBILES — max-width: 480px
-============================================= */
-@media screen and (max-width: 480px) {
-
-  nav {
-    padding: 12px 14px !important;
-  }
-
-  .logo {
-    font-size: 22px !important;
-  }
-
-  .hero h1,
-  .page-hero h1 {
-    font-size: 40px !important;
-  }
-
-  .hero-desc,
-  .hero-sub {
-    font-size: 14px !important;
-  }
-
-  .stats-inner {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 12px !important;
-  }
-
-  .stat-num {
-    font-size: 18px !important;
-  }
-
-  .comm-rate {
-    font-size: 68px !important;
-  }
-
-  .plans-grid,
-  .how-grid {
-    gap: 12px !important;
-  }
-
-  .plan-card,
-  .how-card,
-  .feat-card {
-    padding: 20px 16px !important;
-    border-radius: 16px !important;
-  }
-
-  .plan-name {
-    font-size: 28px !important;
-  }
-
-  .plan-price .amount {
-    font-size: 44px !important;
-  }
-
-  .plans-header h2,
-  .cta-strip h2,
-  .cta-inner h2,
-  .faq-title,
-  .compare-header h3 {
-    font-size: 36px !important;
-    line-height: 0.95 !important;
-  }
-
-  .feature-text h2 {
-    font-size: 36px !important;
-  }
-
-  .carousel-card {
-    width: 240px !important;
-    padding: 18px !important;
-  }
-
-  .country-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: 6px !important;
-  }
-
-  .country-flag {
-    font-size: 16px !important;
-  }
-
-  .auth-card {
-    padding: 22px 16px 20px !important;
-  }
-
-  .btn-submit {
-    font-size: 13px !important;
-  }
-}
-
-
-/* =============================================
-   XEPAY — RESPONSIVE.CSS
-   Marketing pages + Dashboard pages
-   Breakpoints : 1024px · 768px · 480px
-============================================= */
 
 *, *::before, *::after { box-sizing: border-box; }
 
-/* ─────────────────────────────────────────
-   HAMBURGER — marketing nav
-───────────────────────────────────────── */
-.nav-hamburger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  width: 40px; height: 40px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.05);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background .2s;
-  z-index: 9999;
-}
-.nav-hamburger span {
-  display: block; width: 100%; height: 1.5px;
-  background: rgba(255,255,255,.85); border-radius: 2px;
-  transition: all .3s cubic-bezier(.23,1,.32,1);
-  transform-origin: center;
-}
-.nav-hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-.nav-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.nav-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-
-/* ─────────────────────────────────────────
-   HAMBURGER — dashboard sidebar
-───────────────────────────────────────── */
-.dash-hamburger {
-  display: none;
-  position: fixed;
-  top: 14px; left: 14px;
-  z-index: 1060;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  width: 42px; height: 42px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,.14);
-  background: rgba(13,27,110,.97);
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0,0,0,.4);
-}
-.dash-hamburger span {
-  display: block; width: 100%; height: 1.5px;
-  background: rgba(255,255,255,.85); border-radius: 2px;
-  transition: all .3s cubic-bezier(.23,1,.32,1);
-  transform-origin: center;
-}
-.dash-hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-.dash-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.dash-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-
-/* ─────────────────────────────────────────
-   OVERLAY sidebar
-───────────────────────────────────────── */
-.sidebar-overlay {
-  display: none;
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,.65);
-  backdrop-filter: blur(4px);
-  z-index: 1040;
-}
-.sidebar-overlay.active { display: block; }
-
-
-/* =============================================
-   TABLETTES — 1024px
-   Marketing
-============================================= */
-@media screen and (max-width: 1024px) {
-
-  nav { padding: 16px 24px; }
-
-  .hero-inner {
-    grid-template-columns: 1fr !important;
-    padding: 0 24px !important;
-    gap: 48px;
-  }
-  .hero-visual { order: -1; }
-
-  .feature-section {
-    grid-template-columns: 1fr !important;
-    padding: 80px 24px !important;
-    gap: 40px;
-    direction: ltr !important;
-  }
-  .feature-section.reverse,
-  .feature-section.reverse > * { direction: ltr !important; }
-  .feature-mockup-inner { transform: none !important; animation: none !important; }
-
-  .stats-inner {
-    grid-template-columns: repeat(2,1fr) !important;
-    padding: 0 24px !important;
-    gap: 20px;
-  }
-  .stat-item:nth-child(2),
-  .stat-item:nth-child(4) { border-right: none !important; }
-
-  .plans-grid { grid-template-columns: repeat(2,1fr) !important; }
-  .how-grid   { grid-template-columns: repeat(2,1fr) !important; }
-  .plan-pro, .plan-pro.visible { transform: none !important; }
-  .comm-grid { grid-template-columns: 1fr !important; text-align: center; }
-  .compare-table { display: block; overflow-x: auto; white-space: nowrap; }
-
-  .cta-section,
-  .cta-strip { padding: 80px 24px !important; margin: 0 0 60px !important; }
-  .disclaimer-strip { margin: 0 24px 60px !important; }
-  .sglow { margin: 0 24px 60px !important; }
-
-  footer { flex-direction: column; gap: 20px; text-align: center; padding: 28px 24px; }
-  .footer-links { flex-wrap: wrap; justify-content: center; gap: 16px; }
-}
-
-/* =============================================
-   TABLETTES — 1024px
-   Dashboard
-============================================= */
-@media screen and (max-width: 1024px) {
-
-  #sidebar, .sidebar {
-    width: 220px !important;
-  }
-  #main-content, main {
-    margin-left: 220px !important;
-    padding: 20px 24px !important;
-    width: calc(100% - 220px) !important;
-  }
-
-  /* KPI 2 colonnes */
-  #main-content .row.g-3 > .col-md-4,
-  #main-content .row.g-4 > .col-md-4 {
-    flex: 0 0 50%;
-    max-width: 50%;
-  }
-
-  .table-wrap { overflow-x: auto; }
-  .table-wrap table, .table { min-width: 560px; }
-}
-
-
-/* =============================================
-   MOBILE — 768px
-   Marketing
-============================================= */
-@media screen and (max-width: 768px) {
-
-  body { cursor: auto !important; overflow-x: hidden; }
-  #cursor, #cursor-ring { display: none !important; }
-
-  /* Nav hamburger */
-  nav { padding: 14px 18px; flex-wrap: nowrap; align-items: center; }
-  .nav-hamburger { display: flex !important; }
-
-  .nav-links.open { display: flex !important; }
-  .nav-links a {
-    font-size: 17px !important; padding: 14px 24px !important;
-    width: 100%; text-align: center;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,.07);
-    color: rgba(255,255,255,.8) !important;
-  }
-  .nav-links a:hover, .nav-links a.active {
-    background: rgba(0,229,255,.08) !important; color: #fff !important;
-  }
-  .btn-nav-outline, .btn-nav-primary, .btn-nav {
-    width: 100% !important; text-align: center !important; justify-content: center;
-  }
-
-  /* Hero */
-  .hero { padding: 120px 18px 60px !important; min-height: auto; }
-  .hero-inner { grid-template-columns: 1fr !important; padding: 0 !important; gap: 36px; }
-  .hero h1, .page-hero h1 { font-size: clamp(40px,13vw,68px) !important; line-height: .95 !important; }
-  .hero-desc, .hero-sub { font-size: 15px !important; line-height: 1.7 !important; }
-  .hero-actions, .cta-actions, .cta-btns { flex-direction: column !important; gap: 12px !important; }
-  .btn-primary, .btn-ghost { width: 100% !important; justify-content: center !important; text-align: center !important; }
-  .hero-card { border-radius: 16px; }
-  .hcard-balance { font-size: 36px !important; }
-
-  /* Stats bar */
-  .stats-inner { grid-template-columns: repeat(2,1fr) !important; padding: 0 18px !important; gap: 14px; }
-  .stat-item { border-right: none !important; padding: 0 6px !important; text-align: center; }
-  .stat-num { font-size: 20px !important; }
-
-  /* Features */
-  .feature-section { grid-template-columns: 1fr !important; padding: 60px 18px !important; gap: 32px; direction: ltr !important; }
-  .feature-text h2 { font-size: clamp(38px,11vw,58px) !important; }
-
-  /* Page hero */
-  .page-hero { padding: 120px 18px 40px !important; text-align: center; }
-  .africa-badge { flex-direction: column !important; gap: 12px !important; width: 100%; }
-  .africa-badge .sep { display: none; }
-
-  /* Feat tabs */
-  .feat-tabs { width: 100% !important; overflow-x: auto !important; justify-content: flex-start !important; scrollbar-width: none; }
-  .feat-tabs::-webkit-scrollbar { display: none; }
-  .feat-tab { white-space: nowrap; font-size: 10px !important; }
-
-  /* Feat grid */
-  .feat-grid { grid-template-columns: 1fr !important; padding: 0 18px 80px !important; gap: 14px; }
-  .fc-span2 { grid-column: span 1 !important; }
-  .feat-card { padding: 22px 18px !important; border-radius: 18px; }
-  .feat-card h3 { font-size: 26px !important; }
-  .country-grid { grid-template-columns: repeat(4,1fr) !important; }
-
-  /* Carousel */
-  .carousel-label { padding: 0 18px; }
-  .carousel-label h3 { font-size: 20px !important; }
-  .carousel-card { width: 250px !important; }
-
-  /* Architecture */
-  .arch-section { padding: 60px 18px !important; }
-  .arch-flow { flex-direction: column !important; align-items: stretch; gap: 0 !important; }
-  .arch-node { min-width: 0 !important; width: 100%; text-align: center; }
-  .arch-arrow { flex-direction: column !important; align-items: center; padding: 4px 0 !important; margin: 0 !important; }
-  .arch-arrow-line { width: 1px !important; height: 24px !important; background: linear-gradient(180deg,rgba(0,229,255,.4),rgba(168,85,247,.3)) !important; }
-  .arch-arrow-head { transform: rotate(45deg) !important; margin-top: -4px !important; margin-left: 0 !important; }
-
-  /* Disclaimer */
-  .disclaimer-strip { margin: 0 18px 50px !important; flex-direction: column; border-radius: 14px; }
-
-  /* Commission */
-  .commission-section { padding: 0 18px 60px !important; }
-  .commission-card { padding: 28px 18px !important; border-radius: 20px; }
-  .comm-grid { grid-template-columns: 1fr !important; gap: 24px; text-align: center; }
-  .comm-rate { font-size: clamp(70px,21vw,110px) !important; }
-  .comm-info h3 { font-size: 28px !important; }
-  .comm-breakdown { text-align: left; }
-
-  /* Plans */
-  .plans-section { padding: 0 18px 70px !important; }
-  .plans-header h2 { font-size: clamp(36px,12vw,56px) !important; line-height: .95 !important; }
-  .plans-grid { grid-template-columns: 1fr !important; gap: 16px; }
-  .plan-card { padding: 26px 20px !important; border-radius: 20px; }
-  .plan-name { font-size: 32px !important; }
-  .plan-price .amount { font-size: 50px !important; }
-  .plan-pro, .plan-pro.visible { transform: none !important; }
-
-  /* Compare table */
-  .compare-section { padding: 0 18px 70px !important; }
-  .compare-header h3 { font-size: clamp(30px,10vw,50px) !important; }
-  .compare-table { display: block !important; overflow-x: auto !important; white-space: nowrap !important; border-radius: 14px; }
-
-  /* How */
-  .how-section { padding: 0 18px 70px !important; }
-  .how-grid { grid-template-columns: 1fr !important; }
-  .how-card { padding: 22px 18px !important; border-radius: 16px; }
-  .how-title { font-size: 20px !important; }
-
-  /* FAQ */
-  .faq-section { padding: 0 18px 70px !important; }
-  .faq-title { font-size: clamp(34px,11vw,50px) !important; }
-  .faq-q { font-size: 14px !important; }
-  .faq-a { font-size: 13px !important; line-height: 1.75 !important; }
-
-  /* CTA */
-  .cta-section { padding: 80px 18px !important; }
-  .cta-strip { margin: 0 18px 60px !important; padding: 40px 20px !important; border-radius: 20px; }
-  .cta-inner h2, .cta-strip h2 { font-size: clamp(40px,13vw,64px) !important; line-height: .93 !important; }
-
-  /* Footer */
-  footer { padding: 24px 18px !important; flex-direction: column !important; gap: 18px !important; text-align: center !important; }
-  .footer-links { flex-wrap: wrap !important; justify-content: center !important; gap: 12px 16px !important; }
-
-  /* Dividers */
-  .sglow, .section-glow { margin: 0 18px 50px !important; }
-
-  /* Auth pages */
-  .page { grid-template-columns: 1fr !important; height: auto !important; min-height: 100vh; }
-  html, body { height: auto !important; overflow-y: auto !important; }
-  .left-panel { display: none !important; }
-  .right-panel { padding: 32px 18px !important; min-height: 100vh; align-items: flex-start; padding-top: 48px !important; }
-  .auth-card { max-width: 100% !important; padding: 28px 20px 24px !important; border-radius: 20px; }
-  .card-title { font-size: 28px !important; }
-  .btn-google { padding: 13px 16px !important; font-size: 13px !important; }
-  .input-wrap { height: 50px !important; }
-  .input-wrap input { font-size: 16px !important; }
-  .btn-submit { padding: 15px !important; font-size: 14px !important; }
-}
-
-
-/* =============================================
-   MOBILE — 768px
-   Dashboard
-============================================= */
-@media screen and (max-width: 768px) {
-
-  /* Sidebar → drawer */
-  #sidebar, .sidebar {
-    position: fixed !important;
-    top: 0;
-    left: -280px !important;
-    width: 260px !important;
-    height: 100vh !important;
-    z-index: 1050 !important;
-    overflow-y: auto !important;
-    transition: left .3s cubic-bezier(.23,1,.32,1) !important;
-  }
-  #sidebar.open, .sidebar.open {
-    left: 0 !important;
-    box-shadow: 8px 0 40px rgba(0,0,0,.6) !important;
-  }
-
-  /* Hamburger visible */
-  .dash-hamburger { display: flex !important; }
-
-  /* Main content full width */
-  #main-content, main {
-    margin-left: 0 !important;
-    width: 100% !important;
-    padding: 72px 16px 32px !important;
-  }
-
-  /* Header layout */
-  #main-content .d-flex.justify-content-between,
-  #main-content .d-flex.justify-content-between.align-items-center {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 12px !important;
-  }
-
-  /* KPI → 1 colonne */
-  #main-content .row > [class*="col-md"],
-  .row.g-3 > [class*="col-md"],
-  .row.g-4 > [class*="col-md"] {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-  }
-
-  /* Card epay */
-  .card-epay { border-radius: 14px !important; padding: 16px 14px !important; }
-
-  /* Bouton principal */
-  .btn-create-link { font-size: 14px !important; padding: 14px !important; }
-  .btn-warning, .btn-success, .btn-danger, .btn-secondary { font-size: 14px !important; }
-
-  /* Liens de paiement */
-  .lien-card { padding: 14px !important; }
-  .lien-header { flex-direction: column !important; gap: 8px !important; }
-  .lien-url { font-size: 11px !important; word-break: break-all; }
-  .actions { flex-direction: row !important; flex-wrap: wrap; }
-  .actions button { flex: 1; min-width: 100px; }
-
-  /* Tableau transactions */
-  .table-wrap { border-radius: 14px !important; overflow-x: auto; }
-  #transactions-scroll-box, #liste-liens-container { overflow-x: hidden; }
-  .table { min-width: 520px; font-size: 13px !important; }
-  .table thead th:nth-child(4), .table tbody td:nth-child(4) { display: none; }
-
-  /* Toolbar filtres */
-  .toolbar { flex-direction: column !important; gap: 10px !important; align-items: stretch !important; }
-  .search-wrap, .search { width: 100% !important; min-width: unset !important; }
-  .date-group { flex-direction: column !important; gap: 8px !important; width: 100%; }
-  .date-pill { width: 100% !important; }
-  .date-pill input[type="date"] { width: 100% !important; }
-  .chip { flex: 1; text-align: center; }
-
-  /* Multi-user stats */
-  .stats { grid-template-columns: repeat(2,1fr) !important; gap: 10px !important; }
-  .stat { padding: 14px 16px !important; }
-  .stat-value { font-size: 22px !important; }
-  th:nth-child(4), td:nth-child(4) { display: none; }
-
-  /* Wallet popup → bottom sheet */
-  .wallet-popup {
-    position: fixed !important;
-    top: auto !important; bottom: 0 !important;
-    left: 0 !important; right: 0 !important;
-    width: 100% !important; min-width: unset !important;
-    border-radius: 20px 20px 0 0 !important;
-    max-height: 70vh; overflow-y: auto;
-    box-shadow: 0 -8px 40px rgba(0,0,0,.5) !important;
-  }
-
-  /* Modals */
-  .modal-dialog { margin: 10px !important; max-width: calc(100% - 20px) !important; }
-  .modal-body { padding: 20px 16px !important; }
-  .modal .form-control, .modal .form-select {
-    height: 50px !important; font-size: 16px !important;
-  }
-  .modal-upgrade { max-width: 100% !important; margin: 0 !important; }
-  .modal-upgrade .col-10 { flex: 0 0 100% !important; max-width: 100% !important; }
-  .modal-upgrade .card { max-width: 100% !important; }
-
-  /* Bannière upgrade */
-  #main-content > div[style*="rgba(245,158,11"] {
-    flex-direction: column !important; gap: 10px !important;
-  }
-  #main-content > div[style*="rgba(245,158,11"] button {
-    width: 100% !important; margin-left: 0 !important;
-  }
-
-  /* Form inputs iOS no-zoom */
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="number"],
-  input[type="tel"],
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-
-  /* Badge plan */
-  .plan-badge, .badge-web3 { font-size: 11px !important; padding: 5px 12px !important; }
-
-  /* Progress bars */
-  .progress { border-radius: 999px !important; }
-}
-
-
-/* =============================================
-   PETITS MOBILES — 480px
-============================================= */
-@media screen and (max-width: 480px) {
-
-  /* Marketing */
-  nav { padding: 12px 14px !important; }
-  .logo { font-size: 20px !important; }
-  .hero h1, .page-hero h1 { font-size: 36px !important; }
-  .plans-header h2, .cta-strip h2, .cta-inner h2,
-  .faq-title, .compare-header h3 { font-size: 32px !important; }
-  .comm-rate { font-size: 60px !important; }
-  .feat-card h3 { font-size: 24px !important; }
-
-  /* Dashboard */
-  #main-content, main { padding: 66px 12px 28px !important; }
-  .card-epay { padding: 14px 12px !important; }
-  h4.fw-bold, .page-title { font-size: 1.2rem !important; }
-  .kpi-value { font-size: 1.2rem !important; }
-  .kpi-label { font-size: .68rem !important; }
-  .stats { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
-  .stat-value { font-size: 18px !important; }
-  .table { min-width: 460px !important; font-size: 12px !important; }
-  .chip { padding: 7px 10px !important; font-size: 11px !important; }
-  .btn, .btn-warning, .btn-create-link { font-size: 13px !important; }
-  .modal-dialog { margin: 6px !important; }
-}
-
-
-
-/* =============================================
-   XEPAY — RESPONSIVE.CSS
-   Covers: marketing pages + dashboard pages
-   Breakpoints : 1024px (tablet) · 768px (mobile)
-============================================= */
-
-/* ─────────────────────────────────────────
-   RESET GLOBAL
-───────────────────────────────────────── */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-/* =============================================
-   HAMBURGER BUTTON
-   Injecté automatiquement par le script
-   inclus en bas de ce fichier
-============================================= */
+/* ─── Hamburger marketing (masqué tant qu'on est en desktop) ─── */
 .nav-hamburger {
   display: none;
   flex-direction: column;
@@ -1327,6 +47,7 @@ nav {
   transition: background 0.2s;
   z-index: 9999;
 }
+.nav-hamburger:hover { background: rgba(255,255,255,0.08); }
 .nav-hamburger span {
   display: block;
   width: 100%;
@@ -1340,141 +61,126 @@ nav {
 .nav-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .nav-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
 
-/* ─── SIDEBAR OVERLAY (menu mobile dashboard) ─── */
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.65);
-  backdrop-filter: blur(4px);
-  z-index: 1040;
-}
-.sidebar-overlay.active { display: block; }
 
-/* =============================================
-   TABLETTES — max-width: 1024px
-   Marketing pages
-============================================= */
+/* =============================================================
+   TABLETTE — ≤ 1024px
+============================================================= */
 @media screen and (max-width: 1024px) {
 
-  /* NAV marketing */
-  nav { padding: 16px 24px; }
+  /* ── Marketing : grilles 2 colonnes → 1, gouttière 24px ── */
+  nav { padding: 16px var(--rsp-gutter); }
 
-  /* HERO grids */
   .hero-inner {
     grid-template-columns: 1fr !important;
-    padding: 0 24px !important;
+    padding: 0 var(--rsp-gutter) !important;
     gap: 48px;
   }
   .hero-visual { order: -1; }
 
-  /* Feature sections */
   .feature-section {
     grid-template-columns: 1fr !important;
-    padding: 80px 24px !important;
+    padding: 80px var(--rsp-gutter) !important;
     gap: 40px;
     direction: ltr !important;
   }
-  .feature-section.reverse { direction: ltr !important; }
+  .feature-section.reverse,
   .feature-section.reverse > * { direction: ltr !important; }
-  .feature-mockup-inner {
-    transform: none !important;
-    animation: none !important;
-  }
+  .feature-mockup-inner { transform: none !important; animation: none !important; }
 
-  /* Stats bar */
   .stats-inner {
     grid-template-columns: repeat(2, 1fr) !important;
-    padding: 0 24px !important;
+    padding: 0 var(--rsp-gutter) !important;
     gap: 20px;
   }
   .stat-item:nth-child(2),
   .stat-item:nth-child(4) { border-right: none !important; }
 
-  /* Plans / how / comm grids */
   .plans-grid,
   .how-grid { grid-template-columns: repeat(2, 1fr) !important; }
   .plan-pro,
   .plan-pro.visible { transform: none !important; }
   .comm-grid { grid-template-columns: 1fr !important; text-align: center; }
 
-  /* Compare table */
   .compare-table { display: block; overflow-x: auto; white-space: nowrap; }
 
-  /* CTA */
   .cta-section,
   .cta-strip {
-    padding: 80px 24px !important;
+    padding: 80px var(--rsp-gutter) !important;
     margin: 0 0 60px !important;
   }
-  .disclaimer-strip { margin: 0 24px 60px !important; }
-  .sglow { margin: 0 24px 60px !important; }
+  .disclaimer-strip { margin: 0 var(--rsp-gutter) 60px !important; }
+  .sglow { margin: 0 var(--rsp-gutter) 60px !important; }
 
-  /* Footer */
   footer {
     flex-direction: column;
     gap: 20px;
     text-align: center;
-    padding: 28px 24px;
+    padding: 28px var(--rsp-gutter);
   }
   .footer-links { flex-wrap: wrap; justify-content: center; gap: 16px; }
+
+  /* ── Dashboard (contenu seulement) : KPI 3 → 2 colonnes ── */
+  #main-content .row.g-3 > .col-md-4,
+  #main-content .row.g-4 > .col-md-4 { flex: 0 0 50%; max-width: 50%; }
+
+  .table-wrap { overflow-x: auto; }
+  .table-wrap table { min-width: 600px; }
+  .table { min-width: 560px; }
 }
 
-/* =============================================
-   TABLETTES — max-width: 1024px
-   Dashboard pages (sidebar + main)
-============================================= */
-@media screen and (max-width: 1024px) {
 
-  /* Sidebar se réduit */
-  #sidebar,
-  .sidebar {
-    width: 220px !important;
-  }
-
-  #main-content {
-    margin-left: 220px !important;
-    padding: 20px 24px !important;
-    width: calc(100% - 220px) !important;
-  }
-
-  /* Grilles KPI → 2 colonnes */
-  #main-content .row.g-3 > .col-md-4 {
-    flex: 0 0 50%;
-    max-width: 50%;
-  }
-
-  /* Table wrapper overflow */
-  .table-wrap {
-    overflow-x: auto;
-  }
-  .table-wrap table {
-    min-width: 600px;
-  }
-}
-
-/* =============================================
-   MOBILE — max-width: 768px
-   Marketing pages
-============================================= */
+/* =============================================================
+   MOBILE — ≤ 768px
+============================================================= */
 @media screen and (max-width: 768px) {
 
+  :root { --rsp-gutter: 18px; }
+
+  /* ── Garde-fous globaux ──
+     overflow-x:hidden bloque le scroll horizontal parasite. Il
+     était jusqu'ici annulé par un `html,body{overflow:auto
+     !important}` (raccourci → écrase overflow-x) hérité d'une
+     copie plus ancienne de ce fichier ; l'override auth plus bas
+     n'utilise donc que le longhand overflow-y. */
   body {
     cursor: auto !important;
     overflow-x: hidden;
   }
   #cursor, #cursor-ring { display: none !important; }
 
-  /* ── NAV hamburger marketing ── */
+  /* ── Nav mobile (panneau plein écran) ── */
   nav {
-    padding: 14px 18px;
-    flex-wrap: nowrap;
+    padding: 14px var(--rsp-gutter);
+    display: flex;
+    justify-content: space-between;
     align-items: center;
+    flex-wrap: nowrap;
+    position: relative;
+    overflow: visible !important;
+    z-index: 1000;
   }
+  .logo { z-index: 1001; }
+  /* z-index: le 9999 de base suffit a passer au-dessus du panneau
+     .nav-links (999) — ne pas le rabaisser ici. */
   .nav-hamburger { display: flex !important; }
 
-  .nav-links.open { display: flex !important; }
-
+  .nav-links {
+    position: fixed;
+    top: 0;
+    right: -100%;
+    width: 100%;
+    height: 100vh;
+    background: rgba(2, 4, 8, 0.98);
+    backdrop-filter: blur(30px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    transition: right 0.35s ease;
+    z-index: 999;
+  }
+  .nav-links.open { right: 0; display: flex !important; }
   .nav-links a {
     font-size: 17px !important;
     padding: 14px 24px !important;
@@ -1489,79 +195,121 @@ nav {
     background: rgba(0,229,255,0.08) !important;
     color: #fff !important;
   }
+  .nav-close-overlay { display: none; position: fixed; inset: 0; z-index: 998; }
+
+  .btn-nav,
   .btn-nav-outline,
-  .btn-nav-primary,
-  .btn-nav {
+  .btn-nav-primary {
     width: 100% !important;
     text-align: center !important;
     justify-content: center;
+    padding: 14px 24px !important;
+    font-size: 14px !important;
   }
 
-  /* ── HERO marketing ── */
-  .hero { padding: 120px 18px 60px !important; min-height: auto; }
+  /* ── Hero ── */
+  .hero { padding: 120px var(--rsp-gutter) 60px !important; min-height: auto; }
   .hero-inner { grid-template-columns: 1fr !important; padding: 0 !important; gap: 36px; }
-  .hero h1, .page-hero h1 {
+  .hero h1,
+  .page-hero h1 {
     font-size: clamp(40px, 13vw, 68px) !important;
     line-height: 0.95 !important;
   }
-  .hero-desc, .hero-sub { font-size: 15px !important; line-height: 1.7 !important; }
-  .hero-actions, .cta-actions, .cta-btns {
-    flex-direction: column !important;
-    gap: 12px !important;
-  }
-  .btn-primary, .btn-ghost {
+  .hero-desc,
+  .hero-sub,
+  .page-hero p { font-size: 15px !important; line-height: 1.7 !important; }
+  .hero-actions,
+  .cta-actions,
+  .cta-btns { flex-direction: column !important; gap: 12px !important; }
+  .hero-stats { flex-wrap: wrap; gap: 20px; }
+  .hero-card { width: 100%; border-radius: 16px; }
+  .hcard-balance { font-size: 36px !important; }
+
+  .btn-primary {
     width: 100% !important;
     justify-content: center !important;
     text-align: center !important;
+    padding: 15px !important;
+    font-size: 14px !important;
   }
-  .hero-card { border-radius: 16px; }
-  .hcard-balance { font-size: 36px !important; }
+  .btn-ghost {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 16px 24px !important;
+    font-size: 14px !important;
+  }
 
-  /* Stats bar */
-  .stats-inner { grid-template-columns: repeat(2,1fr) !important; padding: 0 18px !important; gap: 14px; }
+  /* ── Barre de stats ── */
+  .stats-bar { padding: 20px 0; }
+  .stats-inner {
+    grid-template-columns: repeat(2,1fr) !important;
+    padding: 0 var(--rsp-gutter) !important;
+    gap: 14px;
+  }
   .stat-item { border-right: none !important; padding: 0 6px !important; text-align: center; }
   .stat-num { font-size: 20px !important; }
 
-  /* Feature sections */
+  /* ── Sections feature ── */
   .feature-section {
     grid-template-columns: 1fr !important;
-    padding: 60px 18px !important;
+    padding: 60px var(--rsp-gutter) !important;
     gap: 32px;
     direction: ltr !important;
   }
   .feature-text h2 { font-size: clamp(38px, 11vw, 58px) !important; }
+  .feature-mockup-inner { border-radius: 16px; }
 
-  /* Page hero */
-  .page-hero { padding: 120px 18px 40px !important; text-align: center; }
-  .africa-badge { flex-direction: column !important; gap: 12px !important; width: 100%; }
+  /* ── Page hero + badge Afrique ── */
+  .page-hero { padding: 120px var(--rsp-gutter) 40px !important; text-align: center; }
+  .africa-badge {
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 16px 20px !important;
+    text-align: center;
+    width: 100%;
+    max-width: 100%;
+  }
   .africa-badge .sep { display: none; }
 
-  /* Feat tabs */
+  /* ── Onglets + grille fonctionnalités ── */
   .feat-tabs {
     width: 100% !important;
     overflow-x: auto !important;
     justify-content: flex-start !important;
+    padding: 6px !important;
+    margin-bottom: 40px;
     scrollbar-width: none;
   }
   .feat-tabs::-webkit-scrollbar { display: none; }
-  .feat-tab { white-space: nowrap; font-size: 10px !important; }
+  .feat-tab { white-space: nowrap; padding: 8px 14px !important; font-size: 10px !important; }
 
-  /* Feat grid */
-  .feat-grid { grid-template-columns: 1fr !important; padding: 0 18px 80px !important; gap: 14px; }
+  .feat-grid {
+    grid-template-columns: 1fr !important;
+    padding: 0 var(--rsp-gutter) 80px !important;
+    gap: 14px;
+  }
   .fc-span2 { grid-column: span 1 !important; }
-  .feat-card { padding: 22px 18px !important; border-radius: 18px; }
+  .feat-card { padding: 22px var(--rsp-gutter) !important; border-radius: 18px; }
   .feat-card h3 { font-size: 26px !important; }
   .country-grid { grid-template-columns: repeat(4,1fr) !important; }
 
-  /* Carousel */
-  .carousel-label { padding: 0 18px; }
+  /* ── Carrousel ── */
+  .carousel-section { padding: 60px 0; }
+  .carousel-label { padding: 0 var(--rsp-gutter); margin-bottom: 28px; }
   .carousel-label h3 { font-size: 20px !important; }
   .carousel-card { width: 250px !important; }
 
-  /* Architecture */
-  .arch-section { padding: 60px 18px !important; }
-  .arch-flow { flex-direction: column !important; align-items: stretch; gap: 0 !important; }
-  .arch-node { min-width: 0 !important; width: 100%; text-align: center; }
+  /* ── Schéma d'architecture : flux horizontal → vertical ── */
+  .arch-section { padding: 60px var(--rsp-gutter) !important; }
+  .arch-flow { flex-direction: column !important; gap: 0 !important; align-items: stretch; }
+  .arch-node {
+    min-width: 0 !important;
+    width: 100%;
+    padding: 18px !important;
+    border-radius: 14px;
+    text-align: center;
+  }
   .arch-arrow {
     flex-direction: column !important;
     align-items: center;
@@ -1573,161 +321,142 @@ nav {
     height: 24px !important;
     background: linear-gradient(180deg, rgba(0,229,255,.4), rgba(168,85,247,.3)) !important;
   }
-  .arch-arrow-head { transform: rotate(45deg) !important; margin-top: -4px !important; margin-left: 0 !important; }
+  .arch-arrow-head {
+    transform: rotate(45deg) !important;
+    margin-top: -4px !important;
+    margin-left: 0 !important;
+  }
 
-  /* Disclaimer */
-  .disclaimer-strip { margin: 0 18px 50px !important; flex-direction: column; border-radius: 14px; }
+  /* ── Bandeau d'avertissement ── */
+  .disclaimer-strip {
+    margin: 0 var(--rsp-gutter) 50px !important;
+    padding: 18px !important;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .ds-text { font-size: 13px !important; }
 
-  /* Commission */
-  .commission-section { padding: 0 18px 60px !important; }
-  .commission-card { padding: 28px 18px !important; border-radius: 20px; }
+  /* ── Commission ── */
+  .commission-section { padding: 0 var(--rsp-gutter) 60px !important; }
+  .commission-card { padding: 28px var(--rsp-gutter) !important; border-radius: 20px; }
   .comm-grid { grid-template-columns: 1fr !important; gap: 24px; text-align: center; }
   .comm-rate { font-size: clamp(70px, 21vw, 110px) !important; }
   .comm-info h3 { font-size: 28px !important; }
-  .comm-breakdown { text-align: left; }
+  .comm-info p { font-size: 14px !important; max-width: 100% !important; }
+  .comm-breakdown,
+  .comm-example { text-align: left; }
+  .cb-row { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
 
-  /* Plans */
-  .plans-section { padding: 0 18px 70px !important; }
+  /* ── Plans ── */
+  .plans-section { padding: 0 var(--rsp-gutter) 70px !important; }
+  .plans-header { padding: 0 4px; }
   .plans-header h2 { font-size: clamp(36px, 12vw, 56px) !important; line-height: 0.95 !important; }
+  .plans-header p { font-size: 14px !important; }
   .plans-grid { grid-template-columns: 1fr !important; gap: 16px; }
   .plan-card { padding: 26px 20px !important; border-radius: 20px; }
   .plan-name { font-size: 32px !important; }
   .plan-price .amount { font-size: 50px !important; }
-  .plan-pro, .plan-pro.visible { transform: none !important; }
+  .plan-cta { padding: 14px !important; font-size: 14px !important; }
 
-  /* Compare table */
-  .compare-section { padding: 0 18px 70px !important; }
+  /* ── Tableau comparatif : scroll horizontal, jamais de colonne
+     masquée (le masquage nth-child(4) est réservé au dashboard,
+     voir plus bas — il supprimait la colonne « Business »). ── */
+  .compare-section { padding: 0 var(--rsp-gutter) 70px !important; }
   .compare-header h3 { font-size: clamp(30px, 10vw, 50px) !important; }
-  .compare-table { display: block !important; overflow-x: auto !important; white-space: nowrap !important; border-radius: 14px; }
+  .compare-table {
+    display: block !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    border-radius: 14px;
+    font-size: 12px;
+  }
+  .compare-table th,
+  .compare-table td { padding: 10px 14px !important; }
 
-  /* How it works */
-  .how-section { padding: 0 18px 70px !important; }
+  /* ── Comment ça marche ── */
+  .how-section { padding: 0 var(--rsp-gutter) 70px !important; }
   .how-grid { grid-template-columns: 1fr !important; }
-  .how-card { padding: 22px 18px !important; border-radius: 16px; }
+  .how-card { padding: 22px var(--rsp-gutter) !important; border-radius: 16px; }
   .how-title { font-size: 20px !important; }
+  .how-text { font-size: 13px !important; }
 
-  /* FAQ */
-  .faq-section { padding: 0 18px 70px !important; }
+  /* ── FAQ ── */
+  .faq-section { padding: 0 var(--rsp-gutter) 70px !important; }
   .faq-title { font-size: clamp(34px, 11vw, 50px) !important; }
-  .faq-q { font-size: 14px !important; }
+  .faq-q { font-size: 14px !important; gap: 12px; padding: 18px 0; }
   .faq-a { font-size: 13px !important; line-height: 1.75 !important; }
 
-  /* CTA */
-  .cta-section { padding: 80px 18px !important; }
-  .cta-strip { margin: 0 18px 60px !important; padding: 40px 20px !important; border-radius: 20px; }
-  .cta-inner h2, .cta-strip h2 { font-size: clamp(40px, 13vw, 64px) !important; line-height: 0.93 !important; }
+  /* ── CTA ── */
+  .cta-section { padding: 80px var(--rsp-gutter) !important; }
+  .cta-strip {
+    margin: 0 var(--rsp-gutter) 60px !important;
+    padding: 40px 20px !important;
+    border-radius: 20px;
+  }
+  .cta-inner h2,
+  .cta-strip h2 { font-size: clamp(40px, 13vw, 64px) !important; line-height: 0.93 !important; }
+  .cta-inner p,
+  .cta-strip p { font-size: 14px !important; }
 
-  /* Footer marketing */
+  /* ── Footer + séparateurs ── */
   footer {
-    padding: 24px 18px !important;
+    padding: 24px var(--rsp-gutter) !important;
     flex-direction: column !important;
     gap: 18px !important;
     text-align: center !important;
   }
   .footer-links { flex-wrap: wrap !important; justify-content: center !important; gap: 12px 16px !important; }
+  .footer-links a { font-size: 12px !important; }
+  .sglow,
+  .section-glow { margin: 0 var(--rsp-gutter) 50px !important; }
 
-  /* Dividers */
-  .sglow, .section-glow { margin: 0 18px 50px !important; }
-
-  /* Auth pages (login / signup) */
+  /* ── Pages d'authentification (login / signup) ── */
   .page {
     grid-template-columns: 1fr !important;
     height: auto !important;
     min-height: 100vh;
+    overflow: auto !important;
   }
+  /* overflow-y SEUL : le raccourci `overflow` écraserait le
+     garde-fou overflow-x:hidden posé sur body plus haut. */
   html, body { height: auto !important; overflow-y: auto !important; }
   .left-panel { display: none !important; }
-  .right-panel { padding: 32px 18px !important; min-height: 100vh; align-items: flex-start; padding-top: 48px !important; }
-  .auth-card {
-    max-width: 100% !important;
-    padding: 28px 20px 24px !important;
-    border-radius: 20px;
+  .right-panel {
+    padding: 32px var(--rsp-gutter) !important;
+    padding-top: 48px !important;
+    min-height: 100vh;
+    align-items: flex-start;
   }
+  .auth-card { max-width: 100% !important; padding: 28px 20px 24px !important; border-radius: 20px; }
   .card-title { font-size: 28px !important; }
   .btn-google { padding: 13px 16px !important; font-size: 13px !important; }
   .input-wrap { height: 50px !important; }
-  .input-wrap input { font-size: 16px !important; } /* évite zoom iOS */
   .btn-submit { padding: 15px !important; font-size: 14px !important; }
-}
 
-/* =============================================
-   MOBILE — max-width: 768px
-   DASHBOARD PAGES
-============================================= */
-@media screen and (max-width: 768px) {
+  /* ===========================================================
+     DASHBOARD — CONTENU UNIQUEMENT
+     (layout sidebar/hamburger/#main-content → sidebar.css)
+     =========================================================== */
 
-  /* ── SIDEBAR : devenir drawer ── */
-  #sidebar,
-  .sidebar {
-    position: fixed !important;
-    top: 0;
-    left: -280px !important;
-    width: 260px !important;
-    height: 100vh !important;
-    z-index: 1050 !important;
-    overflow-y: auto !important;
-    transition: left 0.3s cubic-bezier(0.23, 1, 0.32, 1) !important;
-    box-shadow: none;
-  }
-
-  #sidebar.open,
-  .sidebar.open {
-    left: 0 !important;
-    box-shadow: 8px 0 40px rgba(0,0,0,0.6) !important;
-  }
-
-  /* Bouton hamburger dashboard */
-  .dash-hamburger {
-    display: flex !important;
-    position: fixed;
-    top: 14px;
-    left: 14px;
-    z-index: 30000;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    width: 42px;
-    height: 42px;
-    padding: 8px;
-    border-radius: 10px;
-    border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(13,27,110,0.95);
-    cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-  }
-  .dash-hamburger span {
-    display: block;
-    width: 100%;
-    height: 1.5px;
-    background: rgba(255,255,255,0.85);
-    border-radius: 2px;
-    transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-    transform-origin: center;
-  }
-  .dash-hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-  .dash-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-  .dash-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-
-  /* ── MAIN CONTENT full width ── */
-  #main-content,
-  main {
-    margin-left: 0 !important;
-    width: 100% !important;
-    padding: 72px 16px 32px !important; /* 72px = espace pour le hamburger */
-  }
-
-  /* ── HEADER ── */
+  /* En-têtes de vue : titre + actions empilés */
   #main-content .d-flex.justify-content-between {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 12px !important;
   }
+  #main-content .d-flex.justify-content-between.align-items-center { flex-wrap: wrap; }
 
-  /* ── KPI CARDS → 1 colonne ── */
+  /* KPI et colonnes Bootstrap → pleine largeur */
+  #main-content .row > [class*="col-md"],
   #main-content .row.g-3 > [class*="col-md"],
   #main-content .row.g-4 > [class*="col-md"],
+  #main-content .row.g-4 .col-md-6,
+  #main-content .row.g-4 .col-md-12,
+  .row.g-3 > [class*="col-md"],
   .row.g-3 > .col-md-4,
   .row.g-3 > .col-md-6,
+  .row.g-4 > [class*="col-md"],
   .row.g-4 > .col-md-4,
   .row.g-4 > .col-md-6,
   .row.g-4 > .col-md-12 {
@@ -1735,13 +464,55 @@ nav {
     max-width: 100% !important;
   }
 
-  /* ── CARD EPAY ── */
-  .card-epay {
-    border-radius: 14px !important;
-    padding: 18px 16px !important;
-  }
+  .card-epay { border-radius: 14px !important; padding: 18px 16px !important; }
+  #main-content .progress { height: 6px !important; border-radius: 999px !important; }
+  .progress { border-radius: 999px !important; }
+  .plan-badge,
+  .badge-web3 { font-size: 11px !important; padding: 5px 12px !important; }
+  .input-wrapper { width: 100%; }
 
-  /* ── WALLET POPUP (hover → tap) ── */
+  /* Boutons d'action */
+  .btn-create-link { font-size: 14px !important; padding: 14px !important; }
+  .btn-warning,
+  .btn-success,
+  .btn-danger,
+  .btn-secondary { font-size: 14px !important; }
+
+  /* Cartes « liens de paiement » */
+  .lien-card { padding: 14px !important; }
+  .lien-header { flex-direction: column !important; gap: 8px !important; }
+  .lien-url { font-size: 11px !important; word-break: break-all; }
+  .actions { flex-direction: row !important; flex-wrap: wrap; }
+  .actions button { flex: 1; min-width: 100px; }
+
+  /* Tableaux : scroll horizontal + 4e colonne masquée.
+     PORTÉE #main-content obligatoire — en global, ce masquage
+     atteignait aussi .compare-table des pages marketing et y
+     supprimait la 4e colonne (« Business ») sur mobile. */
+  .table-wrap { border-radius: 14px !important; overflow-x: auto !important; }
+  #transactions-scroll-box { overflow-x: auto; }
+  #liste-liens-container { overflow-x: hidden; }
+  .table { min-width: 560px; font-size: 13px !important; }
+  #main-content .table thead th:nth-child(4),
+  #main-content .table tbody td:nth-child(4),
+  #main-content th:nth-child(4),
+  #main-content td:nth-child(4) { display: none; }
+
+  /* Barre de filtres */
+  .toolbar { flex-direction: column !important; gap: 10px !important; align-items: stretch !important; }
+  .search,
+  .search-wrap { width: 100% !important; min-width: unset !important; }
+  .date-group { flex-direction: column !important; gap: 8px !important; width: 100%; }
+  .date-pill,
+  .date-pill input[type="date"] { width: 100% !important; }
+  .chip { flex: 1; text-align: center; }
+
+  /* Stats d'équipe */
+  .stats { grid-template-columns: repeat(2,1fr) !important; gap: 10px !important; }
+  .stat { padding: 14px 16px !important; }
+  .stat-value { font-size: 22px !important; }
+
+  /* Popup wallet : survol desktop → feuille basse tactile */
   .wallet-popup {
     position: fixed !important;
     top: auto !important;
@@ -1756,170 +527,98 @@ nav {
     box-shadow: 0 -8px 40px rgba(0,0,0,0.5) !important;
   }
 
-  /* ── PROGRESS BAR + bannière upgrade ── */
-  #main-content .d-flex.justify-content-between.align-items-center {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  /* ── BOUTONS full width sur mobile ── */
-  .btn-create-link {
-    font-size: 14px !important;
-    padding: 14px !important;
-  }
-
-  /* ── LIENS CARDS ── */
-  .lien-card { padding: 14px !important; }
-  .lien-header { flex-direction: column !important; gap: 8px !important; }
-  .actions { flex-direction: row !important; flex-wrap: wrap; }
-  .actions button { flex: 1; min-width: 100px; }
-
-  /* ── TABLEAU TRANSACTIONS ── */
-  .table-wrap { border-radius: 14px !important; overflow-x: auto !important; }
-  #transactions-scroll-box { overflow-x: auto; }
-  .table { min-width: 560px; }
-
-  /* Cacher colonnes moins importantes sur petit écran */
-  .table thead th:nth-child(4),
-  .table tbody td:nth-child(4) { display: none; }
-
-  /* ── TOOLBAR FILTRES ── */
-  .toolbar {
-    flex-direction: column !important;
-    gap: 10px !important;
-    align-items: stretch !important;
-  }
-  .search-wrap, .search { width: 100% !important; min-width: unset !important; }
-  .date-group {
-    flex-direction: column !important;
-    gap: 8px !important;
-    width: 100%;
-  }
-  .date-pill { width: 100% !important; }
-  .date-pill input[type="date"] { width: 100% !important; }
-
-  .chip { flex: 1; text-align: center; }
-
-  /* ── MULTI-USER TABLE ── */
-  th:nth-child(4), td:nth-child(4) { display: none; }
-  .stats { grid-template-columns: repeat(2,1fr) !important; }
-  .stat { padding: 14px 16px !important; }
-  .stat-value { font-size: 22px !important; }
-
-  /* ── MODAL UPGRADE → plein écran ── */
-  .modal-upgrade { max-width: 100% !important; margin: 0 !important; }
-  .modal-upgrade .row { flex-direction: column !important; }
-  .modal-upgrade .card { max-width: 100% !important; }
-
-  /* ── MODAL STANDARD ── */
-  .modal-dialog { margin: 10px !important; max-width: calc(100% - 20px) !important; }
-  .modal-body { padding: 20px 16px !important; }
-  .modal .form-control,
-  .modal .form-select {
-    height: 50px !important;
-    font-size: 16px !important; /* no-zoom iOS */
-  }
-
-  /* ── PROFIL PAGE ── */
-  #main-content .row.g-4 .col-md-6,
-  #main-content .row.g-4 .col-md-12 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-  }
-
-  /* ── SÉCURITÉ PAGE ── */
-  #main-content .row.g-4 .col-md-6 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-  }
-  .input-wrapper { width: 100%; }
-
-  /* ── BADGE PLAN ── */
-  .plan-badge, .badge-web3 {
-    font-size: 11px !important;
-    padding: 5px 12px !important;
-  }
-
-  /* ── KPI BARRE DE PROGRESSION ── */
-  #main-content .progress { height: 6px !important; border-radius: 999px !important; }
-
-  /* ── BANNIÈRE UPGRADE ── */
-  #main-content > div[style*="rgba(245,158,11"] {
-    flex-direction: column !important;
-    gap: 10px !important;
-  }
-  #main-content > div[style*="rgba(245,158,11"] button {
-    width: 100% !important;
-    margin-left: 0 !important;
-  }
-
-  /* ── UPGRADE MODAL CARDS ── */
-  .modal-upgrade .col-10 {
-    flex: 0 0 100% !important;
-    max-width: 100% !important;
-  }
-  .modal-upgrade .card { max-width: 100% !important; }
-}
-
-/* =============================================
-   TRÈS PETITS MOBILES — max-width: 480px
-============================================= */
-@media screen and (max-width: 480px) {
-
-  /* Marketing */
-  nav { padding: 12px 14px !important; }
-  .logo { font-size: 20px !important; }
-  .hero h1, .page-hero h1 { font-size: 38px !important; }
-  .plans-header h2, .cta-strip h2, .cta-inner h2,
-  .faq-title, .compare-header h3 { font-size: 34px !important; }
-  .comm-rate { font-size: 64px !important; }
-
-  /* Dashboard */
-  #main-content, main { padding: 66px 12px 28px !important; }
-  .card-epay { padding: 14px 14px !important; }
-  .kpi-value { font-size: 1.2rem !important; }
-  .page-title { font-size: 1.4rem !important; }
-  h4.fw-bold { font-size: 1.2rem !important; }
-  .btn { padding: 10px 14px !important; font-size: 13px !important; }
-  .btn-warning, .btn-cyan { font-size: 13px !important; }
-  .stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
-  .stat-value { font-size: 20px !important; }
-  .table { min-width: 480px !important; font-size: 12px !important; }
-  .chip { padding: 7px 12px !important; font-size: 12px !important; }
-}
-
-/* =========================================
-   MODAL PLANS — SCROLL MOBILE FIX
-========================================= */
-@media screen and (max-width: 768px) {
-
+  /* Modals : scrollables en entier, jamais tronqués */
   .modal,
   .modal.show {
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch;
   }
-
   .modal-dialog {
     margin: 0 auto !important;
+    max-width: calc(100% - 20px) !important;
     min-height: 100vh;
     display: flex;
     align-items: flex-start !important;
     padding: 20px 0;
   }
+  .modal-content { max-height: none !important; overflow: visible !important; border-radius: 22px !important; }
+  .modal-body { padding: 20px 16px !important; overflow-y: visible !important; }
+  .modal .form-control,
+  .modal .form-select { height: 50px !important; font-size: 16px !important; }
+  .modal-upgrade { max-width: 100% !important; margin: 0 !important; }
+  .modal-upgrade .row { flex-direction: column !important; }
+  .modal-upgrade .card { max-width: 100% !important; }
+  .modal-upgrade .col-10 { flex: 0 0 100% !important; max-width: 100% !important; }
+  body.modal-open { overflow-y: auto !important; padding-right: 0 !important; }
 
-  .modal-content {
-    max-height: none !important;
-    overflow: visible !important;
-    border-radius: 22px !important;
-  }
+  /* Bannière upgrade (style inline ambre posé en JS) */
+  #main-content > div[style*="rgba(245,158,11"] { flex-direction: column !important; gap: 10px !important; }
+  #main-content > div[style*="rgba(245,158,11"] button { width: 100% !important; margin-left: 0 !important; }
 
-  .modal-body {
-    overflow-y: visible !important;
-  }
+  /* iOS zoome sur tout champ < 16px au focus — plancher global */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  select,
+  textarea,
+  .input-wrap input { font-size: 16px !important; }
+}
 
-  body.modal-open {
-    overflow-y: auto !important;
-    padding-right: 0 !important;
-  }
+
+/* =============================================================
+   PETITS MOBILES — ≤ 480px
+   Densité uniquement : aucune bascule de layout ici, tout a déjà
+   basculé à 768px.
+============================================================= */
+@media screen and (max-width: 480px) {
+
+  /* ── Marketing ── */
+  nav { padding: 12px 14px !important; }
+  .logo { font-size: 20px !important; }
+  .hero h1,
+  .page-hero h1 { font-size: 38px !important; }
+  .hero-desc,
+  .hero-sub { font-size: 14px !important; }
+  .feature-text h2 { font-size: 36px !important; }
+  .plans-header h2,
+  .cta-strip h2,
+  .cta-inner h2,
+  .faq-title,
+  .compare-header h3 { font-size: 34px !important; line-height: 0.95 !important; }
+  .comm-rate { font-size: 64px !important; }
+  .feat-card h3 { font-size: 24px !important; }
+  .plan-name { font-size: 28px !important; }
+  .plan-price .amount { font-size: 44px !important; }
+  .plans-grid { gap: 12px !important; }
+  .how-grid { gap: 12px !important; }
+  .plan-card,
+  .how-card,
+  .feat-card { padding: 20px 16px !important; border-radius: 16px !important; }
+  .carousel-card { width: 240px !important; padding: 18px !important; }
+  .country-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
+  .country-flag { font-size: 16px !important; }
+  .stats-inner { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+  .stat-num { font-size: 18px !important; }
+
+  /* ── Auth ── */
+  .auth-card { padding: 22px 16px 20px !important; }
+  .btn-submit { font-size: 13px !important; }
+
+  /* ── Dashboard (contenu) ── */
+  .card-epay { padding: 14px 14px !important; }
+  h4.fw-bold { font-size: 1.2rem !important; }
+  .page-title { font-size: 1.4rem !important; }
+  .kpi-value { font-size: 1.2rem !important; }
+  .kpi-label { font-size: .68rem !important; }
+  .stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  .stat-value { font-size: 20px !important; }
+  .table { min-width: 480px !important; font-size: 12px !important; }
+  .chip { padding: 7px 12px !important; font-size: 12px !important; }
+  .btn { padding: 10px 14px !important; font-size: 13px !important; }
+  .btn-warning,
+  .btn-cyan,
+  .btn-create-link { font-size: 13px !important; }
 }
