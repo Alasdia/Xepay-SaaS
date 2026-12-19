@@ -32,11 +32,27 @@ CONCURRENTLY : un CREATE INDEX ordinaire prend un verrou SHARE qui
 bloque toutes les écritures de la table pendant la construction. Sur
 payments/wallet_transactions en production, c'est une interruption de
 service. CONCURRENTLY ne bloque pas les écritures, mais interdit toute
-transaction englobante - d'où le COMMIT explicite ci-dessous (Alembic
-ouvre une transaction par défaut). IF NOT EXISTS rend la migration
-rejouable : un CONCURRENTLY interrompu laisse derrière lui un index
-INVALID qu'il faut supprimer à la main avant de relancer (voir
-pg_index.indisvalid).
+transaction englobante - or Alembic en ouvre une par défaut ("Will assume
+transactional DDL").
+
+Sortie de transaction : op.get_context().autocommit_block(), et SURTOUT
+PAS op.execute("COMMIT"). Le COMMIT brut est le réflexe hérité de
+psycopg2/SQLAlchemy 1.x ; il ÉCHOUE ici (vérifié en production le
+2026-12-19, run GitHub Actions 50527309700) parce que SQLAlchemy 2.x
+rouvre immédiatement une transaction au statement suivant - le CREATE
+INDEX CONCURRENTLY retombe donc dans un bloc transactionnel et PostgreSQL
+le rejette avec "CREATE INDEX CONCURRENTLY cannot run inside a
+transaction block". autocommit_block() est l'API Alembic prévue pour ça :
+elle sort réellement du mode transactionnel pour la durée du bloc.
+
+Ce piège n'est PAS détectable par `alembic upgrade --sql` : le mode
+offline rend le COMMIT littéralement, sans jamais exécuter la séquence
+contre un vrai serveur. Toute modification de ce fichier doit être
+validée contre une base réelle, pas seulement par le rendu SQL.
+
+IF NOT EXISTS rend la migration rejouable : un CONCURRENTLY interrompu
+laisse derrière lui un index INVALID qu'il faut supprimer à la main avant
+de relancer (voir pg_index.indisvalid).
 
 Ce lot supprime aussi 8 index REDONDANTS (voir REDUNDANT ci-dessous) :
 en PostgreSQL une contrainte UNIQUE *est* implémentée par un index, donc
@@ -143,28 +159,28 @@ REDUNDANT: list[tuple[str, str, str]] = [
 
 
 def upgrade() -> None:
-    # Sortie de la transaction ouverte par Alembic : CONCURRENTLY ne peut
-    # pas s'exécuter dans un bloc transactionnel.
-    op.execute("COMMIT")
-    for name, table, columns, where in INDEXES:
-        clause = f" WHERE {where}" if where else ""
-        op.execute(
-            f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} "
-            f"ON {table} ({columns}){clause}"
-        )
+    # autocommit_block() et PAS op.execute("COMMIT") : voir la note
+    # "Sortie de transaction" dans le docstring.
+    with op.get_context().autocommit_block():
+        for name, table, columns, where in INDEXES:
+            clause = f" WHERE {where}" if where else ""
+            op.execute(
+                f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} "
+                f"ON {table} ({columns}){clause}"
+            )
 
-    # Après les créations, jamais avant : si la migration s'interrompt en
-    # cours de route, le schéma garde un index en TROP (inoffensif) plutôt
-    # qu'il n'en manque un (régression de performance).
-    for name, _table, _columns in REDUNDANT:
-        op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {name}")
+        # Après les créations, jamais avant : si la migration s'interrompt
+        # en cours de route, le schéma garde un index en TROP (inoffensif)
+        # plutôt qu'il n'en manque un (régression de performance).
+        for name, _table, _columns in REDUNDANT:
+            op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {name}")
 
 
 def downgrade() -> None:
-    op.execute("COMMIT")
-    for name, table, columns in REDUNDANT:
-        op.execute(
-            f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} ON {table} ({columns})"
-        )
-    for name, _table, _columns, _where in reversed(INDEXES):
-        op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {name}")
+    with op.get_context().autocommit_block():
+        for name, table, columns in REDUNDANT:
+            op.execute(
+                f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} ON {table} ({columns})"
+            )
+        for name, _table, _columns, _where in reversed(INDEXES):
+            op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {name}")
