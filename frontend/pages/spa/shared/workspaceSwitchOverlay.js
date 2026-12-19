@@ -1,8 +1,7 @@
 // Petit modal de chargement affiché pendant un changement de workspace
 // (même principe que le "Changement de compte" de Stripe) - markup statique
-// dans dashboard.html (#workspace-switch-overlay, toujours présent, comme
-// #toast-container), affiché/masqué ici plutôt que créé/détruit à chaque
-// fois. Voile de fond (backdrop) qui bloque toute interaction, mais la
+// dans dashboard.html (#workspace-switch-overlay, toujours présent),
+// affiché/masqué ici plutôt que créé/détruit à chaque fois. Voile de fond (backdrop) qui bloque toute interaction, mais la
 // boîte elle-même reste petite (titre = nom du workspace, cercle de
 // chargement, sous-titre) - pas un plein écran opaque.
 

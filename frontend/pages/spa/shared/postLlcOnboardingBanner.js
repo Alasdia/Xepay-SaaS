@@ -98,6 +98,20 @@ export async function initPostLlcOnboardingBanner() {
     `<div id="post-llc-onboarding-banner" class="top-stack-banner" style="display:none;"></div>`
   );
   initTopStackResizeListener();
+  await refreshPostLlcOnboardingBanner();
+}
+
+// Réévalue l'étape à afficher sans recréer l'élément - appelé par
+// llcBanner.js juste après la déclaration "j'ai déjà une société" : celle-ci
+// fait passer llcStatus à "completed", donc ce bandeau a désormais quelque
+// chose à montrer, alors que initPostLlcOnboardingBanner() a déjà tourné au
+// démarrage (et ressortirait immédiatement sur son garde d'élément).
+export async function refreshPostLlcOnboardingBanner() {
+  const existing = document.getElementById("post-llc-onboarding-banner");
+  if (!existing) return;
+  // Reparti de masqué : sans ça, une réévaluation qui ne trouve plus
+  // d'étape à afficher laisserait l'ancien contenu visible.
+  existing.style.display = "none";
 
   let state;
   try {

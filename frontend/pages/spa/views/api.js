@@ -1,6 +1,7 @@
 // Vue "API Access" — port fidèle de API.html + API.js.
 import { apiFetch } from "../core/apiClient.js";
 import { setViewStyles } from "../core/styleLoader.js";
+import { showToast } from "../shared/toast.js";
 
 // Catalogue des événements auxquels un marchand peut s'abonner. DOIT rester
 // aligné sur ce que le serveur émet réellement (send_webhook_event dans
@@ -120,7 +121,6 @@ const TEMPLATE = `
     </div>
   </div>
 </div>
-<div class="toast-msg" id="toast"><span id="toastMsg"></span></div>
 <div id="secretModal" class="secret-modal hidden">
   <div class="secret-modal-content">
     <h3>🔐 Secret Webhook</h3>
@@ -231,7 +231,7 @@ export async function mount(container) {
       document.getElementById("whUrl").value = "";
       document.querySelectorAll("#modalOverlay input[type='checkbox']").forEach((input) => (input.checked = false));
       document.getElementById("ev1").checked = true;
-      showToast("Webhook ajouté !", "#00e676");
+      showToast("Webhook ajouté !", "success");
       await loadWebhooks();
     } catch (error) {
       console.error("Erreur création webhook:", error);
@@ -243,7 +243,7 @@ export async function mount(container) {
     if (!confirm("Supprimer ?")) return;
     await apiFetch(`/webhooks-api/${id}`, { method: "DELETE" });
     btn.closest("tr").remove();
-    showToast("🗑 Supprimé", "#ff4757");
+    showToast("Webhook supprimé", "success");
     await loadWebhooks();
   }
 
@@ -253,14 +253,14 @@ export async function mount(container) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Échec du test webhook");
       if (data.success) {
-        showToast(`Test réussi — HTTP ${data.status_code}`, "#00e676");
+        showToast(`Test réussi — HTTP ${data.status_code}`, "success");
       } else {
-        showToast(`Échec — HTTP ${data.status_code || "inconnu"} : ${data.error || "Erreur"}`, "#ff4757");
+        showToast(`Échec — HTTP ${data.status_code || "inconnu"} : ${data.error || "Erreur"}`, "error");
       }
       await loadWebhooks();
     } catch (error) {
       console.error("Erreur test webhook :", error);
-      showToast(error.message, "#ff4757");
+      showToast(error.message, "error");
     }
   }
 
@@ -272,15 +272,6 @@ export async function mount(container) {
       document.getElementById("modalOverlay").classList.remove("open");
     }
   }
-  function showToast(msg, color) {
-    const t = document.getElementById("toast");
-    document.getElementById("toastMsg").textContent = msg;
-    t.style.borderColor = color || "#00d4ff";
-    t.style.color = color || "#00d4ff";
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2800);
-  }
-
   async function loadApiKeys() {
     const res = await apiFetch("/api-keys");
     const data = await res.json();
@@ -328,7 +319,7 @@ export async function mount(container) {
     document.getElementById("pubKey").textContent = data.public_key;
     document.getElementById("secKey").dataset.real = data.secret_key;
     if (secretVisible) document.getElementById("secKey").textContent = data.secret_key;
-    showToast("🔄 Nouvelle clé générée !", "#f5c518");
+    showToast("Nouvelle clé générée", "warning");
   }
 
   function showSecret(secret) {
@@ -342,7 +333,7 @@ export async function mount(container) {
     const input = document.getElementById("secretValue");
     input.select();
     document.execCommand("copy");
-    showToast("Copié !", "#00e676");
+    showToast("Copié !", "success");
     closeSecretModal();
   }
 

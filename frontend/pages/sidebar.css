@@ -565,7 +565,9 @@
    la sidebar ne doit JAMAIS être floutée/assombrie par l'ouverture d'un
    modal, quelle que soit la vue. Reste sous les contenus qui doivent
    légitimement passer au-dessus d'elle (#modalUpgrade, .secret-modal,
-   .toast-notif, tous à 999999). */
+   tous à 999999). Les bandeaux d'alerte, eux, sont à 1030 et donc SOUS
+   la sidebar : voulu, ils occupent un créneau géométriquement disjoint
+   (voir applyTopStackOffset). */
 #sidebar{ background:#ffffff !important; border-right:1px solid #e5e7eb; box-shadow:0 2px 20px rgba(0,0,0,.04); z-index: 500000; }
 #sidebar h4{ color:#111827 !important; }
 #sidebar small{ color:#6b7280 !important; }
@@ -873,3 +875,72 @@
     padding: 72px 16px 32px !important;
   }
 }
+
+/* Bandeau transitoire des messages éphémères (ex-toasts, voir
+   spa/shared/toast.js) - même géométrie et même z-index que les deux
+   bandeaux persistants ci-dessus : il PREND LEUR PLACE quelques secondes
+   plutôt que de s'empiler, il doit donc occuper exactement le même
+   créneau. Le fond varie selon le type passé à showToast(message, type) ;
+   `success` est le défaut historique de cette fonction. */
+#transient-alert-banner {
+  position: fixed;
+  top: 5vh;
+  left: 0;
+  width: 100%;
+  z-index: 1030;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid transparent;
+}
+.transient-alert-body {
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #1f2937;
+}
+.transient-alert--success { background: #f0fdf4; border-bottom-color: rgba(21, 128, 61, 0.2); }
+.transient-alert--error   { background: #fef2f2; border-bottom-color: rgba(185, 28, 28, 0.2); }
+.transient-alert--warning { background: #fff7ed; border-bottom-color: rgba(180, 83, 9, 0.2); }
+.transient-alert--info    { background: #eff6ff; border-bottom-color: rgba(29, 78, 216, 0.2); }
+/* Croix de fermeture : présente sur CE bandeau uniquement. Les bandeaux
+   persistants (coordonnées Verto) restent non fermables - ils signalent
+   que l'encaissement ou le retrait est impossible, pas une information
+   qu'on écarte. Le bandeau LLC fait exception et porte son propre
+   bouton de déclaration, voir spa/shared/llcBanner.js. */
+.transient-alert-close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.transient-alert-close:hover { color: #1f2937; }
+@media (max-width: 480px) {
+  #transient-alert-banner { padding: 12px 16px; gap: 10px; }
+  .transient-alert-body { font-size: 12.5px; }
+}
+
+/* Bouton "J'ai déjà une société" : volontairement secondaire (fond
+   transparent, contour discret) à côté de #llc-required-banner-cta qui
+   reste l'action pleine. Ce n'est pas une croix de fermeture - c'est une
+   déclaration persistée, voir spa/shared/llcBanner.js. */
+#llc-required-banner-declare {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid rgba(180, 83, 9, 0.45);
+  color: #92400e;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#llc-required-banner-declare:hover:not(:disabled) {
+  background: rgba(180, 83, 9, 0.08);
+}
+#llc-required-banner-declare:disabled { opacity: .55; cursor: default; }
