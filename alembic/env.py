@@ -37,31 +37,28 @@ if db_url:
 # traiter via une migration deliberee future, pas via ce baseline.
 IGNORED_TABLES = {"exchange_rates"}  # table brute, non mappee en ORM
 
-IGNORED_INDEXES = {
-    # presents en prod, absents du modele (crees hors ORM ou survivants
-    # d'une ancienne version du modele jamais nettoyee - create_all() ne
-    # supprime jamais un index existant) :
-    "ix_workspace_users_user_workspace",
-    "ix_wallet_transactions_user_created",
-    "ix_payments_user_id",
-    "ix_payments_link_id",
-    "ix_withdrawals_user_id",
-    "ix_webhooks_user_id",
-    "ix_webhook_delivery_logs_user_created",
-    "ix_api_logs_id",
-    "ix_profiles_id",
-    "ix_wallet_transactions_id",
-    "ix_wallets_id",
-    "ix_withdrawals_id",
-    # declares dans le modele (index=True/unique=True) mais jamais crees en
-    # prod, puisque create_all() ne cree que les tables manquantes, jamais
-    # les index manquants sur une table deja existante :
-    "ix_users_stripe_customer_id",
-    "ix_users_stripe_subscription_id",
-    # ix_users_account_id et idx_withdrawals_stripe_payout_id : resolus par
-    # la migration de synchronisation du 2026-10-02 (voir revision suivante,
-    # correctifs #2 et #3) - retires de cette liste.
-}
+# VIDE depuis le 2026-12-19, et il doit le rester : l'inventaire precedent
+# (ecrit a la main lors de l'audit du 2026-10-02) s'est revele faux DANS LES
+# DEUX SENS quand la prod a enfin ete interrogee directement. Il declarait
+# "presents en prod, absents du modele" sept index qui n'existaient pas
+# (ix_workspace_users_user_workspace, ix_wallet_transactions_user_created,
+# ix_payments_user_id, ix_payments_link_id, ix_withdrawals_user_id,
+# ix_webhooks_user_id, ix_webhook_delivery_logs_user_created) et "jamais
+# crees en prod" deux index qui y etaient bien (ix_users_stripe_customer_id,
+# ix_users_stripe_subscription_id) - tout en passant a cote d'un vrai
+# doublon, ux_wallet_transactions_reference, cree hors ORM.
+#
+# Cette peremption silencieuse a coute deux faux diagnostics : un index
+# masque ici est un ecart qui ne remonte plus jamais. Les ecarts restants
+# ont ete resorbes par la migration e2b7d4a91c05 (qui INTROSPECTE pg_index
+# au lieu de se fier a une liste), pas masques.
+#
+# Si autogenerate propose un index inattendu, la bonne reaction est de
+# verifier l'etat reel puis de corriger le schema - pas d'ajouter un nom
+# ici. Requete de verification :
+#   sudo -u postgres psql -d xepay_aws -c "SELECT tablename, indexname,
+#     indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY 1,2;"
+IGNORED_INDEXES: set[str] = set()
 
 # Colonnes ou le modele et la prod divergent reellement (type ou
 # nullabilite), decouvertes par autogenerate lors de l'adoption initiale
@@ -83,8 +80,14 @@ IGNORED_FK_TABLES = set()
 def include_object(object, name, type_, reflected, compare_to):
     if type_ == "table" and name in IGNORED_TABLES:
         return False
-    if type_ == "index" and name in IGNORED_INDEXES:
-        return False
+    if type_ == "index":
+        if name in IGNORED_INDEXES:
+            return False
+        # Les index d'une table hors perimetre le sont aussi : sans ca,
+        # autogenerate proposerait de supprimer les index d'exchange_rates,
+        # et il faudrait les renommer un par un dans IGNORED_INDEXES.
+        if getattr(getattr(object, "table", None), "name", None) in IGNORED_TABLES:
+            return False
     if type_ == "column" and object is not None:
         table_name = getattr(object.table, "name", None)
         if (table_name, name) in IGNORED_COLUMNS:
