@@ -12,6 +12,7 @@ import secrets
 import string
 import uuid
 from sqlalchemy import Index
+from sqlalchemy import text
 from sqlalchemy import UniqueConstraint
 
 def generate_prefixed_id(prefix: str, length: int = 24) -> str:
@@ -499,6 +500,11 @@ class Withdrawal(Base):
     # envoyés par le Payout Stripe (voir routes/webhook/verto.py).
     verto_transfer_id = Column(String, nullable=True, index=True)
 
+    __table_args__ = (
+        Index("idx_withdrawals_user_created", "user_id", "created_at"),
+        Index("idx_withdrawals_wallet", "wallet_id"),
+    )
+
 class WalletTransaction(Base):
     __tablename__ = "wallet_transactions"
 
@@ -529,6 +535,12 @@ class WalletTransaction(Base):
         default=lambda: datetime.now(timezone.utc)
     )
 
+    __table_args__ = (
+        Index("idx_wallet_tx_user_created", "user_id", "created_at"),
+        Index("idx_wallet_tx_wallet", "wallet_id"),
+        Index("idx_wallet_tx_related_user", "related_user_id"),
+    )
+
 class Profile(Base):
     __tablename__ = "profiles"
 
@@ -548,7 +560,8 @@ class Profile(Base):
     # Le sous-compte Verto (verto_company_id) est créé via l'API
     # onboarding-data, à partir des infos KYC entreprise du marchand
     # collectées côté Xepay - jamais via le dashboard Verto.
-    verto_company_id = Column(String, nullable=True, index=True)
+    # Pas de index=True : UniqueConstraint ci-dessous crée déjà l'index.
+    verto_company_id = Column(String, nullable=True)
     verto_wallet_id = Column(String, nullable=True)
     # not_started -> sub_account_created -> kyb_submitted -> approved/rejected
     # (découpage en étapes du 2026-11-07, voir routes/verto.py) - les deux
@@ -658,11 +671,15 @@ class SecurityEvent(Base):
 
     id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("sec"))
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
-    workspace_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    workspace_id = Column(String, ForeignKey("users.id"), nullable=True)
     event_type = Column(String, nullable=False)
     description = Column(String, nullable=False)
     ip = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        Index("idx_security_events_workspace_created", "workspace_id", "created_at"),
+    )
 
 class Notification(Base):
     """Centre de notifications (icône cloche, bandeau du haut -
@@ -689,12 +706,17 @@ class Notification(Base):
     __tablename__ = "notifications"
 
     id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("ntf"))
-    workspace_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    workspace_id = Column(String, ForeignKey("users.id"), nullable=False)
     event_type = Column(String, nullable=False)
     title = Column(String, nullable=False)
     description = Column(String, nullable=True)
     read_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        Index("idx_notifications_workspace_created", "workspace_id", "created_at"),
+        Index("idx_notifications_workspace_unread", "workspace_id", postgresql_where=text("read_at IS NULL")),
+    )
 
 class PasskeyCredential(Base):
     """Clé d'accès WebAuthn (Paramètres > Informations personnelles). Le
@@ -723,6 +745,11 @@ class WorkspaceUser(Base):
     # personnelles > Workspaces) - NULL pour les lignes anterieures a
     # l'ajout de la colonne, jamais reconstitue retroactivement.
     created_at = Column(DateTime(timezone=True), nullable=True, default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        Index("idx_workspace_users_user_workspace", "user_id", "workspace_id"),
+        Index("idx_workspace_users_workspace", "workspace_id"),
+    )
 
 # Permissions par rôle, configurables par le owner d'un workspace (voir
 # backend/services/permission_service.py pour la liste des capacités et
@@ -766,7 +793,6 @@ class WorkspaceInvite(Base):
     workspace = relationship("UserDB", foreign_keys=[workspace_id])
 
     __table_args__ = (
-        Index("idx_invite_token", "token_hash"),
         Index("idx_invite_email_workspace", "email", "workspace_id"),
     )
 
@@ -802,7 +828,6 @@ class RefreshToken(Base):
     ip = Column(String, nullable=True)
 
     __table_args__ = (
-        Index("idx_refresh_token_hash", "token_hash"),
         Index("idx_refresh_token_family", "family_id"),
         Index("idx_refresh_token_user", "user_id"),
     )
@@ -823,6 +848,10 @@ class Webhook(Base):
 
     user = relationship("UserDB", back_populates="webhooks")
 
+    __table_args__ = (
+        Index("idx_webhooks_user", "user_id"),
+    )
+
 class WebhookDeliveryLog(Base):
     __tablename__ = "webhook_delivery_logs"
 
@@ -834,6 +863,11 @@ class WebhookDeliveryLog(Base):
     status_code = Column(Integer)
     success = Column(Boolean)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        Index("idx_webhook_logs_user_created", "user_id", "created_at"),
+        Index("idx_webhook_logs_webhook", "webhook_id"),
+    )
 
 class ApiLog(Base):
     __tablename__ = "api_logs"
@@ -953,13 +987,18 @@ class Payment(Base):
     # metadata poses sur l'Invoice/la Subscription elles-memes).
     stripe_metadata = Column(JSON, nullable=True)
 
+    __table_args__ = (
+        Index("idx_payments_user_created", "user_id", "created_at"),
+        Index("idx_payments_link_status", "link_id", "status"),
+    )
+
 # --- SQLAlchemy (DB) ---
 class Link(Base):
     __tablename__ = "links"
 
     id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("lk"))
     token = Column(String, unique=True)
-    user_id = Column(String, ForeignKey("users.id"), index=True)
+    user_id = Column(String, ForeignKey("users.id"))
     email = Column(String)
     # NULL = montant flexible, le client choisit (voir min_amount/max_amount).
     amount = Column(Float, nullable=True)
@@ -983,6 +1022,11 @@ class Link(Base):
     # Link.user_id vaut deja l'ID du workspace (voir create_link), donc ce
     # champ est surtout utile pour retrouver QUI dans l'equipe a cree le lien.
     link_metadata = Column(JSON, nullable=True)
+
+    __table_args__ = (
+        Index("idx_links_user_created", "user_id", "created_at"),
+    )
+
     user = relationship("UserDB", back_populates="links")
     def __repr__(self):
         return f"<Link id={self.id} name={self.name} amount={self.amount}>"
@@ -1051,6 +1095,10 @@ class BuildnessCompany(Base):
 
     customer = relationship("BuildnessCustomer", back_populates="companies")
 
+    __table_args__ = (
+        Index("idx_buildness_companies_customer", "customer_id"),
+    )
+
 
 class BuildnessLlcCredit(Base):
     """Un paiement de 500 USD confirmé (Stripe, compte PLATEFORME Xepay -
@@ -1069,6 +1117,11 @@ class BuildnessLlcCredit(Base):
     buildness_company_id = Column(String, ForeignKey("buildness_companies.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     consumed_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("idx_buildness_credits_workspace_created", "workspace_id", "created_at"),
+        Index("idx_buildness_credits_company", "buildness_company_id"),
+    )
 
 
 class BuildnessWebhookLog(Base):
@@ -1113,6 +1166,11 @@ class BuildnessCorrectionRequest(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     resolved_at = Column(DateTime(timezone=True), nullable=True)
 
+    __table_args__ = (
+        Index("idx_buildness_corrections_workspace_created", "workspace_id", "created_at"),
+        Index("idx_buildness_corrections_company", "company_id"),
+    )
+
 
 class ShopifyStoreRequest(Base):
     """Demande d'une boutique Shopify "prête à l'emploi" (Buildshop) par
@@ -1137,6 +1195,10 @@ class ShopifyStoreRequest(Base):
     status = Column(String, nullable=False, default="pending")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("idx_shopify_store_requests_workspace_created", "workspace_id", "created_at"),
+    )
 
 
 class ShopifyShop(Base):
@@ -1200,6 +1262,10 @@ class ShopifyShop(Base):
     # recherchée.
     manual_gateway_name = Column(String, nullable=True)
 
+    __table_args__ = (
+        Index("idx_shopify_shops_merchant", "merchant_id"),
+    )
+
 
 class ShopifyOrderPayment(Base):
     """Une commande Shopify payée via un lien de paiement Xepay plutôt que
@@ -1226,7 +1292,7 @@ class ShopifyOrderPayment(Base):
     __tablename__ = "shopify_order_payments"
 
     id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("sop"))
-    shop_domain = Column(String, nullable=False, index=True)
+    shop_domain = Column(String, nullable=False)
     shopify_order_id = Column(String, nullable=False)
     shopify_order_gid = Column(String, nullable=False)
     link_id = Column(String, ForeignKey("links.id"), nullable=False)
@@ -1251,6 +1317,8 @@ class ShopifyOrderPayment(Base):
 
     __table_args__ = (
         UniqueConstraint("shop_domain", "shopify_order_id", name="uq_shopify_order_payment_shop_order"),
+        Index("idx_shopify_order_payments_link", "link_id"),
+        Index("idx_shopify_order_payments_merchant", "merchant_id"),
     )
 
 
@@ -1272,7 +1340,7 @@ class ShopifyDraftOrderPayment(Base):
     __tablename__ = "shopify_draft_order_payments"
 
     id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("sdop"))
-    shop_domain = Column(String, nullable=False, index=True)
+    shop_domain = Column(String, nullable=False)
     draft_order_gid = Column(String, nullable=False)
     link_id = Column(String, ForeignKey("links.id"), nullable=False)
     merchant_id = Column(String, ForeignKey("users.id"), nullable=False)
@@ -1294,4 +1362,6 @@ class ShopifyDraftOrderPayment(Base):
 
     __table_args__ = (
         UniqueConstraint("shop_domain", "draft_order_gid", name="uq_shopify_draft_order_payment_shop_draft"),
+        Index("idx_shopify_draft_payments_link", "link_id"),
+        Index("idx_shopify_draft_payments_merchant", "merchant_id"),
     )
