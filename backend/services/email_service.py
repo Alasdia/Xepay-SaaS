@@ -24,12 +24,6 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 # Resend/SES mais jamais reçu sur une adresse @outlook.com, alors que
 # @gmail.com fonctionnait).
 RESEND_FROM_ADDRESS = os.getenv("RESEND_FROM_ADDRESS", "Xepay <noreply@xepay.finance>")
-# Boîte interne Xepay (jamais doola, jamais le marchand) qui reçoit les
-# demandes de correction Buildness (voir send_buildness_correction_
-# request_internal_email ci-dessous) - doola n'a de relation directe
-# qu'avec Xepay, un humain ici relaie ensuite manuellement vers leur
-# support s'il y a lieu.
-BUILDNESS_CORRECTION_NOTIFY_EMAIL = os.getenv("BUILDNESS_CORRECTION_NOTIFY_EMAIL")
 # Boîte interne Xepay (jamais le marchand) qui reçoit les demandes de
 # boutique Shopify "prête à l'emploi" (Buildshop, voir send_shopify_
 # store_request_internal_email ci-dessous) - un humain assigne ensuite
@@ -704,117 +698,6 @@ def send_shopify_payment_link_email(to_email, order_name, amount, currency, pay_
             preheader=f"{amount} {currency} à régler pour {order_name}",
         ),
         log_label="SHOPIFY PAYMENT LINK EMAIL",
-    )
-
-
-# Notifications Buildness (LLC/EIN via doola) - ajoutées le 2026-11-27,
-# déclenchées depuis routes/webhook/doola.py (_apply_doola_event) sur les
-# 3 vraies transitions de statut gérées (processing/completed/failed),
-# même garde is_notification_enabled que le reste de ce fichier
-# (catégorie "entreprise" dans NOTIFICATION_CATEGORIES, spa/views/
-# parametres.js).
-def send_buildness_processing_email(to_email, company_name):
-    _send(
-        to_email,
-        "Votre dossier de création de société est en cours",
-        _render_email(
-            "Dossier en cours de traitement",
-            f"La formation de {company_name} a été transmise à l'État et est en cours de traitement.",
-            rows=[("Société", company_name), ("Statut", "En cours de traitement")],
-            cta={"label": "Suivre mon dossier", "url": APP_URL},
-            eyebrow="Entreprise",
-            preheader=f"{company_name} - dossier transmis à l'État",
-        ),
-        log_label="BUILDNESS PROCESSING EMAIL",
-    )
-
-
-def send_buildness_completed_email(to_email, company_name, ein_number=None):
-    rows = [("Société", company_name)]
-    if ein_number:
-        rows.append(("EIN (identifiant fiscal)", ein_number))
-    _send(
-        to_email,
-        "Votre société est formée",
-        _render_email(
-            "Félicitations, votre société est formée",
-            f"{company_name} est officiellement formée et son EIN a été émis.",
-            rows=rows,
-            cta={"label": "Voir mes documents", "url": APP_URL},
-            tone="success",
-            eyebrow="Entreprise",
-            preheader=f"{company_name} est formée",
-        ),
-        log_label="BUILDNESS COMPLETED EMAIL",
-    )
-
-
-def send_buildness_failed_email(to_email, company_name):
-    _send(
-        to_email,
-        "Problème avec votre dossier de création de société",
-        _render_email(
-            "Votre dossier n'a pas pu aboutir",
-            f"La formation de {company_name} a échoué.",
-            rows=[("Société", company_name), ("Statut", "Échec")],
-            paragraphs=["Rendez-vous dans Paramètres > Entreprise sur votre tableau de bord pour réessayer."],
-            cta={"label": "Réessayer", "url": APP_URL},
-            tone="danger",
-            eyebrow="Entreprise",
-            preheader=f"{company_name} - dossier en échec",
-        ),
-        log_label="BUILDNESS FAILED EMAIL",
-    )
-
-
-def send_buildness_correction_request_internal_email(workspace_id, company_name, doola_company_id, field_label, requested_value, note):
-    """Vers BUILDNESS_CORRECTION_NOTIFY_EMAIL (boîte interne Xepay),
-    JAMAIS vers doola ni le marchand - voir BuildnessCorrectionRequest
-    (models.py) : doola n'a de relation directe qu'avec Xepay, c'est
-    donc un humain côté Xepay qui lit cet email et relaie manuellement
-    la demande à leur support s'il y a lieu. doola_company_id (demandé
-    le 2026-11-27, manquait jusqu'ici) est l'identifiant à communiquer à
-    doola pour qu'ils retrouvent la société - company_name seul ne
-    suffit pas (pas garanti unique chez eux, "raison sociale validée
-    par l'État" peut même différer du nom demandé initialement). Pas de
-    garde is_notification_enabled : ce n'est pas une préférence de
-    notification du marchand, c'est une alerte opérationnelle interne,
-    toujours envoyée."""
-    if not BUILDNESS_CORRECTION_NOTIFY_EMAIL:
-        logger.warning(
-            "BUILDNESS_CORRECTION_NOTIFY_EMAIL non configuré - demande de correction "
-            "(workspace_id=%s, company=%s, doolaCompanyId=%s, champ=%s) non notifiée par email.",
-            workspace_id, company_name, doola_company_id, field_label,
-        )
-        return
-    # field_label/requested_value/note viennent en texte libre d'un membre
-    # quelconque du workspace : _esc (appliqué par _render_email à chaque
-    # valeur) est ce qui les rend sûrs dans un email HTML.
-    rows = [
-        ("Workspace", workspace_id or "—"),
-        ("Société", company_name or "—"),
-        ("doolaCompanyId", doola_company_id or "manquant - dossier jamais soumis à doola"),
-        ("Champ à corriger", field_label or "—"),
-        ("Nouvelle valeur souhaitée", requested_value or "—"),
-    ]
-    if note:
-        rows.append(("Note du marchand", note))
-    _send(
-        BUILDNESS_CORRECTION_NOTIFY_EMAIL,
-        f"[Buildness] Demande de correction - {company_name or ''} ({doola_company_id or 'doolaCompanyId manquant'})",
-        _render_email(
-            "Nouvelle demande de correction Buildness",
-            "Un marchand demande la correction d'une information sur sa société.",
-            rows=rows,
-            callout=(
-                "doola n'a de relation directe qu'avec Xepay : relayer manuellement cette "
-                "demande à leur support si nécessaire."
-            ),
-            tone="warning",
-            eyebrow="Interne · Buildness",
-            preheader=f"Correction demandée - {company_name or ''}",
-        ),
-        log_label="BUILDNESS CORRECTION REQUEST INTERNAL EMAIL",
     )
 
 

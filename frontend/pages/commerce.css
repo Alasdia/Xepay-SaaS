@@ -262,7 +262,7 @@
 }
 
 /* État vide centré (demande du 2026-11-27, même patron visuel que
-   .mon-entreprise-empty-state dans parametres.css) - icône au-dessus,
+   l'état vide des cartes promo) - icône au-dessus,
    titre + sous-titre, bouton d'action optionnel en dessous, plutôt
    qu'un simple paragraphe aligné à gauche. Sélecteurs ".commerce-card
    .commerce-empty-*" (jamais juste ".commerce-empty-*") pour primer

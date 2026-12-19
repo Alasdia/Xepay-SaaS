@@ -304,30 +304,6 @@ ${head(0)}
 </div>
 ${tableCard(5)}`,
 
-  // Mon entreprise : bandeau de statut (icône + statut + étapes), puis
-  // récap officiel/documents à gauche, fondateur à droite (voir
-  // monEntreprise.js/render).
-  "mon-entreprise": () => `
-<div class="sk-card" style="margin-bottom: 16px;">
-  <div class="sk-inline" style="margin-bottom: 14px;">
-    <div class="sk-shimmer sk-circle"></div>
-    <div style="flex: 1;">
-      ${line(35, "sm")}
-      ${line(50, "sm")}
-    </div>
-  </div>
-  ${line(90, "sm")}
-</div>
-<div class="sk-row cols-2">
-  <div class="sk-stack">
-    ${formCard(3)}
-    ${formCard(2)}
-  </div>
-  <div class="sk-stack">
-    ${formCard(2)}
-  </div>
-</div>`,
-
   // Solde : liste des 4 soldes par source à gauche + grand solde
   // principal, historique wallet + rapports à droite (voir solde.js/
   // TEMPLATE).
@@ -455,20 +431,10 @@ ${tableCard(4)}
 ${line(25, "sm")}
 ${tableCard(4)}`,
 
-  // Carte promo Buildness (LLC US) + widget Stripe de la société (voir
+  // Widget Stripe des informations de la société (voir
   // entrepriseTemplate).
   "parametres-detail:entreprise": () => `
 ${line(25, "sm")}
-<div class="sk-card" style="margin-bottom: 24px;">
-  <div class="sk-inline">
-    <div class="sk-shimmer sk-circle"></div>
-    <div style="flex: 1;">
-      ${line(50, "sm")}
-      ${line(75, "sm")}
-    </div>
-  </div>
-  <div class="sk-shimmer sk-btn sk-w-100" style="margin-top: 16px;"></div>
-</div>
 <div class="sk-between" style="margin-bottom: 10px;">
   ${line(50, "sm")}
   ${btn("sm")}

@@ -3,18 +3,16 @@ models.ShopifyShop) - orchestration des paiements Xepay et liaison des
 commandes/factures aux métadonnées Stripe Connect pour une boutique
 Shopify connectée.
 
-NON VÉRIFIÉ contre un vrai appel sandbox (contrairement à
-services/doola_service.py, qui a pu être vérifié avec de vraies clés) :
-aucune app Shopify Partner n'existe encore pour ce projet. L'algorithme
+NON VÉRIFIÉ contre un vrai appel sandbox : aucune app Shopify Partner
+n'existe encore pour ce projet. L'algorithme
 de vérification HMAC OAuth et le endpoint d'échange de code ci-dessous
 suivent l'implémentation de référence documentée par Shopify
 (shopify.dev/docs/apps/auth/oauth) - à re-vérifier dès que de vraies
-clés SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET sont disponibles, même
-démarche que doola (doc d'abord, inspection de vrais appels ensuite).
+clés SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET sont disponibles (doc
+d'abord, inspection de vrais appels ensuite).
 
-Client HTTP asynchrone (httpx.AsyncClient), même convention que
-doola_service.py - PAS de retry automatique ici contrairement à
-_request() côté doola : un "code" d'autorisation OAuth est à usage
+Client HTTP asynchrone (httpx.AsyncClient) - PAS de retry automatique
+ici : un "code" d'autorisation OAuth est à usage
 UNIQUE, le rejouer après un éventuel timeout côté client (qui aurait pu
 malgré tout être traité côté Shopify) consommerait un code déjà utilisé
 et renverrait une erreur non représentative - une seule tentative, à
@@ -224,8 +222,8 @@ def verify_hmac(params: dict) -> bool:
     joindre en "clé=valeur" séparés par "&", puis comparer le HMAC-SHA256
     hex digest de cette chaîne (clé = SHOPIFY_CLIENT_SECRET) à la valeur
     du paramètre "hmac" - hmac.compare_digest (temps constant), jamais
-    une simple égalité de chaînes (même raison que _verify_signature,
-    routes/webhook/doola.py)."""
+    une simple égalité de chaînes.
+    """
     received = params.get("hmac")
     if not SHOPIFY_CLIENT_SECRET or not received:
         return False
@@ -262,9 +260,8 @@ async def exchange_code_for_token(shop: str, code: str) -> dict:
         return response.json()
 
     # Jamais le corps complet en warning si jamais Shopify devait un jour y
-    # faire écho (il ne le fait pas aujourd'hui) - même prudence que
-    # _LOGGED_BODY_MAX_CHARS côté doola_service, mais ici le secret
-    # (client_secret) n'est de toute façon JAMAIS dans la réponse, seul le
+    # faire écho (il ne le fait pas aujourd'hui) - par prudence, même si le
+    # secret (client_secret) n'est de toute façon JAMAIS dans la réponse, seul le
     # "code" envoyé pourrait l'être, qui est déjà consommé/sans valeur après
     # cet appel.
     logger.warning(

@@ -225,72 +225,6 @@ class VertoBeneficiaryRequest(BaseModel):
     beneficiary_postal_code: str
     beneficiary_state_or_province: str
 
-class BuildnessOnboardRequest(BaseModel):
-    # Fondateur + LLC en un seul formulaire côté UI Xepay - voir
-    # routes/buildness.py, qui scinde l'appel en create_customer (une seule
-    # fois par marchand) puis create_company (voir services/
-    # doola_service.py/doola_mock_service.py). state : code d'État US à 2
-    # lettres (ex. "DE", État de FORMATION de la LLC) - pas de validation
-    # de forme ici, doola rejette lui-même un code invalide.
-    #
-    # Champs ajoutés le 2026-11-23 (vérification contre la vraie API doola,
-    # create_customer/create_company exigent bien plus que les 5 champs
-    # d'origine) :
-    # - country : pays de RÉSIDENCE du fondateur (countryOfResidence côté
-    #   doola), ISO 3166-1 alpha-3 (ex. "FRA") - jamais le même "state" que
-    #   ci-dessus (celui-là est l'État US de formation de la LLC).
-    # - phone : E.164, utilisé à la fois comme phoneNumber du customer et
-    #   comme téléphone de l'adresse ci-dessous (requis par doola pour une
-    #   adresse de personne physique).
-    # - address_* : UNE seule adresse collectée, réutilisée à 3 endroits
-    #   côté doola (responsibleParty.address, members[0].address, et
-    #   l'adresse "business" du couple addresses[] - PAS "mailing",
-    #   corrigé le 2026-11-25 pour matcher l'exemple canonique de la doc
-    #   doola, qui associe "mailing" à provider=registeredAgent) -
-    #   doola exige ces 3 adresses séparément dans son schéma, mais rien
-    #   n'empêche qu'elles soient identiques, et demander 3 fois la même
-    #   adresse au marchand n'aurait aucune valeur ajoutée.
-    # - industry : valeur "industry" d'un code NAICS doola (voir
-    #   GET /buildness/naics-codes), à transmettre verbatim - jamais du
-    #   texte libre, doola la rejette sinon.
-    # - description : description courte de l'activité, 50 caractères max
-    #   (limite imposée par doola).
-    email: EmailStr
-    first_name: str
-    last_name: str
-    company_name: str
-    state: str
-    country: str
-    phone: str
-    address_line1: str
-    address_line2: str | None = None
-    address_city: str
-    address_region: str
-    address_postal_code: str
-    industry: str
-    description: str
-
-class BuildnessSignatureSessionRequest(BaseModel):
-    # SS4/FORM8821 : les deux seules valeurs acceptées par doola (confirmé
-    # dans sa doc le 2026-11-24) - Literal plutôt que str libre, pour que
-    # FastAPI rejette lui-même toute autre valeur en 422 plutôt que de
-    # laisser doola répondre 400 plus loin. SS4 est le cas réel courant
-    # (fondateur non-résident sans SSN) ; FORM8821 n'apparaît que sur un
-    # EIN en traitement accéléré.
-    document_type: Literal["SS4", "FORM8821"] = "SS4"
-
-class BuildnessCorrectionRequestCreate(BaseModel):
-    # field_label en texte libre plutôt qu'un enum fermé (ajouté le
-    # 2026-11-27) : doola traite ces demandes manuellement (voir
-    # BuildnessCorrectionRequest ci-dessus) - un humain lit field_label/
-    # requested_value/note, un Literal figé n'apporterait aucune garantie
-    # supplémentaire côté API et empêcherait de couvrir un champ non
-    # prévu à l'avance. L'UI (spa/views/monEntreprise.js) propose
-    # toutefois une liste de champs courants + "Autre".
-    field_label: str
-    requested_value: str
-    note: str | None = None
-
 class ShopifyStoreRequestCreate(BaseModel):
     # "note" libre et optionnel (ajouté le 2026-11-27) : seul point
     # d'entrée pour un marchand qui demande une boutique Shopify
@@ -1031,151 +965,10 @@ class Link(Base):
     def __repr__(self):
         return f"<Link id={self.id} name={self.name} amount={self.amount}>"
 
-# --- Buildness (renommé le 2026-11-22, anciennement "BildBus" - tables/
-# routes/fichiers renommés en conséquence, voir la migration dédiée et
-# routes/buildness.py ; doola_service.py/doola_mock_service.py/doola_
-# client.py gardent leur nom, nommés d'après le partenaire doola, pas le
-# produit Xepay). Création de LLC US + EIN via l'API partenaire doola -
-# prérequis pour qu'un marchand non-résident obtienne les papiers
-# nécessaires à l'activation de son compte Stripe Connect. ---
-
-class BuildnessCustomer(Base):
-    """Le "customer" doola (personne/fondateur) correspondant à un
-    workspace Xepay - distinct de la société elle-même (voir
-    BuildnessCompany). xepay_merchant_id UNIQUE : un seul customer doola
-    par marchand, jamais recréé à chaque appel - même raison que
-    UniqueConstraint("verto_company_id") sur Profile (voir
-    services/verto_service.py/routes/verto.py) : ferme la fenêtre de
-    course d'un double-clic sur "Démarrer" qui créerait sinon un second
-    customer doola orphelin à chaque tentative."""
-    __tablename__ = "buildness_customers"
-
-    id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("bncus"))
-    xepay_merchant_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
-    doola_customer_id = Column(String, unique=True, nullable=False)
-    email = Column(String, nullable=False)
-    first_name = Column(String, nullable=False)
-    last_name = Column(String, nullable=False)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-
-    companies = relationship("BuildnessCompany", back_populates="customer")
-
-
-class BuildnessCompany(Base):
-    """Une société (LLC) en cours de formation ou formée chez doola pour
-    un BuildnessCustomer. status reflète le cycle de vie côté Xepay, PAS
-    le statut brut doola (voir routes/webhook/doola.py pour le mapping
-    événement -> status) :
-    - draft : formulaire reçu côté Xepay, appel doola pas encore confirmé.
-    - submitted : create_company a réussi, doola a accusé réception.
-    - processing : doola traite la formation (État + EIN en cours).
-    - completed : LLC formée ET EIN émis (ein_number renseigné).
-    - failed : doola a rejeté ou abandonné la demande.
-
-    last_successful_step (ajouté le 2026-11-22) : dernière étape qui a
-    RÉELLEMENT réussi (draft/submitted/processing/completed - jamais
-    "failed", qui n'est pas une étape mais l'absence de la suivante) -
-    mis à jour UNIQUEMENT sur les branches de succès (routes/buildness.py,
-    routes/webhook/doola.py), jamais touché sur un échec. Un statut
-    "failed" garde donc toujours la trace du point d'arrêt réel, pour que
-    le frontend affiche le stepper à la bonne étape plutôt que de
-    supposer que l'échec a eu lieu à la toute dernière étape."""
-    __tablename__ = "buildness_companies"
-
-    id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("bnco"))
-    customer_id = Column(String, ForeignKey("buildness_customers.id"), nullable=False)
-    doola_company_id = Column(String, unique=True, nullable=True)
-    company_name = Column(String, nullable=False)
-    state = Column(String, nullable=False)
-    status = Column(String, nullable=False, default="draft")
-    last_successful_step = Column(String, nullable=True, default="draft")
-    ein_number = Column(String, nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
-
-    customer = relationship("BuildnessCustomer", back_populates="companies")
-
-    __table_args__ = (
-        Index("idx_buildness_companies_customer", "customer_id"),
-    )
-
-
-class BuildnessLlcCredit(Base):
-    """Un paiement de 500 USD confirmé (Stripe, compte PLATEFORME Xepay -
-    jamais Connect) pour UNE formation de LLC - voir routes/
-    buildness_payment.py. "paid_unused" dès la réception du webhook
-    checkout.session.completed ; "consumed" UNIQUEMENT quand ce crédit a
-    réellement servi à former une LLC (create_company a réussi côté
-    doola, voir onboard_buildness dans routes/buildness.py) - jamais sur
-    un échec, pour que le marchand puisse réessayer sans repayer."""
-    __tablename__ = "buildness_llc_credits"
-
-    id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("bnllccr"))
-    workspace_id = Column(String, ForeignKey("users.id"), nullable=False)
-    stripe_checkout_session_id = Column(String, unique=True, nullable=False)
-    status = Column(String, nullable=False, default="paid_unused")
-    buildness_company_id = Column(String, ForeignKey("buildness_companies.id"), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    consumed_at = Column(DateTime(timezone=True), nullable=True)
-
-    __table_args__ = (
-        Index("idx_buildness_credits_workspace_created", "workspace_id", "created_at"),
-        Index("idx_buildness_credits_company", "buildness_company_id"),
-    )
-
-
-class BuildnessWebhookLog(Base):
-    """Trace de chaque événement webhook doola déjà traité - event_id
-    UNIQUE est le filet de sécurité qui empêche un même événement
-    (livraison dupliquée, retry doola) d'être appliqué deux fois à
-    BuildnessCompany (voir routes/webhook/doola.py, qui vérifie d'abord
-    cette table avant tout traitement)."""
-    __tablename__ = "buildness_webhook_logs"
-
-    id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("bnwhlg"))
-    event_id = Column(String, unique=True, nullable=False)
-    event_type = Column(String, nullable=False)
-    payload = Column(JSON, nullable=True)
-    processed_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-
-
-class BuildnessCorrectionRequest(Base):
-    """Demande de correction sur une info déjà soumise à doola (adresse,
-    raison sociale, secteur, description...) - ajouté le 2026-11-27 :
-    vérifié dans la doc officielle de doola (docs.doola.com, API +
-    Embedded SDK + spec OpenAPI) qu'il n'existe AUCUN endpoint PUT/PATCH
-    pour modifier une société déjà créée, et que leur mécanisme de
-    "required actions" est exclusivement RÉACTIF (doola nous demande une
-    info précise, on ne peut jamais soumettre une correction de notre
-    propre initiative). doola n'a de relation directe qu'avec Xepay (pas
-    avec nos marchands) : cette table trace donc une demande à relayer
-    MANUELLEMENT par un humain côté Xepay vers le support doola, jamais
-    une mise à jour automatique - voir routes/buildness.py
-    (create_correction_request) et services/email_service.py
-    (send_buildness_correction_request_internal_email, envoyé à une
-    adresse interne Xepay, jamais à doola directement ni au marchand)."""
-    __tablename__ = "buildness_correction_requests"
-
-    id = Column(String, primary_key=True, default=lambda: generate_prefixed_id("bncorr"))
-    workspace_id = Column(String, ForeignKey("users.id"), nullable=False)
-    company_id = Column(String, ForeignKey("buildness_companies.id"), nullable=False)
-    field_label = Column(String, nullable=False)
-    requested_value = Column(String, nullable=False)
-    note = Column(String, nullable=True)
-    status = Column(String, nullable=False, default="pending")
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    resolved_at = Column(DateTime(timezone=True), nullable=True)
-
-    __table_args__ = (
-        Index("idx_buildness_corrections_workspace_created", "workspace_id", "created_at"),
-        Index("idx_buildness_corrections_company", "company_id"),
-    )
-
 
 class ShopifyStoreRequest(Base):
     """Demande d'une boutique Shopify "prête à l'emploi" (Buildshop) par
-    un marchand - ajouté le 2026-11-27, même esprit que
-    BuildnessCorrectionRequest ci-dessus : le transfert réel d'une
+    un marchand - ajouté le 2026-11-27 : le transfert réel d'une
     boutique pré-provisionnée (voir services/buildshop_service.py,
     backend/routes/shopify.py section "Buildshop") est une action
     PUREMENT MANUELLE (Partner Dashboard "Transfer store" - confirmé
@@ -1280,9 +1073,8 @@ class ShopifyOrderPayment(Base):
     "shopify_order_payment").
 
     UniqueConstraint(shop_domain, shopify_order_id) : SEUL filet de
-    sécurité contre une livraison dupliquée du même webhook (même
-    principe que BuildnessWebhookLog.event_id) - un doublon lève une
-    IntegrityError, rattrapée par l'appelant, jamais un second Link créé
+    sécurité contre une livraison dupliquée du même webhook - un
+    doublon lève une IntegrityError, rattrapée par l'appelant, jamais un second Link créé
     pour la même commande.
 
     marked_paid_at/xepay_reference : renseignés APRÈS coup, quand le Link

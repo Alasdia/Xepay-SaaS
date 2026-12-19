@@ -6,8 +6,8 @@
 // non : une fois la LLC formée, le bandeau llcBanner.js disparaît et
 // rien ne prend le relais.
 //
-// Mutuellement exclusif avec llcBanner.js (celui-ci exige Buildness
-// "completed", l'autre son contraire) - jamais visibles en même temps,
+// Mutuellement exclusif avec llcBanner.js (celui-ci exige une société
+// formée, l'autre son contraire) - jamais visibles en même temps,
 // mais partage son créneau (juste sous #top-banner) et le même
 // mécanisme d'offset partagé (voir shared/topBannerStack.js).
 //
@@ -29,7 +29,7 @@
 // vertébrale "payout UEMOA" du produit), indépendamment de
 // VERTO_ENABLED - ce flag ne bloque que les actions d'ÉCRITURE
 // (routes/verto.py), jamais GET /verto/status, lu ici en lecture seule.
-import { fetchBuildnessStatus } from "./buildnessStatus.js";
+import { fetchLlcStatus } from "./llcStatus.js";
 import { apiFetch } from "../core/apiClient.js";
 import { navigate } from "../core/router.js";
 import { getWorkspaceId } from "../core/state.js";
@@ -66,24 +66,23 @@ const STEPS = {
 // en masquant alors tout le bandeau : un non-owner ne peut agir sur
 // aucune de ces 3 étapes, aucune raison de l'en notifier.
 async function fetchOnboardingState() {
-  const [buildnessRes, stripeRes, vertoRes] = await Promise.all([
-    apiFetch(`/buildness/status/${encodeURIComponent(getWorkspaceId())}`),
+  const [stripeRes, vertoRes] = await Promise.all([
     apiFetch("/stripe/status"),
     apiFetch("/verto/status"),
   ]);
-  if (!buildnessRes.ok || !stripeRes.ok || !vertoRes.ok) {
+  if (!stripeRes.ok || !vertoRes.ok) {
     throw new Error("Statut d'onboarding indisponible.");
   }
-  const [buildness, stripe, verto] = await Promise.all([
-    buildnessRes.json(),
+  const [llc, stripe, verto] = await Promise.all([
+    fetchLlcStatus(),
     stripeRes.json(),
     vertoRes.json(),
   ]);
-  return { buildness, stripe, verto };
+  return { llc, stripe, verto };
 }
 
-function nextStepKey({ buildness, stripe, verto }) {
-  if (buildness.status !== "completed") return null; // Pris en charge par llcBanner.js.
+function nextStepKey({ llc, stripe, verto }) {
+  if (llc.status !== "completed") return null; // Pris en charge par llcBanner.js.
   if (!verto.usd_account_number) return "verto";
   const stripeReady = Boolean(stripe.stripe && stripe.stripe.charges_enabled && stripe.stripe.payouts_enabled);
   if (!stripeReady) return "stripe";

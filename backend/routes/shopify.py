@@ -79,7 +79,6 @@ from backend.models import (
     WorkspaceUser,
     generate_prefixed_id,
 )
-from backend.routes.buildness import _get_latest_company
 from backend.security import create_shopify_state_token, decode_shopify_state_token, decrypt_secret, encrypt_secret
 from backend.services.email_service import send_shopify_payment_link_email, send_shopify_store_request_internal_email
 from backend.services.shopify_order_sync_service import count_unsynced_paid_orders, reconcile_unsynced_shopify_payments
@@ -578,7 +577,7 @@ async def disconnect_shopify(
 
 
 # Demande d'une boutique Shopify "prête à l'emploi" (ajouté le
-# 2026-11-27, même esprit que /buildness/correction-request plus haut
+# 2026-11-27
 # dans ce fichier) : le transfert réel d'une boutique Buildshop déjà
 # provisionnée (voir services/buildshop_service.py, section "Buildshop"
 # plus bas dans ce fichier) reste une action PUREMENT MANUELLE (Partner
@@ -1376,29 +1375,13 @@ async def shopify_readiness(
     # Ce check reflète UNIQUEMENT ce que Shopify retourne pour l'adresse
     # de facturation de la boutique (lu en direct via l'API à chaque
     # appel, jamais une déduction) - son statut ne doit jamais dépendre
-    # de la présence ou de l'absence d'une LLC Buildness en base Xepay.
-    # La comparaison avec Buildness, quand une LLC y existe, n'est
-    # qu'une information complémentaire - corrigé le 2026-11-25 après
-    # plusieurs retours : les premières versions faisaient encore
-    # dépendre le statut de la base Xepay, à l'inverse de l'objectif du
-    # check (afficher la config réelle de la boutique, pas l'état de
-    # notre propre DB).
-    company = _get_latest_company(db, membership.workspace_id)
-    company_formed = company and company.status == "completed"
-
+    # de l'état de notre propre base, à l'inverse de l'objectif du check
+    # (afficher la config réelle de la boutique).
     if shop_legal_name:
         detail = f"Entité enregistrée sur Shopify : \"{shop_legal_name}\"."
         if shop_address_line:
             detail += f" Adresse : {shop_address_line}."
-        status = "ok"
-        if company_formed:
-            names_match = shop_legal_name.lower() == company.company_name.strip().lower()
-            if names_match:
-                detail += f" Correspond à la LLC Buildness (\"{company.company_name}\", {company.state})."
-            else:
-                status = "warning"
-                detail += f" Ne correspond pas à la LLC Buildness (\"{company.company_name}\", {company.state}) - mettez à jour l'adresse de facturation dans l'admin Shopify (Paramètres > Détails de la boutique) si besoin."
-        checks.append(_check("llc_alignment", "Entité juridique de la boutique", status, detail))
+        checks.append(_check("llc_alignment", "Entité juridique de la boutique", "ok", detail))
     else:
         checks.append(_check(
             "llc_alignment", "Entité juridique de la boutique", "warning",

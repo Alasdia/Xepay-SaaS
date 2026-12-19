@@ -65,7 +65,6 @@ CAPABILITY_DEFAULTS = {
     "manage_team": "admin",                   # /invites, /users (POST/PUT/DELETE/toggle)
     "withdraw_funds": "owner",                # /withdraw, /withdraw/{id}/process, /withdrawals
     "export_reports": "manager",              # /reports/financial, /reports/connect-session
-    "manage_company_formation": "owner",      # /buildness/onboard, /buildness/status/{merchant_id} (routes/buildness.py)
     "manage_shopify_integration": "owner",    # GET /shopify/install, /shopify/status (routes/shopify.py)
     "view_shopify_data": "manager",           # GET /shopify/products, /orders, /customers, /draft-orders (routes/shopify.py)
     "manage_shopify_data": "manager",         # POST/PATCH /shopify/customers, /products, /orders/{id}/cancel (routes/shopify.py)
@@ -81,7 +80,6 @@ CAPABILITY_LABELS = {
     "manage_team": ("Gérer l'équipe", "Inviter, changer le rôle, suspendre ou supprimer un membre."),
     "withdraw_funds": ("Retirer des fonds", "Initier et traiter un retrait depuis le solde disponible."),
     "export_reports": ("Exporter des rapports", "Télécharger un rapport financier ou ouvrir le rapport Stripe intégré."),
-    "manage_company_formation": ("Créer une LLC (Buildness)", "Démarrer la formation d'une LLC américaine et consulter son avancement (EIN, documents)."),
     "manage_shopify_integration": ("Connecter une boutique Shopify", "Lier une boutique Shopify au workspace pour encaisser ses commandes via Xepay."),
     "view_shopify_data": ("Consulter les données Shopify", "Voir les produits, commandes et clients de la boutique Shopify connectée (onglet Commerce)."),
     "manage_shopify_data": ("Modifier les données Shopify", "Créer/modifier des clients et produits, et annuler des commandes sur la boutique Shopify connectée."),
