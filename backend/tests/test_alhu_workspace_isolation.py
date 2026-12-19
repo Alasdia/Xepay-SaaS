@@ -8,7 +8,7 @@ sur un autre workspace") - 2 angles distincts :
    requête LLM ne doit être tentée dans ce cas (mocké et vérifié
    explicitement).
 2. Niveau OUTIL : get_balance/get_recent_transactions/
-   get_buildness_status/get_stripe_connect_status, appelés directement
+   get_stripe_connect_status, appelés directement
    avec 2 workspace_id réels distincts (chacun avec ses propres
    données), ne doivent JAMAIS renvoyer les données de l'autre - testé
    sans dépendre du LLM (non déterministe), qui n'intervient pas dans
@@ -29,8 +29,6 @@ from sqlalchemy.pool import StaticPool
 from backend.database import Base, get_db
 from backend.auth import get_current_user
 from backend.models import (
-    BuildnessCompany,
-    BuildnessCustomer,
     UserDB,
     Wallet,
     WalletTransaction,
@@ -176,24 +174,6 @@ class AlhuToolWorkspaceIsolationTests(unittest.TestCase):
             amount=40, status="success", reference=f"ref-b-1-{id(self)}", description="Paiement B",
         ))
 
-        customer_a = BuildnessCustomer(
-            xepay_merchant_id=self.workspace_a, doola_customer_id=f"doola-cus-a-{id(self)}",
-            email="a@example.com", first_name="A", last_name="Founder",
-        )
-        customer_b = BuildnessCustomer(
-            xepay_merchant_id=self.workspace_b, doola_customer_id=f"doola-cus-b-{id(self)}",
-            email="b@example.com", first_name="B", last_name="Founder",
-        )
-        self.db.add_all([customer_a, customer_b])
-        self.db.flush()
-        self.db.add(BuildnessCompany(
-            customer_id=customer_a.id, company_name="Wave A LLC", state="WY",
-            status="completed", ein_number="11-1111111",
-        ))
-        self.db.add(BuildnessCompany(
-            customer_id=customer_b.id, company_name="Wave B LLC", state="DE",
-            status="not_started",
-        ))
         self.db.commit()
 
     def tearDown(self):
@@ -210,14 +190,6 @@ class AlhuToolWorkspaceIsolationTests(unittest.TestCase):
         self.assertEqual(result_a["transactions"][0]["description"], "Paiement A")
         self.assertEqual(len(result_b["transactions"]), 1)
         self.assertEqual(result_b["transactions"][0]["description"], "Paiement B")
-
-    def test_get_buildness_status_never_crosses_workspace(self):
-        result_a = alhu_service._get_buildness_status(self.db, self.workspace_a)
-        result_b = alhu_service._get_buildness_status(self.db, self.workspace_b)
-        self.assertEqual(result_a["company_name"], "Wave A LLC")
-        self.assertEqual(result_a["status"], "completed")
-        self.assertEqual(result_b["company_name"], "Wave B LLC")
-        self.assertEqual(result_b["status"], "not_started")
 
     def test_unknown_workspace_id_never_falls_back_to_someone_elses_data(self):
         """Un workspace_id qui n'existe nulle part (jamais le cas en

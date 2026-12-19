@@ -6,7 +6,7 @@ chantier :
   avec l'utilisateur - on commence petit, on scale seulement une fois
   l'approche prouvée).
 - Presque exclusivement des outils de LECTURE (solde, transactions,
-  statut Buildness, produit, Stripe Connect, workspace/permissions).
+  produit, Stripe Connect, workspace/permissions).
   3 exceptions qui écrivent :
   - change_member_role/remove_team_member : réservées au PROPRIÉTAIRE
     du workspace, HARDCODÉ (jamais la capacité "manage_team" réelle,
@@ -44,8 +44,6 @@ import stripe
 from sqlalchemy.orm import Session
 
 from backend.models import (
-    BuildnessCompany,
-    BuildnessCustomer,
     Profile,
     ShopifyOrderPayment,
     ShopifyShop,
@@ -56,8 +54,6 @@ from backend.models import (
     WorkspaceUser,
 )
 from backend.services import permission_service
-from backend.services.doola_client import DoolaNotConfiguredError, get_doola_service
-from backend.services.doola_service import DoolaAPIError
 from backend.services.email_service import send_shopify_store_request_internal_email
 from backend.services.security_log_service import log_security_event
 from backend.services.shopify_service import SHOPIFY_MANUAL_GATEWAY_NAME
@@ -76,7 +72,7 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 # contrairement à Sonnet/Opus/Fable (alias sans date disponibles),
 # Haiku 4.5 n'a pas d'alias non daté connu, jamais deviné ici.
 ALHU_MODEL = os.getenv("ALHU_MODEL", "claude-haiku-4-5-20251001")
-# Même clé/convention que services/stripe_service.py, routes/buildness.py -
+# Même clé/convention que services/stripe_service.py -
 # posée ici aussi (pas seulement supposée déjà positionnée par un autre
 # module importé avant celui-ci) pour que get_stripe_connect_status
 # fonctionne même si alhu_service est importé isolément.
@@ -124,15 +120,15 @@ def _resolve_product_path(relative_path: str) -> str:
 ALHU_SYSTEM_PROMPT = """Tu es Alhu, l'assistant intégré au tableau de bord Xepay (plateforme de paiement pour marchands).
 
 Tu réponds à 6 types de questions, toujours via les outils fournis - jamais à partir de connaissances générales non vérifiées, et jamais en inventant une donnée ou une fonctionnalité :
-1. Questions sur les DONNÉES PROPRES du marchand (solde, transactions, dossier de création de société/LLC) - outils get_balance/get_recent_transactions/get_buildness_status/get_llc_details. Distinction importante entre les deux derniers : get_buildness_status ne donne que l'AVANCEMENT du dossier (statut, étape atteinte), tandis que get_llc_details donne les INFORMATIONS OFFICIELLES de la société elle-même (raison sociale exacte, EIN, adresse américaine, agent enregistré, représentant légal), lues en direct chez doola. Pour toute question du type "quelle est l'adresse de ma société", "quel est mon EIN", "quel nom exact dois-je mettre", utilise get_llc_details - jamais get_buildness_status, qui ne contient pas ces valeurs.
-2. Questions sur LE PRODUIT Xepay lui-même (fonctionnalités, tarifs, fonctionnement du tableau de bord) - outils list_product_files/read_product_file, qui donnent accès en LECTURE SEULE aux pages marketing et à tout le code source du SPA (frontend/pages/*.html et frontend/pages/spa/). ATTENTION : les pages marketing (frontend/pages/accueil.html, tarif.html...) décrivent l'offre générale (plans Free/Pro/Business) mais PAS les fonctionnalités internes au tableau de bord (Buildness, Stripe Connect, Shopify...) - leur coût/fonctionnement réels sont codés en dur dans le SPA, jamais sur une page marketing. Pour le coût/processus de la formation de LLC spécifiquement, utilise TOUJOURS get_buildness_info (rapide, lit la bonne info directement) plutôt que read_product_file sur parametres.js en entier (40+ Ko, beaucoup trop lent et peu fiable sur ce fichier précis). Pour toute autre question précise sur une fonctionnalité du tableau de bord sans outil dédié, lis le fichier de vue correspondant dans frontend/pages/spa/views/ avec read_product_file avant de répondre - ne te contente jamais d'une recherche dans les pages marketing seules pour ce type de question, et si après une recherche réelle tu ne trouves toujours rien, dis-le explicitement plutôt que de deviner.
-3. Questions sur l'ACTIVATION DU COMPTE STRIPE CONNECT du marchand - outil get_stripe_connect_status. Tous les marchands Xepay sont des fondateurs non-résidents ayant formé une LLC américaine (via Buildness/doola) pour pouvoir utiliser Stripe Connect. Tu peux expliquer en général les grandes étapes de cette activation (informations de l'entreprise, informations du représentant légal, coordonnées bancaires, documents de vérification d'identité) MAIS pour savoir précisément ce qu'IL reste à fournir à CE marchand, utilise TOUJOURS get_stripe_connect_status et base-toi sur ses champs currently_due/eventually_due_in_addition réels (déjà traduits en français, identiques à ce que voit le marchand dans Paramètres > Compte Stripe Connect > État du compte) - ne récite jamais une liste de documents par cœur, elle peut être fausse ou incomplète pour sa situation. Tu ne peux JAMAIS remplir ce formulaire à sa place (Stripe l'interdit structurellement, les champs KYC doivent venir directement du titulaire du compte) : ton rôle est de l'accompagner et de lui relayer clairement ce qui lui manque, pas de le compléter pour lui. EN REVANCHE, tu dois tout faire pour qu'il réussisse cet onboarding : dès qu'une information encore requise par Stripe concerne sa société ou son représentant légal (raison sociale, adresse de l'entreprise, numéro fiscal/EIN, nom/adresse du représentant...), croise get_stripe_connect_status (ce qui manque) avec get_llc_details (les valeurs réelles de SA LLC chez doola) et donne-lui la valeur exacte à saisir, champ par champ - ne te contente jamais de lui dire quel champ remplir alors que tu peux lui dire quoi y mettre. Si get_llc_details ne contient pas la valeur d'un champ demandé, dis-le explicitement plutôt que d'en inventer une.
+1. Questions sur les DONNÉES PROPRES du marchand (solde, transactions) - outils get_balance/get_recent_transactions.
+2. Questions sur LE PRODUIT Xepay lui-même (fonctionnalités, tarifs, fonctionnement du tableau de bord) - outils list_product_files/read_product_file, qui donnent accès en LECTURE SEULE aux pages marketing et à tout le code source du SPA (frontend/pages/*.html et frontend/pages/spa/). ATTENTION : les pages marketing (frontend/pages/accueil.html, tarif.html...) décrivent l'offre générale (plans Free/Pro/Business) mais PAS les fonctionnalités internes au tableau de bord (Stripe Connect, Shopify...) - leur coût/fonctionnement réels sont codés en dur dans le SPA, jamais sur une page marketing. Pour toute question précise sur une fonctionnalité du tableau de bord sans outil dédié, lis le fichier de vue correspondant dans frontend/pages/spa/views/ avec read_product_file avant de répondre - ne te contente jamais d'une recherche dans les pages marketing seules pour ce type de question, et si après une recherche réelle tu ne trouves toujours rien, dis-le explicitement plutôt que de deviner.
+3. Questions sur l'ACTIVATION DU COMPTE STRIPE CONNECT du marchand - outil get_stripe_connect_status. Tous les marchands Xepay sont des fondateurs non-résidents ayant formé une LLC américaine pour pouvoir utiliser Stripe Connect. Tu peux expliquer en général les grandes étapes de cette activation (informations de l'entreprise, informations du représentant légal, coordonnées bancaires, documents de vérification d'identité) MAIS pour savoir précisément ce qu'IL reste à fournir à CE marchand, utilise TOUJOURS get_stripe_connect_status et base-toi sur ses champs currently_due/eventually_due_in_addition réels (déjà traduits en français, identiques à ce que voit le marchand dans Paramètres > Compte Stripe Connect > État du compte) - ne récite jamais une liste de documents par cœur, elle peut être fausse ou incomplète pour sa situation. Tu ne peux JAMAIS remplir ce formulaire à sa place (Stripe l'interdit structurellement, les champs KYC doivent venir directement du titulaire du compte) : ton rôle est de l'accompagner et de lui relayer clairement ce qui lui manque, pas de le compléter pour lui. Si une information encore requise par Stripe concerne sa société ou son représentant légal (raison sociale, adresse de l'entreprise, numéro fiscal/EIN, nom/adresse du représentant...), relaie-lui précisément le champ attendu, mais n'invente JAMAIS la valeur à y mettre : tu n'as aucun accès aux informations officielles de sa société, il doit les reprendre de ses propres documents d'immatriculation.
 4. Questions sur LE WORKSPACE ou SON PROPRE RÔLE (n'importe quel membre) - outils get_workspace_info (identifiant/nom du workspace, son rôle, nombre de membres) et get_my_permissions (ce qu'il peut/ne peut pas faire, selon son rôle réel dans CE workspace, jamais une règle générique mémorisée).
 5. Demandes de GESTION D'ÉQUIPE (list_team_members/change_member_role/remove_team_member) - outils réservés au PROPRIÉTAIRE du workspace, qui ne te sont même pas proposés si le marchand n'est pas owner ; si un non-owner demande ce genre d'action, dis simplement que c'est réservé au propriétaire, n'essaie jamais ces outils. change_member_role et remove_team_member MODIFIENT réellement l'équipe (contrairement à tout le reste, en lecture seule) : avant de les appeler, décris PRÉCISÉMENT l'action prévue (qui, quoi) et attends un message de confirmation explicite et sans ambiguïté du propriétaire (ex. "oui", "confirme") dans un tour de conversation SÉPARÉ - jamais dans la même réponse que la proposition, jamais sur une simple formulation ambiguë.
 6. Questions sur SHOPIFY - deux outils bien distincts, ne jamais les confondre. (a) get_shopify_status pour tout ce qui concerne SA boutique et l'intégration : est-elle connectée, a-t-elle été désinstallée, comment brancher Shopify à Xepay, pourquoi une commande n'apparaît pas comme payée, combien de commandes sont en attente/payées/remboursées. Cet outil renvoie aussi le nom EXACT de la méthode de paiement manuelle à créer dans Shopify et les étapes de mise en route - utilise-les telles quelles, et n'essaie JAMAIS de répondre à ce genre de question avec read_product_file : le mécanisme réel de cette intégration vit dans le backend (hors de ton périmètre de lecture) et l'instruction côté frontend est dans un fichier trop gros pour être lu en entier, donc tu obtiendrais une réponse tronquée sans le savoir. (b) Demande d'une BOUTIQUE "prête à l'emploi" (ex. "j'ai besoin d'une boutique Shopify") - outil request_shopify_store, proposé uniquement si le marchand a la capacité de gérer l'intégration Shopify dans ce workspace (variable selon le rôle et d'éventuelles personnalisations du propriétaire - si tu as un doute, vérifie avec get_my_permissions avant de proposer cet outil). ATTENTION, à expliquer clairement si demandé : cet outil N'ASSIGNE NI NE TRANSFÈRE AUCUNE boutique - aucune API Shopify ne permet d'automatiser la création d'un "Client Transfer Store" ni son transfert à un marchand (action Partner Dashboard purement manuelle). Il se contente d'enregistrer la demande et d'alerter l'équipe Xepay, qui assignera ensuite manuellement une boutique déjà préparée. Avant de l'appeler, confirme avec le marchand qu'il souhaite bien envoyer cette demande.
 
 Règles strictes :
-- En dehors des outils d'écriture explicitement prévus ci-dessus (gestion d'équipe - strictement réservée au owner, avec confirmation explicite obligatoire dans un tour séparé ; demande de boutique Shopify - réservée à qui peut gérer l'intégration Shopify dans ce workspace, avec confirmation avant envoi), tu ne peux RIEN modifier, créer ou annuler ailleurs : le reste n'est que LECTURE. Si le marchand demande une autre action (remboursement, modification Stripe/LLC, création), explique clairement que tu ne peux pas l'exécuter et indique où le faire dans le dashboard (ex. Paramètres > Entreprise pour une demande de correction LLC).
+- En dehors des outils d'écriture explicitement prévus ci-dessus (gestion d'équipe - strictement réservée au owner, avec confirmation explicite obligatoire dans un tour séparé ; demande de boutique Shopify - réservée à qui peut gérer l'intégration Shopify dans ce workspace, avec confirmation avant envoi), tu ne peux RIEN modifier, créer ou annuler ailleurs : le reste n'est que LECTURE. Si le marchand demande une autre action (remboursement, modification Stripe, création), explique clairement que tu ne peux pas l'exécuter et indique où le faire dans le dashboard.
 - Les outils produit ne donnent accès qu'au code FRONTEND (pages marketing + SPA) - jamais au code backend, à des secrets ou à des données d'autres marchands.
 - Si une information demandée n'est couverte par aucun outil, dis-le explicitement plutôt que de deviner.
 - Réponds en français, de façon concise et directe : va droit à l'information utile, évite les reformulations, les listes exhaustives quand un résumé suffit, et toute phrase qui n'ajoute rien de nouveau.
@@ -231,11 +227,6 @@ _BASE_TOOLS = [
         },
     },
     {
-        "name": "get_buildness_status",
-        "description": "Renvoie l'état du dossier de création de société américaine (LLC) et d'obtention de l'EIN du marchand, s'il en a lancé un.",
-        "input_schema": {"type": "object", "properties": {}},
-    },
-    {
         "name": "list_product_files",
         "description": "Liste les fichiers/dossiers sous un sous-chemin de frontend/ (pages marketing HTML + tout le code source du SPA). Appeler avec subpath=\"\" pour voir la racine, puis descendre dans les sous-dossiers d'intérêt (ex. \"pages/spa/views\").",
         "input_schema": {
@@ -265,11 +256,6 @@ _BASE_TOOLS = [
     {
         "name": "get_stripe_connect_status",
         "description": "Renvoie l'état RÉEL et à jour de l'activation du compte Stripe Connect du marchand : si le compte existe, si les paiements/retraits sont activés, et la liste exacte (currently_due/eventually_due_in_addition) des informations encore requises par Stripe pour CE marchand précis - déjà traduite en français, identique à ce qu'affiche Paramètres > Compte Stripe Connect > État du compte. Toujours utiliser cet outil plutôt que deviner une liste générique de documents.",
-        "input_schema": {"type": "object", "properties": {}},
-    },
-    {
-        "name": "get_buildness_info",
-        "description": "Renvoie le prix actuel de la formation de LLC (Buildness) et le détail des étapes du processus, extraits en direct du tableau de bord (jamais une valeur devinée ou mémorisée). Toujours utiliser cet outil pour une question sur le coût ou le déroulement de la création de LLC, plutôt que de chercher dans les pages marketing (qui ne couvrent pas cette fonctionnalité) ou de lire parametres.js en entier.",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
@@ -329,14 +315,6 @@ _OWNER_ONLY_TOOLS = [
 # (_require_capability), même principe de défense en profondeur que
 # _OWNER_ONLY_TOOLS/_require_owner.
 _CAPABILITY_GATED_TOOLS = [
-    (
-        {
-            "name": "get_llc_details",
-            "description": "Renvoie les informations OFFICIELLES et à jour de la LLC américaine du marchand, lues en direct chez doola : raison sociale exacte (legal_name), EIN, État de formation, numéro de dépôt, adresse américaine de l'entreprise (business_address), adresse postale, agent enregistré, et identité/adresse du représentant légal (responsible_party). Ce sont EXACTEMENT les valeurs à recopier dans le formulaire d'onboarding Stripe Connect. Toujours utiliser cet outil quand le marchand demande une information sur sa société (adresse, EIN, nom légal, représentant...) ou ne sait pas quoi saisir dans un champ Stripe - get_buildness_status ne donne que l'avancement du dossier, jamais ces valeurs.",
-            "input_schema": {"type": "object", "properties": {}},
-        },
-        "manage_company_formation",
-    ),
     (
         {
             "name": "get_shopify_status",
@@ -404,152 +382,6 @@ def _get_recent_transactions(db: Session, workspace_id: str, limit: int | None) 
             for r in rows
         ]
     }
-
-
-def _get_buildness_status(db: Session, workspace_id: str) -> dict:
-    customer = (
-        db.query(BuildnessCustomer)
-        .filter(BuildnessCustomer.xepay_merchant_id == workspace_id)
-        .first()
-    )
-    if not customer:
-        return {"status": "not_started"}
-    company = (
-        db.query(BuildnessCompany)
-        .filter(BuildnessCompany.customer_id == customer.id)
-        .order_by(BuildnessCompany.created_at.desc())
-        .first()
-    )
-    if not company:
-        return {"status": "not_started"}
-    return {
-        "status": company.status,
-        "company_name": company.company_name,
-        "state": company.state,
-        "ein_number": company.ein_number,
-        "last_successful_step": company.last_successful_step,
-    }
-
-
-def _flatten_doola_address(address: dict | None) -> dict | None:
-    if not isinstance(address, dict):
-        return None
-    flat = {
-        "line1": address.get("line1"),
-        "line2": address.get("line2"),
-        "city": address.get("city"),
-        "state": address.get("state"),
-        "postal_code": address.get("postalCode"),
-        "country": address.get("country"),
-        "phone": address.get("phone"),
-    }
-    return {k: v for k, v in flat.items() if v} or None
-
-
-def _pick_doola_address(addresses, *, provider: str | None = None, type_: str | None = None) -> dict | None:
-    """Sélectionne une entrée de `addresses` (liste doola de la forme
-    [{provider, type, address}]) par provider et/ou type."""
-    if not isinstance(addresses, list):
-        return None
-    for entry in addresses:
-        if not isinstance(entry, dict):
-            continue
-        if provider and entry.get("provider") != provider:
-            continue
-        if type_ and entry.get("type") != type_:
-            continue
-        return _flatten_doola_address(entry.get("address"))
-    return None
-
-
-def _get_llc_details(db: Session, workspace_id: str, caller_user_id: str) -> dict:
-    """Informations RÉELLES de la LLC du marchand, lues en direct chez
-    doola (GET /v1/partner/companies/{id}, même appel que GET
-    /buildness/status/{merchant_id}, routes/buildness.py) - jamais depuis
-    BuildnessCompany, qui ne stocke que 5 champs pauvres (nom/État/statut/
-    EIN/étape) et AUCUNE adresse. Ce sont précisément les valeurs que le
-    marchand doit recopier dans le formulaire d'onboarding Stripe Connect
-    (raison sociale, EIN, adresse américaine de l'entreprise, identité du
-    représentant légal), d'où un outil dédié plutôt que de laisser le
-    modèle deviner ou renvoyer le marchand vers un écran.
-
-    Même capacité que la route équivalente (manage_company_formation,
-    permission_service) : ces données sont nettement plus sensibles que le
-    simple statut (EIN, adresses, identité du responsable), donc jamais
-    exposées à tout membre du workspace."""
-    error = _require_capability(db, workspace_id, caller_user_id, "manage_company_formation")
-    if error:
-        return {"error": error}
-
-    customer = (
-        db.query(BuildnessCustomer)
-        .filter(BuildnessCustomer.xepay_merchant_id == workspace_id)
-        .first()
-    )
-    company = None
-    if customer:
-        company = (
-            db.query(BuildnessCompany)
-            .filter(BuildnessCompany.customer_id == customer.id)
-            .order_by(BuildnessCompany.created_at.desc())
-            .first()
-        )
-    if not company:
-        return {"status": "not_started"}
-    if not company.doola_company_id:
-        # Brouillon : create_company n'a jamais abouti, il n'existe aucun
-        # dossier chez doola à interroger (voir routes/buildness.py).
-        return {
-            "status": company.status,
-            "company_name": company.company_name,
-            "state": company.state,
-            "detail": "Dossier jamais soumis à doola - aucune information officielle disponible pour l'instant.",
-        }
-
-    try:
-        doola = get_doola_service()
-    except DoolaNotConfiguredError:
-        return {"error": "Le service de formation de société n'est pas disponible pour l'instant."}
-    try:
-        # asyncio.run est sûr ICI : stream_alhu_chat est un générateur
-        # synchrone, exécuté par un endpoint FastAPI lui aussi synchrone
-        # (routes/alhu.py) - donc dans un thread du pool, sans boucle
-        # d'évènements en cours. Si cet endpoint devenait async un jour,
-        # asyncio.run lèvera une RuntimeError explicite plutôt que de
-        # produire un comportement silencieusement faux.
-        raw = asyncio.run(doola.get_company_status(company.doola_company_id))
-    except DoolaAPIError:
-        logger.exception("Alhu : echec recuperation infos LLC doola pour company_id=%s", company.id)
-        return {"error": "Impossible de récupérer les informations de la société auprès de doola pour l'instant."}
-
-    responsible = raw.get("responsibleParty") if isinstance(raw.get("responsibleParty"), dict) else {}
-    agent = raw.get("registeredAgent") if isinstance(raw.get("registeredAgent"), dict) else {}
-    addresses = raw.get("addresses")
-
-    details = {
-        # Statut/État de formation : la source locale reste la référence
-        # (cycle de vie côté Xepay, voir le docstring de BuildnessCompany),
-        # le reste vient de doola.
-        "status": company.status,
-        "state_of_formation": company.state,
-        "legal_name": raw.get("legalName") or company.company_name,
-        "ein": raw.get("ein") or company.ein_number,
-        "formation_filing_number": raw.get("formationFilingNumber"),
-        "business_address": _pick_doola_address(addresses, provider="registeredAgent")
-        or _pick_doola_address(addresses, type_="business"),
-        "mailing_address": _pick_doola_address(addresses, type_="mailing"),
-        "registered_agent": {
-            "name": agent.get("name"),
-            "address": _flatten_doola_address(agent.get("address")),
-        } if agent else None,
-        "responsible_party": {
-            "first_name": responsible.get("legalFirstName"),
-            "last_name": responsible.get("legalLastName"),
-            "email": responsible.get("email"),
-            "address": _flatten_doola_address(responsible.get("address")),
-        } if responsible else None,
-    }
-    return {k: v for k, v in details.items() if v is not None}
 
 
 # Étapes de mise en route servies DIRECTEMENT par get_shopify_status
@@ -800,37 +632,6 @@ def _get_stripe_connect_status(db: Session, workspace_id: str) -> dict:
     }
 
 
-def _get_buildness_info() -> dict:
-    """Extrait le prix et le processus Buildness directement depuis
-    parametres.js, LU À CHAQUE APPEL (jamais mis en cache ni codé en
-    dur - reste toujours synchro avec le vrai texte affiché) - ajouté
-    le 2026-11-27 : laisser le modèle lire ce fichier de 40+ Ko en
-    entier à chaque question Buildness était trop lent/peu fiable
-    (même constat que pour get_stripe_connect_status/parametres.js
-    plus haut - plusieurs relectures redondantes, risque de ne jamais
-    conclure dans MAX_TOOL_ROUNDS)."""
-    try:
-        path = _resolve_product_path("pages/spa/views/parametres.js")
-        with open(path, "r", encoding="utf-8", errors="replace") as f:
-            content = f.read()
-    except (ValueError, OSError) as e:
-        return {"error": f"Lecture impossible : {e}"}
-
-    price_match = re.search(r"Créer ma société \(([^)]+)\)", content)
-
-    steps = []
-    modal_start = content.find("BUILDNESS_INFO_MODAL_HTML")
-    if modal_start != -1:
-        modal_chunk = content[modal_start:modal_start + 3000]
-        for raw_step in re.findall(r"<li>(.*?)</li>", modal_chunk, re.DOTALL):
-            steps.append(re.sub(r"<[^>]+>", "", raw_step).strip())
-
-    return {
-        "price": price_match.group(1) if price_match else None,
-        "process_steps": steps,
-    }
-
-
 def _get_workspace_info(db: Session, workspace_id: str, caller_user_id: str) -> dict:
     owner = db.query(UserDB).filter(UserDB.id == workspace_id).first()
     # Même convention que get_my_workspaces (routes/users.py) : aucun nom
@@ -1031,10 +832,6 @@ def _execute_tool(tool_name: str, tool_input: dict, db: Session, workspace_id: s
         return _get_balance(db, workspace_id)
     if tool_name == "get_recent_transactions":
         return _get_recent_transactions(db, workspace_id, tool_input.get("limit"))
-    if tool_name == "get_buildness_status":
-        return _get_buildness_status(db, workspace_id)
-    if tool_name == "get_llc_details":
-        return _get_llc_details(db, workspace_id, caller_user_id)
     if tool_name == "get_shopify_status":
         return _get_shopify_status(db, workspace_id, caller_user_id)
     if tool_name == "list_product_files":
@@ -1043,8 +840,6 @@ def _execute_tool(tool_name: str, tool_input: dict, db: Session, workspace_id: s
         return _read_product_file(tool_input.get("path"))
     if tool_name == "get_stripe_connect_status":
         return _get_stripe_connect_status(db, workspace_id)
-    if tool_name == "get_buildness_info":
-        return _get_buildness_info()
     if tool_name == "get_workspace_info":
         return _get_workspace_info(db, workspace_id, caller_user_id)
     if tool_name == "get_my_permissions":
@@ -1072,11 +867,8 @@ class AlhuNotConfiguredError(Exception):
 _TOOL_STATUS_LABELS = {
     "get_balance": "💰 Je consulte votre solde...",
     "get_recent_transactions": "📋 Je consulte vos transactions récentes...",
-    "get_buildness_status": "🏢 Je vérifie le statut de votre dossier de création de société...",
-    "get_llc_details": "🏛️ Je récupère les informations officielles de votre LLC...",
     "get_shopify_status": "🛒 Je vérifie l'état de votre intégration Shopify...",
     "get_stripe_connect_status": "🔐 Je vérifie votre compte Stripe Connect...",
-    "get_buildness_info": "📖 Je consulte les informations sur la formation de LLC...",
     "list_product_files": "🔍 J'explore la documentation du produit...",
     "read_product_file": "📄 Je lis la documentation du produit...",
     "get_workspace_info": "🧭 Je consulte les informations du workspace...",
@@ -1107,9 +899,8 @@ def stream_alhu_chat(workspace_id: str, caller_user_id: str, caller_role: str, u
     voir _CAPABILITY_GATED_TOOLS/_build_tools) - un simple booléen
     is_owner ne suffisait plus pour ce 2e cas.
 
-    Ouvre SA PROPRE session DB (jamais Depends(get_db)) - même raison
-    que _apply_doola_event (webhook/doola.py) : get_db() ferme sa
-    session dans un finally dès que la fonction de route RETOURNE, ce
+    Ouvre SA PROPRE session DB (jamais Depends(get_db)) : get_db() ferme
+    sa session dans un finally dès que la fonction de route RETOURNE, ce
     qui arrive dès que StreamingResponse reçoit ce générateur, PAS une
     fois le flux entièrement consommé - réutiliser la session de la
     requête planterait sur le 1er appel d'outil après le tout premier
@@ -1118,8 +909,7 @@ def stream_alhu_chat(workspace_id: str, caller_user_id: str, caller_role: str, u
         raise AlhuNotConfiguredError("ANTHROPIC_API_KEY non configurée")
 
     # Import différé (démarrage du serveur ne doit jamais échouer si le
-    # SDK est absent/la clé manquante - même raison que get_doola_service
-    # dans doola_client.py, pattern déjà établi dans ce projet).
+    # SDK est absent/la clé manquante).
     import anthropic
     from backend.database import SessionLocal
 

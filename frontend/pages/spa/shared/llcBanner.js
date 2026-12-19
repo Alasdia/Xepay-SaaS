@@ -13,10 +13,11 @@
 // bandeau postLlcOnboardingBanner.js, mutuellement exclusif avec
 // celui-ci - jamais visibles en même temps, mais chacun recalcule le
 // total à partir de TOUS les bandeaux empilés, pas seulement le sien).
-// Jamais masqué/fermable tant que le dossier n'est pas "completed" :
-// trop important pour dépendre d'un marchand qui le fermerait une fois
-// et l'oublierait.
-import { fetchBuildnessStatus } from "./buildnessStatus.js";
+// Jamais masqué/fermable tant que la société n'est pas formée : trop
+// important pour dépendre d'un marchand qui le fermerait une fois et
+// l'oublierait. L'état vient de shared/llcStatus.js - c'est là que
+// l'iFrame doola se branchera.
+import { fetchLlcStatus } from "./llcStatus.js";
 import { navigate } from "../core/router.js";
 import { getWorkspaceId } from "../core/state.js";
 import { applyTopStackOffset, initTopStackResizeListener } from "./topBannerStack.js";
@@ -32,7 +33,7 @@ export async function initLlcBanner() {
 
   let data;
   try {
-    data = await fetchBuildnessStatus();
+    data = await fetchLlcStatus();
   } catch (err) {
     applyTopStackOffset(); // Pas de bandeau, mais #sidebar/#main-content doivent quand même être calés sous #top-banner seul.
     return;
@@ -42,19 +43,10 @@ export async function initLlcBanner() {
     return;
   }
 
-  const isFailed = data.status === "failed";
-  const title = data.status === "not_started"
-    ? "Une société américaine (LLC) est nécessaire pour encaisser et retirer vos fonds"
-    : isFailed
-      ? "La création de votre société américaine (LLC) a échoué"
-      : "Votre dossier de création de société américaine (LLC) est en cours";
-  const sub = data.status === "not_started"
-    ? "Xepay s'appuie sur Stripe Connect, qui exige une société américaine (LLC) et son EIN pour tout marchand non-résident. Sans cette étape, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait."
-    : isFailed
-      ? "Rendez-vous dans Paramètres > Entreprise pour réessayer - tant qu'elle n'est pas formée, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait."
-      : "Suivez son avancement dans \"Mon entreprise\" - tant qu'elle n'est pas formée, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait.";
-  const ctaLabel = data.status === "not_started" || isFailed ? "Créer ma société" : "Voir l'avancement";
-  const ctaTarget = data.status === "not_started" || isFailed ? "parametres/entreprise" : "mon-entreprise";
+  const title = "Une société américaine (LLC) est nécessaire pour encaisser et retirer vos fonds";
+  const sub = "Xepay s'appuie sur Stripe Connect, qui exige une société américaine (LLC) et son EIN pour tout marchand non-résident. Sans cette étape, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait.";
+  const ctaLabel = "Créer ma société";
+  const ctaTarget = "parametres/entreprise";
 
   const el = document.getElementById("llc-required-banner");
   el.style.display = "flex";

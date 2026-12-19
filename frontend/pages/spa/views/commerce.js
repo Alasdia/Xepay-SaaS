@@ -6753,7 +6753,7 @@ async function renderRisk(container) {
 ========================================================= */
 
 // Centré (demande du 2026-11-27, même patron que
-// .mon-entreprise-empty-state dans parametres.css) - icône au-dessus,
+// l'état vide des cartes promo) - icône au-dessus,
 // titre + sous-titre, bouton d'action en dessous, plutôt que 2
 // paragraphes alignés à gauche collés au bord du conteneur.
 function shopifyNotConnectedCardHtml() {

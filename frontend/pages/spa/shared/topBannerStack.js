@@ -4,7 +4,7 @@
 // total à partir de TOUS les bandeaux ".top-stack-banner" actuellement
 // visibles, plutôt que chacun ne connaisse que sa propre hauteur :
 // aujourd'hui ces 2 bandeaux sont mutuellement exclusifs (l'un exige
-// Buildness "completed", l'autre son contraire), mais s'ils ne
+// une société formée, l'autre son contraire), mais s'ils ne
 // recalculaient QUE leur propre hauteur, le dernier des 2
 // addEventListener("resize", ...) à se déclencher écraserait l'offset
 // posé par l'autre avec une valeur fausse (0 pour celui qui est
