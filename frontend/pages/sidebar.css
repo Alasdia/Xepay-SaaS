@@ -568,7 +568,10 @@
    tous à 999999). Les bandeaux d'alerte, eux, sont à 1030 et donc SOUS
    la sidebar : voulu, ils occupent un créneau géométriquement disjoint
    (voir applyTopStackOffset). */
-#sidebar{ background:#ffffff !important; border-right:1px solid #e5e7eb; box-shadow:0 2px 20px rgba(0,0,0,.04); z-index: 500000; }
+/* Même gris que les vues (voir #main-content plus bas) : la sidebar et
+   la zone de contenu forment une surface continue, seules la bordure
+   droite et l'ombre portée les séparent. */
+#sidebar{ background:#f3f4f6 !important; border-right:1px solid #e5e7eb; box-shadow:0 2px 20px rgba(0,0,0,.04); z-index: 500000; }
 #sidebar h4{ color:#111827 !important; }
 #sidebar small{ color:#6b7280 !important; }
 #sidebar .nav-link{ color:#6b7280 !important; border-radius:12px; padding:6px 10px; font-size:14px; transition:.22s; display:flex; align-items:center; gap:8px; }
@@ -591,7 +594,10 @@
 /* Ligne Transactions + bouton de déroulement du sous-menu. */
 #sidebar .nav-link-row{ display:flex; align-items:center; gap:2px; }
 #sidebar .nav-toggle{ background:none; border:none; width:20px; height:24px; flex-shrink:0; margin-right:16px; display:flex; align-items:center; justify-content:center; color:#9ca3af; border-radius:8px; cursor:pointer; transition:.2s; }
-#sidebar .nav-toggle:hover{ background:#f3f4f6; color:#111827; }
+/* #e5e7eb et non #f3f4f6 : ce survol valait exactement la couleur que
+   la sidebar porte désormais, il ne se voyait plus. Repris sur la
+   teinte de la bordure droite, pour rester dans la même famille. */
+#sidebar .nav-toggle:hover{ background:#e5e7eb; color:#111827; }
 #sidebar .nav-toggle i{ font-size:15px; }
 /* ── Ligne Commerce + chevron ── */
 #sidebar .nav-section-title {
@@ -794,7 +800,10 @@ body { background: #f3f4f6; }
   #sidebar { width: 100%; position: relative; min-height: auto; height: auto !important; overflow-y: visible !important; }
   #main-content { margin-left: 0; }
 }
-.sidebar-upgrade{ margin-top:auto; padding-top:22px; border-top:1px solid #f3f4f6; }
+/* #e5e7eb : ce filet valait #f3f4f6, soit exactement la couleur que la
+   sidebar porte désormais - il avait disparu. Même teinte que la
+   bordure droite de la sidebar. */
+.sidebar-upgrade{ margin-top:auto; padding-top:22px; border-top:1px solid #e5e7eb; }
 .sidebar-upgrade .card{ border:1px solid #e5e7eb !important; border-radius:16px; }
 .sidebar-upgrade .card:hover{ border-color:#b45309 !important; transform: none !important; }
 .btn-warning,
