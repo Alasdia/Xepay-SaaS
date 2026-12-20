@@ -122,7 +122,11 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
 .date-pill input[type="date"] { background: transparent; border: none; color: #111827; font-size: 12px; padding: 0; outline: none; width: 90px;}
 .date-pill input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; cursor: pointer; }
 #filter-statut { display: none; }
-.table-wrap { background: transparent !important; border: none !important; box-shadow: none !important; padding: 8px 0; }
+/* font-size hérité par les tableaux qu'il contient - même valeur que
+   .table-wrap de commerce.css, sans quoi les vues qui ne chargent pas
+   cette feuille-là (API Access, Solde, Détail) affichent des tableaux
+   plus gros que les autres. */
+.table-wrap { background: transparent !important; border: none !important; box-shadow: none !important; padding: 8px 0; font-size: 13px; }
 /* Table des transactions : "zone ouverte" sans encadrement visible — scopé
    via :has() au seul wrapper qui contient #transactions-scroll-box, pour ne
    pas affecter #detail-view (même classe .table-wrap, panneau distinct non

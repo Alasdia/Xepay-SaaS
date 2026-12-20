@@ -14,7 +14,8 @@ webhook précis, jamais planter sur les autres webhooks du même marchand.
 
 Les en-têtes passent de X-Xepay-* à Xepay-* (sans préfixe, RFC 6648) et
 les préfixes de clés de pk_live_/sk_live_/whsec_ à xepay_pk_live_/
-xepay_sk_live_/xepay_whsec_.
+xepay_sk_live_/xepay_whsec_ - puis, le 2026-12-20, les deux clés d'API
+à pubk_/seck_ (le secret de webhook garde xepay_whsec_).
 """
 import json
 import unittest
@@ -118,11 +119,16 @@ class TestWebhookPrefixes(_Base):
         res = self.client.post("/webhooks-api", json={"url": "https://exemple.com/hook", "events": ["payment.success"]})
         self.assertTrue(res.json()["secret"].startswith("xepay_whsec_"))
 
-    def test_api_key_prefixes_are_xepay_pk_and_xepay_sk(self):
+    def test_api_key_prefixes_are_pubk_and_seck(self):
+        """Préfixes raccourcis le 2026-12-20 (xepay_pk_live_/xepay_sk_live_
+        -> pubk_/seck_). Aucune clé existante n'est invalidée : le préfixe
+        n'est lu nulle part à l'authentification, il n'est que généré et
+        affiché - les clés déjà émises gardent donc l'ancien et restent
+        valides."""
         res = self.client.get("/api-keys")
         body = res.json()
-        self.assertTrue(body["public_key"].startswith("xepay_pk_live_"))
-        self.assertTrue(body["secret_key"].startswith("xepay_sk_live_"))
+        self.assertTrue(body["public_key"].startswith("pubk_"))
+        self.assertTrue(body["secret_key"].startswith("seck_"))
 
 
 class TestSendWebhookEventHeadersAndSigning(unittest.TestCase):

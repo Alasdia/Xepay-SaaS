@@ -305,6 +305,9 @@
 .table-wrap {
   overflow-x: auto;
   width: 100%;
+  /* Même valeur que .table-wrap de commerce.css/transactions.css : c'est
+     lui qui tient la taille de police des tableaux par héritage. */
+  font-size: 13px;
 }
 
 .params-mini-table {

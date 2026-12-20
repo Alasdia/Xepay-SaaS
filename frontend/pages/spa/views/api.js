@@ -159,7 +159,7 @@ export async function mount(container) {
       btn.textContent = "Masquer";
       secretVisible = true;
       setTimeout(() => {
-        el.textContent = "xepay_sk_live_••••••••";
+        el.textContent = "seck_••••••••";
         btn.textContent = "Afficher";
         secretVisible = false;
       }, 3000);
@@ -282,7 +282,7 @@ export async function mount(container) {
       el.dataset.real = data.secret_key;
       el.textContent = "••••••••••••";
     } else {
-      el.textContent = "xepay_sk_live_••••••••";
+      el.textContent = "seck_••••••••";
     }
   }
 
