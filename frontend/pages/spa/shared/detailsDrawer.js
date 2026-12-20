@@ -42,11 +42,13 @@ function ensureDrawerStyles() {
         .customer-modal-overlay.xepay-drawer .xepay-drawer-panel {
             width: min(var(--xepay-drawer-width, ${DEFAULT_WIDTH}px), 100%);
             max-width: 100%;
-            /* Démarre sous #top-banner (bande jaune, 5vh en haut de la
-               page, sidebar.css) plutôt que de la recouvrir. */
-            margin-top: 5vh;
-            height: calc(100% - 5vh);
-            max-height: calc(100% - 5vh);
+            /* Démarre sous TOUTE la pile du haut (#top-banner + bandeaux
+               d'alerte visibles, mesurés par shared/topBannerStack.js)
+               plutôt que de la recouvrir - 5vh en dur la faisait passer
+               sous un bandeau d'alerte affiché. */
+            margin-top: var(--top-stack-offset, 5vh);
+            height: calc(100% - var(--top-stack-offset, 5vh));
+            max-height: calc(100% - var(--top-stack-offset, 5vh));
             border-radius: 0;
             box-shadow: -12px 0 40px rgba(0, 0, 0, .18);
             display: flex;
@@ -67,15 +69,15 @@ function ensureDrawerStyles() {
         ================================================ */
         .modal.xepay-drawer .modal-dialog {
             position: fixed !important;
-            /* Démarre sous #top-banner (bande jaune, 5vh en haut de la
-               page, sidebar.css) plutôt que de la recouvrir. */
-            top: 5vh !important;
+            /* Même raison que .xepay-drawer-panel plus haut : sous toute
+               la pile du haut, pas sous le seul #top-banner. */
+            top: var(--top-stack-offset, 5vh) !important;
             right: 0 !important;
             left: auto !important;
             margin: 0 !important;
             max-width: min(var(--xepay-drawer-width, ${DEFAULT_WIDTH}px), 100vw) !important;
             width: 100% !important;
-            height: calc(100% - 5vh) !important;
+            height: calc(100% - var(--top-stack-offset, 5vh)) !important;
             display: flex !important;
         }
         .modal.xepay-drawer .xepay-drawer-panel {
