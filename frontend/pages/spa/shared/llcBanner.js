@@ -5,8 +5,7 @@
 // toute navigation interne - jamais recréé par une vue individuelle,
 // qui écrase #main-content à chaque montage.
 //
-// Fixé en position, juste sous #top-banner (hauteur mesurée, voir
-// shared/topBannerStack.js) - décale dynamiquement
+// Fixé en position, juste sous #top-banner (5vh) - décale dynamiquement
 // #sidebar (top/height) et #main-content (margin-top) de sa propre
 // hauteur réelle (mesurée, jamais supposée) pour ne jamais les
 // recouvrir. Voir shared/topBannerStack.js (extrait le 2026-11-27 lors
