@@ -122,12 +122,11 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
 .date-pill input[type="date"] { background: transparent; border: none; color: #111827; font-size: 12px; padding: 0; outline: none; width: 90px;}
 .date-pill input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; cursor: pointer; }
 #filter-statut { display: none; }
-.table-wrap { background: #f3f4f6 !important; border: 1px solid #e5e7eb !important; border-radius: 12px; overflow: hidden; box-shadow: none !important; padding: 12px 14px; font-size: 13px; }
+.table-wrap { background: transparent !important; border: none !important; box-shadow: none !important; padding: 8px 0; }
 /* Table des transactions : "zone ouverte" sans encadrement visible — scopé
    via :has() au seul wrapper qui contient #transactions-scroll-box, pour ne
    pas affecter #detail-view (même classe .table-wrap, panneau distinct non
    concerné par cette demande). */
-.table-wrap:has(#transactions-scroll-box) { border: none !important; background: transparent !important; padding: 8px 0; }
 .table-wrap .d-flex.justify-content-between.align-items-center.mb-3 { margin-bottom: 8px; }
 .table-title { font-size: 13px; font-weight: 700; }
 .table { color: #111827 !important; margin-bottom: 0; min-width: max-content; }

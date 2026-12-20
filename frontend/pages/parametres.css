@@ -879,10 +879,11 @@
 
 /* Tableau Équipe "dans un creux" (fond gris) avec en-tête figé pendant le
    défilement vertical (colonnes statiques, lignes qui défilent). */
+/* Plat comme les autres tableaux du dashboard (.table-wrap, commerce.css
+   et transactions.css) : aucun cadre, aucun fond propre - seuls les traits
+   de lignes structurent le tableau. */
 .params-table-well {
-  background: #f3f4f6;
-  border-radius: 12px;
-  padding: 8px 12px;
+  padding: 8px 0;
 }
 
 .params-table-scroll {
