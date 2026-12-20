@@ -22,7 +22,7 @@ table td div { color: #111827;}
 --font-m: "DM Sans", sans-serif;
 --font-b: "DM Sans", sans-serif;
 }
-body { font-family: var(--font-d); background: #ffffff !important; color: var(--text); color: #111827 !important; margin: 0; min-height: 100vh; overflow-x: hidden; }
+body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); color: #111827 !important; margin: 0; min-height: 100vh; overflow-x: hidden; }
 #main-content { position: relative; z-index: 1; margin-left: 260px; padding: 28px 40px; flex-grow: 1; }
 .page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 6px; }
 .page-subtitle { font-size: 12px; color: #6b7280; }
