@@ -20,8 +20,8 @@
   --font-m: "DM Sans", sans-serif;
   --white: #ffffff;
 }
-body {font-family: var(--font-d); background: #ffffff !important; min-height: 100vh; color: #6b7280 !important; position: static; overflow-x: hidden; }
-#main-content { background: #f3f4f6; position: relative; z-index: 1; margin-left: 260px; padding: 28px 40px;  width: calc(100% - 220px); }
+body {font-family: var(--font-d); background: #f3f4f6; min-height: 100vh; color: #6b7280 !important; position: static; overflow-x: hidden; }
+#main-content { position: relative; z-index: 1; margin-left: 260px; padding: 28px 40px;  width: calc(100% - 220px); }
 h1,h2,h3,h4,h5,h6{ color:#111827 !important; }
 /* :not(i) — sinon ça écrase aussi la police des icônes Font Awesome
    (toujours des <i class="fa-..."> dans cette vue), les rendant invisibles

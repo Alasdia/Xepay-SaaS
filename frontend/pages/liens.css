@@ -9,7 +9,7 @@
   --font-m: "DM Sans", sans-serif;
   --font-b: "DM Sans", sans-serif;
 }
-body {font-family: var(--font-d); background: #ffffff !important; color: #111827; }
+body {font-family: var(--font-d); background: #f3f4f6; color: #111827; }
 /* #sidebar est géré exclusivement par sidebar.css (partagé entre les 7 vues) —
    la redéclaration complète qui existait ici entrait en conflit et rendait
    le style de la sidebar dépendant de la vue active. */

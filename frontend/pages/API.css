@@ -27,7 +27,7 @@
    :where() garde la portée mais annule la spécificité de l'ID, sinon la
    règle bat les classes .row/.col-* de Bootstrap et écrase leurs gouttières. */
 :where(#main-content, #main-content *) { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #ffffff; color: #6b7280; font-family: "DM Sans", sans-serif; min-height: 100vh; overflow-x: hidden; }
+body { background: #f3f4f6; color: #6b7280; font-family: "DM Sans", sans-serif; min-height: 100vh; overflow-x: hidden; }
 #main-content { height: auto !important; min-height: auto !important; display: block; margin-left: 260px; padding: 28px 40px; width: calc(100% - 260px); position: relative; z-index: 1; }
 .warning-icon{ font-size:10px; margin-right:5px; color:#b45309; opacity:.65; }
 h1 i{ font-size:.85em; margin-right:6px; opacity:.75; }
