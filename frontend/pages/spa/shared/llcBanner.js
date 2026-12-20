@@ -59,46 +59,74 @@ export async function initLlcBanner() {
     return;
   }
 
-  const title = "Une société américaine (LLC) est nécessaire pour encaisser et retirer vos fonds";
-  const sub = "Xepay s'appuie sur Stripe Connect, qui exige une société américaine (LLC) et son EIN pour tout marchand non-résident. Sans cette étape, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait.";
-  const ctaTarget = "parametres/entreprise";
-
   const el = document.getElementById("llc-required-banner");
   el.style.display = "flex";
-  el.innerHTML = `
-    <div id="llc-required-banner-icon"><i class="fa-solid fa-building-circle-exclamation"></i></div>
-    <div id="llc-required-banner-body">
-      <div id="llc-required-banner-title">${title}</div>
-      <p id="llc-required-banner-sub">${sub}</p>
-    </div>
-    <button type="button" id="llc-required-banner-declare">J'ai déjà une société</button>
-    <button type="button" id="llc-required-banner-cta">Créer ma société</button>
-  `;
 
-  // Fermeture = DÉCLARATION, jamais un simple masquage : elle est
-  // persistée (profiles.llc_self_declared) parce qu'elle affirme quelque
-  // chose sur l'entité juridique du workspace. Masquer le bandeau avant
-  // que le serveur ait confirmé laisserait le marchand croire que c'est
-  // enregistré - d'où le masquage APRÈS la réponse seulement.
-  document.getElementById("llc-required-banner-declare").addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    try {
-      await setLlcDeclared();
-    } catch (err) {
-      btn.disabled = false;
-      showToast("Déclaration non enregistrée - réessayez.", "error");
-      return;
-    }
-    el.style.display = "none";
+  // Deux rendus successifs dans le MÊME bandeau : l'alerte, puis la
+  // confirmation si le marchand clique la croix. Extraits en fonctions
+  // pour que "Annuler" puisse revenir à l'alerte sans dupliquer son
+  // markup ni recréer l'élément.
+  function renderAlert() {
+    el.innerHTML = `
+      <div id="llc-required-banner-icon"><i class="fa-solid fa-building-circle-exclamation"></i></div>
+      <div id="llc-required-banner-body">
+        <div id="llc-required-banner-title">Une société américaine (LLC) est nécessaire pour encaisser et retirer vos fonds</div>
+        <p id="llc-required-banner-sub">Xepay s'appuie sur Stripe Connect, qui exige une société américaine (LLC) et son EIN pour tout marchand non-résident. Sans cette étape, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait.</p>
+      </div>
+      <button type="button" id="llc-required-banner-cta">Créer ma société</button>
+      <button type="button" id="llc-required-banner-close" aria-label="J'ai déjà une société">&times;</button>
+    `;
+    el.querySelector("#llc-required-banner-cta").addEventListener("click", () => {
+      navigate(`/dash/workspace/${encodeURIComponent(getWorkspaceId())}/parametres/entreprise`);
+    });
+    el.querySelector("#llc-required-banner-close").addEventListener("click", renderConfirm);
     applyTopStackOffset();
-    // La déclaration débloque les étapes d'activation : ce bandeau-là a
-    // désormais quelque chose à afficher, il faut le réévaluer.
-    refreshPostLlcOnboardingBanner();
-  });
-  document.getElementById("llc-required-banner-cta").addEventListener("click", () => {
-    navigate(`/dash/workspace/${encodeURIComponent(getWorkspaceId())}/${ctaTarget}`);
-  });
+  }
 
-  applyTopStackOffset();
+  // La croix ne ferme pas : elle DÉCLARE que le marchand possède déjà une
+  // société, et c'est persisté (profiles.llc_self_declared). D'où cette
+  // confirmation - une croix invite au geste réflexe, or celui-ci engage
+  // sur l'entité juridique du workspace et débloque les étapes
+  // d'activation qui suivent.
+  //
+  // Posée DANS le bandeau plutôt que dans une modale : deux issues, une
+  // ligne de texte - une modale serait disproportionnée.
+  function renderConfirm() {
+    el.innerHTML = `
+      <div id="llc-required-banner-icon"><i class="fa-solid fa-circle-question"></i></div>
+      <div id="llc-required-banner-body">
+        <div id="llc-required-banner-title">Confirmez-vous posséder déjà une société américaine ?</div>
+        <p id="llc-required-banner-sub">Cette alerte ne réapparaîtra plus. Les étapes d'activation de vos encaissements et de vos retraits prendront le relais.</p>
+      </div>
+      <button type="button" id="llc-required-banner-cta">Oui, j'en ai une</button>
+      <button type="button" id="llc-required-banner-cancel">Annuler</button>
+    `;
+    const confirmBtn = el.querySelector("#llc-required-banner-cta");
+    const cancelBtn = el.querySelector("#llc-required-banner-cancel");
+
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      try {
+        await setLlcDeclared();
+      } catch (err) {
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        showToast("Déclaration non enregistrée - réessayez.", "error");
+        return;
+      }
+      // Masqué seulement APRÈS réponse du serveur : le masquer avant
+      // laisserait croire que c'est enregistré alors que non.
+      el.style.display = "none";
+      applyTopStackOffset();
+      // La déclaration débloque les étapes d'activation : ce bandeau-là a
+      // désormais quelque chose à afficher, il faut le réévaluer.
+      refreshPostLlcOnboardingBanner();
+    });
+
+    cancelBtn.addEventListener("click", renderAlert);
+    applyTopStackOffset();
+  }
+
+  renderAlert();
 }
