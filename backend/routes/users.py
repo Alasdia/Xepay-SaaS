@@ -1059,6 +1059,11 @@ def get_commission(
         "current_rate": float(commission_rate),
         "volume_this_month": float(commission_volume_this_month),
         "tiers": commission_service.commission_tiers_public(),
+        # Part fixe par transaction, en centimes : s'ajoute au pourcentage
+        # quel que soit le palier. Exposée ici plutôt que codée en dur côté
+        # frontend, même raison que "tiers" - la tuile Commission ne peut
+        # pas afficher un barème différent de celui réellement appliqué.
+        "fixed_fee_cents": commission_service.fixed_fee_cents(),
     }
 
 

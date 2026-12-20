@@ -1881,7 +1881,7 @@ function commissionTemplate() {
   return `
     ${detailHeader("Commission")}
     <h6 class="params-subsection-title">Frais Xepay</h6>
-    <p class="params-subsection-sub">La commission Xepay baisse automatiquement avec votre volume encaissé dans le mois en cours : plus vous encaissez, plus votre taux baisse sur ce qui dépasse chaque palier — jamais rétroactivement sur ce qui est déjà encaissé. Elle est déduite automatiquement du montant transféré sur votre compte Stripe Connect, quel que soit le type de paiement (lien, abonnement ou facture) — vous n'avez rien à calculer ni à reverser vous-même. Les montants ci-dessous sont convertis dans la devise choisie dans le sélecteur de la vue Accueil. Les factures/abonnements facturés en EUR ne sont pas encore pris en compte dans ce volume (conversion à venir) — seuls vos paiements en USD, y compris tous vos liens de paiement quelle que soit leur devise d'origine, y comptent pour l'instant.</p>
+    <p class="params-subsection-sub">La commission Xepay baisse automatiquement avec votre volume encaissé dans le mois en cours, et s'accompagne d'une part fixe par transaction : plus vous encaissez, plus votre taux baisse sur ce qui dépasse chaque palier — jamais rétroactivement sur ce qui est déjà encaissé. Elle est déduite automatiquement du montant transféré sur votre compte Stripe Connect, quel que soit le type de paiement (lien, abonnement ou facture) — vous n'avez rien à calculer ni à reverser vous-même. Les montants ci-dessous sont convertis dans la devise choisie dans le sélecteur de la vue Accueil. Les factures/abonnements facturés en EUR ne sont pas encore pris en compte dans ce volume (conversion à venir) — seuls vos paiements en USD, y compris tous vos liens de paiement quelle que soit leur devise d'origine, y comptent pour l'instant.</p>
     <div class="params-row-list mb-4">
       <div class="params-info-row"><span>Volume encaissé ce mois</span><strong id="p-commission-volume">—</strong></div>
       <div class="params-info-row"><span>Votre taux actuel</span><strong id="p-commission-rate">—</strong></div>
@@ -1950,7 +1950,16 @@ async function mountCommissionData() {
     const res = await apiFetch("/me/commission");
     const commission = await res.json();
     document.getElementById("p-commission-volume").innerText = formatAmountUsd(commission.volume_this_month);
-    document.getElementById("p-commission-rate").innerText = `${Math.round(commission.current_rate * 100)}%`;
+    // Math.round arrondissait 2,5% a 3% et 1,5% a 2% : deux des quatre
+    // paliers s'affichaient faux. toLocaleString garde la decimale quand
+    // elle existe, sans ajouter ",0" aux taux entiers.
+    const ratePct = (commission.current_rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    // Part fixe affichee a cote du taux : elle s'ajoute a CHAQUE
+    // transaction, quel que soit le palier (voir FIXED_FEE_CENTS,
+    // backend/services/commission_service.py).
+    const fixed = (commission.fixed_fee_cents ?? 0) / 100;
+    document.getElementById("p-commission-rate").innerText =
+      fixed > 0 ? `${ratePct} % + ${fixed.toFixed(2)} $` : `${ratePct} %`;
     document.getElementById("p-commission-stairs").innerHTML = commissionStairsHtml(commission.tiers, commission.current_rate, commission.volume_this_month);
   } catch (err) {
     console.error("Erreur chargement commission:", err);
