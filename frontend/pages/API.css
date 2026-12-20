@@ -53,9 +53,15 @@ h1 i{ font-size:.85em; margin-right:6px; opacity:.75; }
    hauteur disponible, c'est la fenêtre/l'overlay qui défile, jamais une
    scrollbar interne sur la boîte (.modal-box) elle-même. */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); backdrop-filter: none; -webkit-backdrop-filter: none; display: flex; align-items: center; justify-content: center; overflow-y: auto; /* 999999 comme .secret-plus-bas : une modale passe TOUJOURS
-     au-dessus des bandeaux d'alerte (z-index 1030, sidebar.css) - à 200 elle
-     passait dessous, alors que la décision du 2026-12-15 était exactement
-     l'inverse : c'est le bandeau qui doit s'effacer devant une modale. */
+     au-dessus des bandeaux d'alerte (z-index 1030, sidebar.css) - à 200
+     elle passait dessous, alors que la décision du 2026-12-15 est
+     exactement l'inverse : c'est le bandeau qui s'efface devant une modale.
+     Cette valeur ne suffit PAS à elle seule : tant que la modale vivait
+     dans #main-content (position:relative + z-index:1), elle restait
+     prisonnière de ce contexte d'empilement et passait sous le bandeau
+     quel que soit son z-index. Elle est désormais montée sur
+     document.body (voir spa/views/api.js) - ne pas la réintégrer au
+     TEMPLATE sans rouvrir le bug. */
   z-index: 999999; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-sizing: border-box; }
 .modal-overlay.open { opacity: 1; pointer-events: all; }
 /* Centre cette modal sur #main-content (pas sur toute la fenêtre) :
