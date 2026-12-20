@@ -94,6 +94,9 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
   top: 5vh;
   z-index: 20;
   background: #f3f4f6;
+  /* Même trait que .subview-sticky-intro (commerce.css) : sépare la
+     barre figée du contenu qui défile en dessous. */
+  border-bottom: 1px solid #e5e7eb;
   padding: 10px 0;
 }
 #export-actions { align-items: center; }
