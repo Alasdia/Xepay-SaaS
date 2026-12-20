@@ -98,6 +98,16 @@ const TEMPLATE = `
   <button type="button" onclick="toggleLogs()" id="toggleLogsBtn" class="params-edit-btn mt-2">Voir tous les logs →</button>
 </div>
 </div>
+`;
+
+// Montees sur document.body par mount(), JAMAIS dans le TEMPLATE :
+// #main-content porte position:relative + z-index:1, donc cree un
+// CONTEXTE D'EMPILEMENT - une modale qui y reste prisonniere passe sous
+// les bandeaux d'alerte (z-index 1030, enfants directs de body) quel que
+// soit son propre z-index. Constate le 2026-12-20 : la modale "Ajouter un
+// webhook" s'affichait derriere le bandeau LLC malgre un z-index a
+// 999999. Meme patron que solde.js/parametres.js/transactions.js.
+const WEBHOOK_MODAL_HTML = `
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
   <div class="modal-box">
     <h5 style="font-weight:700;margin-bottom:6px;">➕ Ajouter un webhook</h5>
@@ -121,6 +131,9 @@ const TEMPLATE = `
     </div>
   </div>
 </div>
+`;
+
+const SECRET_MODAL_HTML = `
 <div id="secretModal" class="secret-modal hidden">
   <div class="secret-modal-content">
     <h3>🔐 Secret Webhook</h3>
@@ -134,9 +147,12 @@ const TEMPLATE = `
 </div>
 `;
 
+
 export async function mount(container) {
   await setViewStyles(["API.css", "transactions.css", "parametres.css"]);
   container.innerHTML = TEMPLATE;
+  document.body.insertAdjacentHTML("beforeend", WEBHOOK_MODAL_HTML);
+  document.body.insertAdjacentHTML("beforeend", SECRET_MODAL_HTML);
 
   let secretVisible = false;
   let showAllLogs = false;
@@ -431,6 +447,11 @@ export async function mount(container) {
 
   return {
     unmount() {
+      // Montees sur document.body, elles survivraient a la navigation
+      // (container.innerHTML ne les atteint pas) - d'ou un retrait
+      // explicite, meme patron que transactions.js.
+      document.getElementById("modalOverlay")?.remove();
+      document.getElementById("secretModal")?.remove();
       delete window.toggleSecret;
       delete window.copyKey;
       delete window.regenKey;
