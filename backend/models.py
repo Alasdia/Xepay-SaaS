@@ -49,6 +49,9 @@ class ProfileUpdateRequest(BaseModel):
     # voir PATCH /profile (boutons "Ajouter votre nom"/"... téléphone").
     full_name: Optional[str] = None
     phone: Optional[str] = None
+    # Déclaration "j'ai déjà une société" (voir Profile.llc_self_declared).
+    # Optionnel comme les deux autres : seul un champ non-None est modifié.
+    llc_self_declared: Optional[bool] = None
 
 class GoogleLinkRequest(BaseModel):
     code: str
@@ -489,6 +492,15 @@ class Profile(Base):
     # champ rempli) - un seul envoi, au moment où le compte devient
     # pleinement opérationnel (voir webhook/stripe.py).
     verification_email_sent = Column(Boolean, default=False)
+    # Le marchand déclare lui-même posséder déjà une société américaine
+    # (bouton "J'ai déjà une société" du bandeau llcBanner.js). Xepay ne
+    # forme plus de LLC (produit Buildness retiré le 2026-12-19) et n'a
+    # donc AUCUN moyen de le vérifier : c'est une déclaration, jamais une
+    # preuve - d'où un simple booléen plutôt qu'un statut de dossier.
+    # Conséquence voulue : passe llcStatus à "completed" côté SPA, ce qui
+    # masque le bandeau LLC et révèle celui des étapes d'activation
+    # (Stripe Connect / Verto), voir spa/shared/llcStatus.js.
+    llc_self_declared = Column(Boolean, default=False, nullable=False)
     # Architecture "Zero-Custody" des retraits (Stripe Connect -> Verto ->
     # banque locale UEMOA du marchand), voir services/verto_service.py.
     # Le sous-compte Verto (verto_company_id) est créé via l'API

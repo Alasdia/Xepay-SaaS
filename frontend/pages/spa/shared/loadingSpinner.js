@@ -4,8 +4,7 @@
 // tout contenu de section/onglet qui prend du temps à charger. Le markup
 // est partagé (comme toast.js), mais le CSS (.view-loading/
 // .view-loading-spinner) doit être dupliqué dans le CSS propre à chaque
-// vue (setViewStyles n'en charge qu'un à la fois par convention - voir
-// .toast-notif-item, dupliqué dans 7 fichiers CSS pour la même raison).
+// vue (setViewStyles n'en charge qu'un à la fois par convention).
 export function viewLoadingHtml(message = "Chargement...") {
     return `
         <div class="view-loading">

@@ -2,18 +2,6 @@
    COMMERCE
 ========================================================= */
 
-/* Position/largeur réelles (left/width) posées en JS sur #toast-container
-   par showToast (shared/toast.js), calées sur le rect réel de #main-content
-   - jamais une valeur fixe ici, elle serait fausse dès qu'une autre vue
-   surcharge #main-content avec d'autres unités (voir le commentaire dans
-   toast.js). L'item occupe 90% de cette largeur, centré via align-items. */
-.toast-notif { position: fixed; top: calc(5vh + 16px); z-index: 999999; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
-.toast-notif-item { box-sizing: border-box; width: 94%; height: 10vh; background: rgba(34,197,94,0.15); color: #111827; padding: 0 20px; box-shadow: 0 10px 30px rgba(0,0,0,.12); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(-12px); animation: toastIn 0.3s ease forwards; pointer-events: all; }
-.toast-notif-item.error { background: rgba(239,68,68,0.15); }
-.toast-notif-item.warning { background: rgba(180,83,9,0.15); }
-@keyframes toastIn { to { opacity: 1; transform: translateY(0); } }
-@keyframes toastOut { to { opacity: 0; transform: translateY(-12px); } }
-
 .commerce-view {
     width: 100%;
 }
@@ -320,7 +308,6 @@
     line-height: 1.5;
 }
 
-
 /* =========================================================
    FORMS
 ========================================================= */
@@ -432,7 +419,6 @@
     gap: 5px;
 }
 
-
 /* =========================================================
    BUTTONS
 ========================================================= */
@@ -458,7 +444,6 @@
 .commerce-card button[type="submit"]:active {
     transform: translateY(1px);
 }
-
 
 /* =========================================================
    TABLE
@@ -490,7 +475,6 @@
     color: #6b7280;
 }
 
-
 /* =========================================================
    HORIZONTAL SCROLL
 ========================================================= */
@@ -504,7 +488,6 @@
     scrollbar-gutter: stable;
     padding-bottom: 4px;
 }
-
 
 /* =========================================================
    TABLE STRUCTURE
@@ -550,7 +533,6 @@
     white-space: nowrap;
 }
 
-
 /* =========================================================
    CLIENT
 ========================================================= */
@@ -567,7 +549,6 @@
     font-family: monospace;
     white-space: nowrap;
 }
-
 
 /* =========================================================
    AMOUNTS
@@ -586,7 +567,6 @@
     margin-left: 3px;
 }
 
-
 /* =========================================================
    AVATAR
 ========================================================= */
@@ -602,7 +582,6 @@
     color: #0b1138;
     flex-shrink: 0;
 }
-
 
 /* =========================================================
    STATUS
@@ -630,7 +609,6 @@
     color: #b45309 !important;
 }
 
-
 /* =========================================================
    DETAILS
 ========================================================= */
@@ -657,7 +635,6 @@
     color: #111827;
 }
 
-
 /* =========================================================
    SCROLLBAR
 ========================================================= */
@@ -675,7 +652,6 @@
 #customers-scroll-box::-webkit-scrollbar-track {
     background: transparent;
 }
-
 
 /* =========================================================
    MOBILE
@@ -752,7 +728,6 @@
     overflow: visible;
 }
 
-
 /* Conteneur qui porte réellement le scroll */
 #customers-scroll-box {
     display: block;
@@ -769,7 +744,6 @@
     padding-bottom: 6px;
 }
 
-
 /* Tableau = largeur naturelle de toutes les colonnes */
 #customers-scroll-box .table {
     width: max-content !important;
@@ -780,7 +754,6 @@
     color: #111827 !important;
     border-collapse: collapse;
 }
-
 
 /* En-têtes */
 #customers-scroll-box .table thead th {
@@ -799,7 +772,6 @@
     border-bottom: 1px solid #e5e7eb;
 }
 
-
 /* Lignes */
 #customers-scroll-box .table tbody tr {
     border-bottom: 1px solid #f1f3f5;
@@ -809,7 +781,6 @@
 #customers-scroll-box .table tbody tr:hover {
     background: #f8f9fb !important;
 }
-
 
 /* Cellules */
 #customers-scroll-box .table tbody td {
@@ -825,7 +796,6 @@
 
     white-space: nowrap;
 }
-
 
 /* =========================================================
    SCROLLBAR HORIZONTAL
@@ -848,12 +818,10 @@
     background: rgba(0, 0, 0, 0.28);
 }
 
-
 /* Firefox */
 #customers-scroll-box {
     scrollbar-width: thin;
 }
-
 
 /* =========================================================
    MOBILE
@@ -916,7 +884,6 @@
 .create-client-btn:active {
     transform: translateY(1px);
 }
-
 
 /* =========================================================
    MODALS CLIENTS
@@ -1184,7 +1151,6 @@
     background: #e5e7eb;
 }
 
-
 /* =========================================================
    MODAL ACTIONS
 ========================================================= */
@@ -1337,7 +1303,6 @@
     background: #fef2f2;
 }
 
-
 /* =========================================================
    CUSTOMER DETAILS
 ========================================================= */
@@ -1402,7 +1367,6 @@
     display: none;
 }
 
-
 /* =========================================================
    INFOS
 ========================================================= */
@@ -1457,7 +1421,6 @@
     display: none;
 }
 
-
 /* =========================================================
    STATS
 ========================================================= */
@@ -1482,7 +1445,6 @@
     font-size: 14px;
     color: #111827;
 }
-
 
 /* =========================================================
    MOBILE

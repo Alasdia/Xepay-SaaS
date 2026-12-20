@@ -8,16 +8,32 @@
 // Fixé en position, juste sous #top-banner (5vh) - décale dynamiquement
 // #sidebar (top/height) et #main-content (margin-top) de sa propre
 // hauteur réelle (mesurée, jamais supposée) pour ne jamais les
-// recouvrir, même si son contenu varie selon le statut Buildness. Voir
-// shared/topBannerStack.js (extrait le 2026-11-27 lors de l'ajout du
-// bandeau postLlcOnboardingBanner.js, mutuellement exclusif avec
-// celui-ci - jamais visibles en même temps, mais chacun recalcule le
+// recouvrir. Voir shared/topBannerStack.js (extrait le 2026-11-27 lors
+// de l'ajout du bandeau postLlcOnboardingBanner.js, mutuellement exclusif
+// avec celui-ci - jamais visibles en même temps, mais chacun recalcule le
 // total à partir de TOUS les bandeaux empilés, pas seulement le sien).
-// Jamais masqué/fermable tant que la société n'est pas formée : trop
+//
+// FERMABLE depuis le 2026-12-19, et c'est un revirement assumé : la
+// version précédente le rendait volontairement non fermable ("trop
 // important pour dépendre d'un marchand qui le fermerait une fois et
-// l'oublierait. L'état vient de shared/llcStatus.js - c'est là que
-// l'iFrame doola se branchera.
-import { fetchLlcStatus } from "./llcStatus.js";
+// l'oublierait"), ce qui tenait tant que Xepay formait lui-même la
+// société et savait donc où en était le dossier. Depuis le retrait de
+// Buildness, Xepay n'en sait plus rien : un marchand qui possède DÉJÀ
+// une société verrait sinon ce bandeau indéfiniment, sans aucun moyen
+// de s'en défaire.
+//
+// D'où deux issues, et aucune n'est un simple masquage : soit il déclare
+// posséder une société (persisté en base, voir llcStatus.setLlcDeclared),
+// soit il clique sur "Créer ma société" - c'est ce bouton qui ouvrira
+// l'iFrame doola. Le bandeau des coordonnées Verto, lui, reste non
+// fermable : il signale que le retrait est impossible, pas une
+// information qu'on écarte.
+//
+// L'état vient de shared/llcStatus.js - c'est là que l'iFrame doola se
+// branchera.
+import { fetchLlcStatus, setLlcDeclared } from "./llcStatus.js";
+import { refreshPostLlcOnboardingBanner } from "./postLlcOnboardingBanner.js";
+import { showToast } from "./toast.js";
 import { navigate } from "../core/router.js";
 import { getWorkspaceId } from "../core/state.js";
 import { applyTopStackOffset, initTopStackResizeListener } from "./topBannerStack.js";
@@ -45,7 +61,6 @@ export async function initLlcBanner() {
 
   const title = "Une société américaine (LLC) est nécessaire pour encaisser et retirer vos fonds";
   const sub = "Xepay s'appuie sur Stripe Connect, qui exige une société américaine (LLC) et son EIN pour tout marchand non-résident. Sans cette étape, vous ne pourrez ni recevoir de paiements, ni effectuer de retrait.";
-  const ctaLabel = "Créer ma société";
   const ctaTarget = "parametres/entreprise";
 
   const el = document.getElementById("llc-required-banner");
@@ -56,8 +71,31 @@ export async function initLlcBanner() {
       <div id="llc-required-banner-title">${title}</div>
       <p id="llc-required-banner-sub">${sub}</p>
     </div>
-    <button type="button" id="llc-required-banner-cta">${ctaLabel}</button>
+    <button type="button" id="llc-required-banner-declare">J'ai déjà une société</button>
+    <button type="button" id="llc-required-banner-cta">Créer ma société</button>
   `;
+
+  // Fermeture = DÉCLARATION, jamais un simple masquage : elle est
+  // persistée (profiles.llc_self_declared) parce qu'elle affirme quelque
+  // chose sur l'entité juridique du workspace. Masquer le bandeau avant
+  // que le serveur ait confirmé laisserait le marchand croire que c'est
+  // enregistré - d'où le masquage APRÈS la réponse seulement.
+  document.getElementById("llc-required-banner-declare").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await setLlcDeclared();
+    } catch (err) {
+      btn.disabled = false;
+      showToast("Déclaration non enregistrée - réessayez.", "error");
+      return;
+    }
+    el.style.display = "none";
+    applyTopStackOffset();
+    // La déclaration débloque les étapes d'activation : ce bandeau-là a
+    // désormais quelque chose à afficher, il faut le réévaluer.
+    refreshPostLlcOnboardingBanner();
+  });
   document.getElementById("llc-required-banner-cta").addEventListener("click", () => {
     navigate(`/dash/workspace/${encodeURIComponent(getWorkspaceId())}/${ctaTarget}`);
   });

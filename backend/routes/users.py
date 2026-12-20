@@ -971,6 +971,10 @@ def get_profile(
         "email": owner.email,
         "phone": profile.phone,
         "phone_verified": profile.phone_verified,
+        # Lu par spa/shared/llcStatus.js (bandeaux LLC / activation) :
+        # require_member suffit, tout membre doit savoir où en est le
+        # workspace sur ce point même s'il ne peut pas le déclarer.
+        "llc_self_declared": bool(profile.llc_self_declared),
         # Personnel à current_user, jamais au propriétaire du workspace
         # actif : un membre invité consultant un workspace dont il n'est
         # pas propriétaire voyait/pilotait la 2FA et le compte Google du
@@ -1000,9 +1004,15 @@ def update_profile(
     membership: WorkspaceUser = Depends(require_capability("manage_workspace_profile")),
     db: Session = Depends(get_db),
 ):
-    """Seuls full_name/phone sont modifiables ici (email/compte géré par
-    Stripe/auth) - voir Paramètres > Informations personnelles > Coordonnées.
-    Seul un champ non-None est modifié, l'autre reste inchangé."""
+    """full_name/phone (Paramètres > Informations personnelles >
+    Coordonnées) et llc_self_declared (bandeau llcBanner.js) - email et
+    compte restent gérés par Stripe/auth. Seul un champ non-None est
+    modifié, les autres restent inchangés.
+
+    llc_self_declared passe par la même capacité owner-only que le reste :
+    déclarer que le workspace possède déjà une société est un engagement
+    sur l'entité juridique, pas un réglage d'affichage - et il débloque
+    les étapes d'activation Stripe/Verto côté SPA."""
     owner_id = membership.workspace_id
     profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
     if not profile:
@@ -1012,8 +1022,14 @@ def update_profile(
         profile.full_name = data.full_name.strip() or None
     if data.phone is not None:
         profile.phone = data.phone.strip() or None
+    if data.llc_self_declared is not None:
+        profile.llc_self_declared = data.llc_self_declared
     db.commit()
-    return {"full_name": profile.full_name, "phone": profile.phone}
+    return {
+        "full_name": profile.full_name,
+        "phone": profile.phone,
+        "llc_self_declared": bool(profile.llc_self_declared),
+    }
 
 
 @router.get("/me/commission")

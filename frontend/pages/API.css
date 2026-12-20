@@ -73,8 +73,6 @@ h1 i{ font-size:.85em; margin-right:6px; opacity:.75; }
 .form-ctrl { width: 100%; padding: 10px 14px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; color: #111827; font-size: 13px; outline: none; }
 .check-label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; cursor: pointer; font-size: 13px; margin-bottom: 8px; color: #111827; background: #fafafa; }
 .check-label:hover{ border-color:#b45309; background:rgba(180,83,9,0.06); }
-.toast-msg { position: fixed; bottom: 24px; right: 24px; background: #1e3a8a; border: 1px solid #3b82f6; border-radius: 10px; padding: 12px 18px; font-size: 13px; color: white; opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none; z-index: 999; }
-.toast-msg.show { opacity: 1; transform: translateY(0); }
 .btn-api { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 7px; }
 .btn-blue { background: #b45309; color: #111827; }
 .btn-blue:hover { opacity: 0.9; background: #b45309; }

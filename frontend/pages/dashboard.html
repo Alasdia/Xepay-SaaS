@@ -64,10 +64,9 @@
      personnelles > Compte Google (voir spa/views/parametres.js), même
      widget que login.js (initCodeClient, ux_mode:'popup'). -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<div id="toast-container" class="toast-notif"></div>
 <!-- Petit modal de chargement pendant un changement de workspace (voir
      spa/shared/workspaceSwitchOverlay.js) - affiché/masqué en JS, jamais
-     recréé. Statique ici comme #toast-container : doit survivre à toute
+     recréé. Statique ici : doit survivre à toute
      navigation SPA (changement de vue dans #main-content). Le voile de
      fond bloque l'interaction, la boîte elle-même reste petite (titre =
      nom du workspace, rempli en JS). -->
