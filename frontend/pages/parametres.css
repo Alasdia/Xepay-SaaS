@@ -816,13 +816,17 @@
   margin-bottom: 20px;
 }
 
+/* Seul élément blanc des vues (demande du 2026-12-20 : "que 2 couleurs,
+   gris clair et blanc, le blanc pour les KPI de filtres seulement, pas
+   leur conteneur"). Leur conteneur .commerce-kpi-filters n'a
+   volontairement aucun fond : il hérite du gris clair de la vue. */
 .commerce-kpi {
   width: 100%;
   min-height: 58px;
   padding: 9px 13px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  background: #eceef1;
+  background: #ffffff;
   text-align: left;
 }
 
@@ -852,12 +856,12 @@
 
 .commerce-kpi:hover {
   border-color: #cbd5e1;
-  background: #fafafa;
 }
 
+/* Distingué par la bordure et l'anneau, jamais par le fond : un 3e ton
+   de blanc cassé aurait rompu la règle des 2 couleurs. */
 .commerce-kpi.active {
   border-color: #94a3b8;
-  background: #f8fafc;
   box-shadow: 0 0 0 1px #94a3b8;
 }
 
@@ -876,7 +880,7 @@
 /* Tableau Équipe "dans un creux" (fond gris) avec en-tête figé pendant le
    défilement vertical (colonnes statiques, lignes qui défilent). */
 .params-table-well {
-  background: #e2e5e9;
+  background: #f3f4f6;
   border-radius: 12px;
   padding: 8px 12px;
 }
@@ -889,7 +893,7 @@
 .params-table-scroll thead th {
   position: sticky;
   top: 0;
-  background: #e2e5e9;
+  background: #f3f4f6;
   z-index: 1;
 }
 
