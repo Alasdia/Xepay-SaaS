@@ -1,4 +1,5 @@
 import io
+import logging
 import re
 
 from fastapi import APIRouter, BackgroundTasks, Request, Depends, HTTPException, File, UploadFile, Form
@@ -60,6 +61,55 @@ def _convert_merchant_amount_to_xof(db, merchant_amount, currency):
 
     rate = Decimal(str(rate_row.rate))
     return (merchant_amount * rate).quantize(Decimal("1"), rounding=ROUND_DOWN), rate
+
+
+
+def _apply_fixed_fee_to_subscription_invoice(invoice_data: dict, connected_account_id: str, db: Session) -> None:
+    """Pose application_fee_amount = montant x taux + part fixe sur une
+    facture d'ABONNEMENT encore en brouillon.
+
+    Pourquoi ici et pas sur l'abonnement : Stripe n'accepte qu'un
+    application_fee_percent sur une subscription, et un pourcentage ne peut
+    pas porter de montant fixe. Seule la facture, tant qu'elle est en
+    "draft", accepte un application_fee_amount explicite - lequel prime sur
+    la valeur dérivée du pourcentage.
+
+    Ne touche QUE les factures d'abonnement : les factures Connect ponctuelles
+    reçoivent déjà leur application_fee_amount à la création (voir
+    stripe_service.create_connect_invoice), et le re-poser ici le
+    doublerait.
+
+    Silencieux (retour sans action) dans tous les cas où il n'y a rien à
+    faire, car invoice.created est émis pour TOUTE facture - y compris
+    celles qui ne nous concernent pas."""
+    logger = logging.getLogger(__name__)
+
+    if not invoice_data.get("subscription"):
+        return  # facture ponctuelle : déjà traitée à la création
+    if invoice_data.get("status") != "draft":
+        return  # finalisée trop vite : le pourcentage de l'abonnement s'applique
+
+    invoice_id = invoice_data.get("id")
+    total = invoice_data.get("total")
+    if not invoice_id or not total or total <= 0:
+        return
+
+    profile = db.query(Profile).filter(
+        Profile.stripe_account_id == connected_account_id
+    ).first()
+    if not profile:
+        return
+
+    fee = commission_service.compute_application_fee_cents(db, profile.user_id, int(total))
+    stripe.Invoice.modify(
+        invoice_id,
+        application_fee_amount=fee,
+        stripe_account=connected_account_id,
+    )
+    logger.info(
+        "Part fixe appliquée : facture %s, total %s, application_fee_amount %s",
+        invoice_id, total, fee,
+    )
 
 
 def process_invoice_paid_event(
@@ -732,6 +782,7 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks, db
         # FACTURES CONNECT
         # --------------------------------------------------
         elif event_type in (
+            "invoice.created",
             "invoice.paid",
             "invoice.payment_failed",
             "invoice.finalized",
@@ -742,6 +793,34 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks, db
                 if hasattr(object_data, "to_dict")
                 else dict(object_data)
             )
+
+            # Part FIXE sur les factures d'ABONNEMENT (ajouté le
+            # 2026-12-20). Un abonnement Stripe ne prend qu'un
+            # application_fee_percent : un montant fixe ne s'y exprime pas,
+            # et le pourcentage étant figé à la création alors que les
+            # montants de facture varient, on ne peut pas l'y noyer. La
+            # seule voie est de poser application_fee_amount sur CHAQUE
+            # facture tant qu'elle est en brouillon - d'où ce traitement
+            # d'invoice.created.
+            #
+            # application_fee_percent reste posé sur l'abonnement (voir
+            # create_merchant_subscription) et sert de FILET : si cet appel
+            # échoue, Stripe applique le pourcentage seul et seuls les
+            # 0,05 $ sont perdus, jamais la commission entière.
+            #
+            # Best-effort de bout en bout : jamais d'exception propagée, un
+            # webhook en échec serait rejoué par Stripe en boucle.
+            if event_type == "invoice.created" and connected_account_id:
+                try:
+                    _apply_fixed_fee_to_subscription_invoice(
+                        invoice_data, connected_account_id, db
+                    )
+                except Exception:
+                    logger.exception(
+                        "Part fixe non appliquée sur la facture %s (compte %s) - "
+                        "application_fee_percent de l'abonnement prend le relais",
+                        invoice_data.get("id"), connected_account_id,
+                    )
 
             if event_type == "invoice.paid":
                 if invoice_data.get("metadata", {}).get("payment_type") == "payment_link":
@@ -1054,7 +1133,11 @@ def create_merchant_invoice(
     # ultérieure ne dépend de ce calcul (voir process_invoice_paid_event qui
     # relit directement intent.application_fee_amount), donc aucun besoin de
     # dupliquer le taux dans une metadata ici.
-    application_fee_amount = int(amount * commission_service.resolve_commission_rate(db, membership.workspace_id))
+    # compute_application_fee_cents et non "montant x taux" : la part fixe
+    # (FIXED_FEE_CENTS) serait sinon oubliée sur ce flux.
+    application_fee_amount = commission_service.compute_application_fee_cents(
+        db, membership.workspace_id, int(amount)
+    )
 
     try:
         invoice = create_connect_invoice(

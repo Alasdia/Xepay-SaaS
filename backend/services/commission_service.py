@@ -41,6 +41,29 @@ l'intention est de corriger une estimation initiale mal calibrée. Si le
 barème s'avère mal calibré à l'usage, on AJOUTE un palier plus généreux, on
 ne retire/dégrade jamais un palier existant.
 
+PART FIXE (FIXED_FEE_CENTS, ajoutée le 2026-12-20) : s'ajoute au
+pourcentage sur CHAQUE transaction, quel que soit le palier et quel que
+soit le moyen d'encaissement. compute_application_fee_cents est le SEUL
+point de calcul - un appelant qui recomposerait "montant x taux" à la main
+l'oublierait silencieusement. Les quatre chemins concernés :
+
+  - Liens de paiement -> services/stripe_service.py (Checkout Session)
+  - Shopify           -> passe par les liens de paiement, rien de propre
+  - Factures Connect  -> routes/webhook/stripe.py (create_connect_invoice)
+  - Abonnements       -> routes/webhook/stripe.py, gestionnaire
+                         invoice.created : Stripe n'accepte qu'un
+                         application_fee_percent sur une subscription, un
+                         montant fixe ne s'y exprime pas. La part fixe est
+                         donc posée sur chaque facture tant qu'elle est en
+                         brouillon. application_fee_percent reste défini
+                         sur l'abonnement et sert de filet : si ce webhook
+                         échoue, seuls les 0,05 $ sont perdus.
+
+Reconstitution a posteriori : routes/webhook/paiement.py recalcule
+application_fee_requested quand la metadata de l'intent est absente - cette
+formule doit rester alignée sur compute_application_fee_cents, part fixe
+comprise, sinon le net marchand affiché est surestimé.
+
 Fenêtre de calcul : mois calendaire en cours (1er au dernier jour du mois,
 UTC) - la MÊME fenêtre que les compteurs de plan déjà en place
 (paid_count/links_used, voir backend/routes/lien.py et
@@ -118,6 +141,18 @@ COMMISSION_TIERS: list[tuple[Decimal, Decimal]] = [
 # sur le chemin critique de la création d'un paiement.
 DEFAULT_COMMISSION_RATE = COMMISSION_TIERS[0][1]
 
+# Part FIXE prélevée sur chaque transaction, en plus du pourcentage
+# dégressif (demande du 2026-12-20 : "+0,05 $ sur chaque transaction, peu
+# importe le seuil et le moyen utilisé"). En centimes de la devise de la
+# transaction - 5 cents, donc 0,05 $ sur un paiement en USD.
+#
+# ATTENTION : exprimée en centimes de la devise du paiement, pas convertie.
+# Sur un encaissement en EUR elle vaut 0,05 € et non l'équivalent de
+# 0,05 $. Même limite que les seuils de COMMISSION_TIERS, qui sont en USD
+# (voir le docstring du module) - à traiter ensemble le jour où une
+# conversion sera introduite.
+FIXED_FEE_CENTS = 5
+
 
 def _month_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
     """Bornes [début, fin] du mois calendaire UTC contenant `now` (ou
@@ -184,11 +219,16 @@ def resolve_commission_rate(db: Session, workspace_id: str, now: datetime | None
 
 def compute_application_fee_cents(db: Session, workspace_id: str, amount_cents: int, now: datetime | None = None) -> int:
     """Commission (en centimes) à poser comme application_fee_amount pour
-    une transaction de `amount_cents` centimes émise par ce workspace.
+    une transaction de `amount_cents` centimes émise par ce workspace :
+    pourcentage dégressif du palier courant + FIXED_FEE_CENTS.
     Résout le taux AVANT tout enregistrement de cette transaction (voir
-    resolve_commission_rate)."""
+    resolve_commission_rate).
+
+    SEUL point de calcul des frais : tout appelant qui recomposerait
+    "montant x taux" à la main oublierait la part fixe. Voir la liste des
+    appelants dans le docstring du module."""
     rate = resolve_commission_rate(db, workspace_id, now=now)
-    return int(Decimal(amount_cents) * rate)
+    return int(Decimal(amount_cents) * rate) + FIXED_FEE_CENTS
 
 
 def commission_tiers_public() -> list[dict]:
@@ -199,3 +239,10 @@ def commission_tiers_public() -> list[dict]:
         {"from": float(threshold), "rate": float(rate)}
         for threshold, rate in COMMISSION_TIERS
     ]
+
+
+def fixed_fee_cents() -> int:
+    """Part fixe par transaction, exposée aux endpoints qui affichent le
+    barème - évite de la dupliquer en dur côté frontend, comme pour les
+    paliers."""
+    return FIXED_FEE_CENTS

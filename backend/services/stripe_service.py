@@ -190,7 +190,12 @@ def create_checkout_session(
         # resolve_commission_rate (le volume du mois aurait pu bouger entre
         # la création de cette session et le règlement du paiement).
         commission_rate = commission_service.resolve_commission_rate(db, merchant.id)
-        application_fee_amount = int(Decimal(amount_cents) * commission_rate)
+        # compute_application_fee_cents et non "montant x taux" : la part
+        # fixe (FIXED_FEE_CENTS) serait sinon oubliée. commission_rate reste
+        # résolu ici pour être écrit dans les metadata juste en dessous.
+        application_fee_amount = commission_service.compute_application_fee_cents(
+            db, merchant.id, amount_cents
+        )
         # Direct charge (2026-11-12) : la Checkout Session est créée sur le
         # compte connecté du marchand (stripe_account=) au lieu de la
         # plateforme - le PaymentIntent/Charge y vivent directement, le reçu

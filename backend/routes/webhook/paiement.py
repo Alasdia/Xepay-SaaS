@@ -406,7 +406,16 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         # sans jamais recréditer/débiter le wallet - déjà crédité ci-dessous
         # sur la base de ce même calcul déterministe.
         if application_fee_requested is None:
-            application_fee_requested = round(amount_usd * float(commission_rate), 2)
+            # Même formule que compute_application_fee_cents : pourcentage
+            # du palier PLUS la part fixe. L'oublier ici sous-estimerait la
+            # commission dans Payment.application_fee_requested et, par
+            # ricochet, surestimerait le net marchand affiché - jusqu'à ce
+            # qu'application_fee.created la corrige.
+            application_fee_requested = round(
+                amount_usd * float(commission_rate)
+                + commission_service.FIXED_FEE_CENTS / 100,
+                2,
+            )
         if balance_transaction_net is None:
             balance_transaction_net = _compute_balance_transaction_net(
                 amount_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated
