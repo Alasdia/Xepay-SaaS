@@ -14,8 +14,8 @@ body {font-family: var(--font-d); background: #f3f4f6; color: #111827; }
    la redéclaration complète qui existait ici entrait en conflit et rendait
    le style de la sidebar dépendant de la vue active. */
 #main-content { margin-left: 260px; padding: 28px; }
-.card-epay { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 16px; color: #374151; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
-.lien-card { background: #f3f4f6; border: 1px solid #e5e7eb; display: flex; flex-direction: column; border-radius: 14px; padding: 16px; margin-bottom: 12px; transition: .25s; }
+.card-epay { background: #f3f4f6; border-radius: 16px; color: #374151; }
+.lien-card { background: #f3f4f6; display: flex; flex-direction: column; border-radius: 14px; padding: 16px; margin-bottom: 12px; transition: .25s; }
 .lien-card:hover{ box-shadow:0 8px 20px rgba(15,23,42,.08); }
 .lien-compact { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
 .lien-compact-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }

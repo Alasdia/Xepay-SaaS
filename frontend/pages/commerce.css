@@ -108,10 +108,12 @@
     gap: 12px;
     min-height: 18vh;
     background: #f3f4f6;
-    border-bottom: 1px solid #e5e7eb;
+    /* Ni bordure ni ombre : même fond que la vue, donc tout contour
+       trahirait sa limite (signalé le 2026-12-20). Elle reste lisible
+       parce qu'elle est OPAQUE - le contenu défile derrière, jamais
+       au travers. */
     padding: 14px 0;
     margin-bottom: 40px;
-    box-shadow: 0 4px 16px rgba(17, 24, 39, 0.03);
 }
 
 /* Variante compacte (demande du 2026-11-25) : les 35vh de base réservent
@@ -235,7 +237,6 @@
 
 .commerce-card {
     background: #f3f4f6;
-    border: 1px solid #e5e7eb;
     border-radius: 12px;
     padding: 18px;
     margin-bottom: 18px;
@@ -1392,7 +1393,6 @@
 .customer-detail-item {
     padding: 12px;
     background: #f3f4f6;
-    border-bottom: 1px solid #e5e7eb;
     min-width: 0;
 }
 
@@ -1442,7 +1442,6 @@
 .customer-stats > div {
     padding: 12px;
 
-    border: 1px solid #e5e7eb;
     border-radius: 10px;
     background: #f3f4f6;
 }
