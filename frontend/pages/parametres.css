@@ -822,7 +822,7 @@
   padding: 9px 13px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  background: #f9fafb;
+  background: #eceef1;
   text-align: left;
 }
 
@@ -876,7 +876,7 @@
 /* Tableau Équipe "dans un creux" (fond gris) avec en-tête figé pendant le
    défilement vertical (colonnes statiques, lignes qui défilent). */
 .params-table-well {
-  background: #f9fafb;
+  background: #e2e5e9;
   border-radius: 12px;
   padding: 8px 12px;
 }
@@ -889,7 +889,7 @@
 .params-table-scroll thead th {
   position: sticky;
   top: 0;
-  background: #f9fafb;
+  background: #e2e5e9;
   z-index: 1;
 }
 
