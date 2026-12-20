@@ -610,7 +610,11 @@
   /* ── Dashboard (contenu) ── */
   .card-epay { padding: 14px 14px !important; }
   h4.fw-bold { font-size: 1.2rem !important; }
-  .page-title { font-size: 1.4rem !important; }
+  /* 18px : taille mobile de .subview-sticky-intro-body h1
+     (commerce.css), la référence des titres de vue. 1.4rem valait
+     22.4px, soit plus que la taille DESKTOP - l'inverse de ce
+     qu'une règle responsive est censée faire. */
+  .page-title { font-size: 18px !important; }
   .kpi-value { font-size: 1.2rem !important; }
   .kpi-label { font-size: .68rem !important; }
   .stats { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
