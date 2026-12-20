@@ -719,11 +719,10 @@
    horizontal est porté par #customers-scroll-box juste en dessous, le
    passer à "hidden" ici le rognerait. */
 .table-wrap {
-    background: #f3f4f6 !important;
-    border: 1px solid #e5e7eb !important;
-    border-radius: 12px;
+    background: transparent !important;
+    border: none !important;
     box-shadow: none !important;
-    padding: 8px 12px;
+    padding: 8px 0;
     width: 100%;
     max-width: 100%;
     min-width: 0;
