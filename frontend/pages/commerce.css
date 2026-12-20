@@ -108,10 +108,12 @@
     gap: 12px;
     min-height: 18vh;
     background: #f3f4f6;
-    /* Ni bordure ni ombre : même fond que la vue, donc tout contour
-       trahirait sa limite (signalé le 2026-12-20). Elle reste lisible
-       parce qu'elle est OPAQUE - le contenu défile derrière, jamais
-       au travers. */
+    /* Le TRAIT est conservé, l'ombre non (2026-12-20) : même fond que la
+       vue, donc l'ombre ne faisait que trahir le contour de la barre,
+       alors que ce trait-ci a un rôle - séparer la barre figée du
+       contenu qui défile en dessous. Même traitement sur la barre
+       équivalente de Transactions. */
+    border-bottom: 1px solid #e5e7eb;
     padding: 14px 0;
     margin-bottom: 40px;
 }
