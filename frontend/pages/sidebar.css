@@ -943,19 +943,39 @@ body { background: #f3f4f6; }
    transparent, contour discret) à côté de #llc-required-banner-cta qui
    reste l'action pleine. Ce n'est pas une croix de fermeture - c'est une
    déclaration persistée, voir spa/shared/llcBanner.js. */
-#llc-required-banner-declare {
+/* Croix de fermeture du bandeau LLC. Sans bordure ni fond : c'est une
+   action discrète, contrairement au CTA plein juste à sa gauche. Le même
+   bouton porte ensuite le libellé "Annuler" dans l'étape de confirmation
+   (voir spa/shared/llcBanner.js) - d'où une taille de police qui reste
+   lisible en texte, et pas seulement en glyphe. */
+#llc-required-banner-close {
   flex-shrink: 0;
   background: transparent;
-  border: 1px solid rgba(180, 83, 9, 0.45);
+  border: none;
   color: #92400e;
-  border-radius: 8px;
-  padding: 9px 16px;
+  padding: 4px 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#llc-required-banner-close:hover:not(:disabled) { color: #7c2d12; }
+#llc-required-banner-close:disabled { opacity: .55; cursor: default; }
+
+/* Bouton "Annuler" de l'étape de confirmation : même place que la croix
+   mais porteur de texte, d'où une taille de police normale plutôt que la
+   20px du glyphe. */
+#llc-required-banner-cancel {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: #92400e;
+  padding: 9px 12px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: underline;
 }
-#llc-required-banner-declare:hover:not(:disabled) {
-  background: rgba(180, 83, 9, 0.08);
-}
-#llc-required-banner-declare:disabled { opacity: .55; cursor: default; }
+#llc-required-banner-cancel:hover:not(:disabled) { color: #7c2d12; }
+#llc-required-banner-cancel:disabled { opacity: .55; cursor: default; }
