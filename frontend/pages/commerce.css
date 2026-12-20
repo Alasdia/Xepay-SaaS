@@ -723,6 +723,11 @@
     border: none !important;
     box-shadow: none !important;
     padding: 8px 0;
+    /* Hérité par les tableaux qu'il contient - c'est lui qui tient la
+       taille de police. Perdu lors de la fusion des deux blocs
+       .table-wrap (2026-12-20), d'où un texte brusquement agrandi sur la
+       sous-vue Shopify : ne pas le retirer. */
+    font-size: 13px;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -1603,3 +1608,15 @@
     border-color: #b45309;
     color: #b45309;
 }
+
+/* =========================================================
+   TABLES HORS #customers-scroll-box (sous-vue Shopify)
+   Reprises à l'identique de transactions.css - voir le commentaire
+   ci-dessus.
+========================================================= */
+.table { color: #111827 !important; margin-bottom: 0; min-width: max-content; }
+.table thead th { color: #6b7280; font-size: 11px; text-transform: none; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; font-weight: 700; background: transparent !important; padding: 6px 8px; line-height: 1.2; white-space: nowrap; }
+.table tbody tr { border-bottom: 1px solid #d3d8de; transition: 0.15s; }
+.table tbody tr:hover { background: #f8f9fb !important; }
+.table tbody td { padding: 5px 8px; vertical-align: middle; border-color: #d3d8de; background: transparent !important; font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.table td .d-flex.align-items-center.gap-3 { gap: 6px; }
