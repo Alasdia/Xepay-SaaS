@@ -68,7 +68,16 @@ h1 i{ font-size:.85em; margin-right:6px; opacity:.75; }
    toujours dans les 60% de hauteur). */
 /* Fond/bordure/ombre alignés sur les autres modals d'action de l'app
    (ex: refundChoiceModal, Bootstrap) - demande du 2026-11-22. */
-.modal-box { background: #fdfaf8; border: 1px solid rgba(0, 0, 0, .175); border-radius: 0.5rem; padding: 28px; width: 60%; height: 60%; max-width: 60%; max-height: 60%; overflow: visible; color: #111827; box-shadow: none; display: flex; flex-direction: column; justify-content: center; }
+/* height:auto + max-height + overflow-y:auto, jamais une hauteur FIXE
+   (corrigé le 2026-12-20) : la modale "Ajouter un webhook" porte un champ
+   URL, 4 groupes de 12 cases à cocher et 2 boutons - largement plus que
+   les 60% de hauteur qu'elle s'imposait, et overflow:visible laissait le
+   surplus déborder sans aucun moyen de le faire défiler. La media query
+   mobile plus bas appliquait déjà ce traitement : seul le desktop était
+   touché.
+   justify-content passe à flex-start : centrer un contenu plus haut que
+   son conteneur le fait déborder des DEUX côtés. */
+.modal-box { background: #fdfaf8; border: 1px solid rgba(0, 0, 0, .175); border-radius: 0.5rem; padding: 28px; width: 60%; max-width: 60%; height: auto; max-height: 80vh; overflow-y: auto; color: #111827; box-shadow: none; display: flex; flex-direction: column; justify-content: flex-start; }
 .modal-box > * { width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
 .form-ctrl { width: 100%; padding: 10px 14px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; color: #111827; font-size: 13px; outline: none; }
 .check-label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; cursor: pointer; font-size: 13px; margin-bottom: 8px; color: #111827; background: #fafafa; }
