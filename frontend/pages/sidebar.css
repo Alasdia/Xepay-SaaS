@@ -22,7 +22,7 @@
    la société. */
 #llc-required-banner {
   position: fixed;
-  top: var(--top-banner-height, 5vh);
+  top: 5vh;
   left: 0;
   width: 100%;
   /* z-index 1030 (slot "fixed" de Bootstrap) et NON 500000 comme
@@ -118,7 +118,7 @@
    exclusifs selon le statut de la société). */
 #post-llc-onboarding-banner {
   position: fixed;
-  top: var(--top-banner-height, 5vh);
+  top: 5vh;
   left: 0;
   width: 100%;
   /* z-index 1030, meme raison que #llc-required-banner ci-dessus :
@@ -764,7 +764,7 @@
    bouge jamais, et tout position:sticky posé à l'intérieur (voir
    .subview-sticky-intro, commerce.css) se fige par rapport à LUI au lieu
    du vrai scroll de la page - visuellement, la sticky ne "colle" jamais. */
-#main-content { background: #ffffff; position: relative; z-index: 1; margin-left: 18%; margin-top: var(--top-stack-offset, 5vh); padding: 28px 40px; width: calc(100% - 18%); overflow-x: hidden; overflow-y: visible; }
+#main-content { background: #ffffff; position: relative; z-index: 1; margin-left: 18%; margin-top: 5vh; padding: 28px 40px; width: calc(100% - 18%); overflow-x: hidden; overflow-y: visible; }
 /* Seule zone scrollable de la sidebar (liste de liens) : l'en-tête (logo +
    badge plan) au-dessus et le bloc Upgrade/Déconnexion en dessous restent
    fixes, hors de ce flux — flex:1 lui laisse exactement l'espace restant. */
@@ -851,14 +851,10 @@
   #sidebar,
   .sidebar {
     position: fixed !important;
-    /* var() et non 5vh : ces !important battent le style inline posé par
-       applyTopStackOffset (spa/shared/topBannerStack.js), un bandeau
-       d'alerte visible recouvrait donc le contenu sur mobile au lieu de
-       le décaler. */
-    top: var(--top-stack-offset, 5vh) !important;
+    top: 5vh !important;
     left: -280px !important;
     width: 260px !important;
-    height: calc(100vh - var(--top-stack-offset, 5vh)) !important;
+    height: 95vh !important;
     z-index: 1050 !important;
     overflow-y: auto !important;
     transition: left .3s cubic-bezier(.23,1,.32,1) !important;
@@ -869,12 +865,12 @@
     box-shadow: 8px 0 40px rgba(0,0,0,.6) !important;
   }
 
-  .dash-hamburger { display: flex !important; top: calc(var(--top-stack-offset, 5vh) + 14px) !important; }
+  .dash-hamburger { display: flex !important; top: calc(5vh + 14px) !important; }
 
   #main-content,
   main {
     margin-left: 0 !important;
-    margin-top: var(--top-stack-offset, 5vh) !important;
+    margin-top: 5vh !important;
     width: 100% !important;
     padding: 72px 16px 32px !important;
   }
@@ -888,7 +884,7 @@
    `success` est le défaut historique de cette fonction. */
 #transient-alert-banner {
   position: fixed;
-  top: var(--top-banner-height, 5vh);
+  top: 5vh;
   left: 0;
   width: 100%;
   z-index: 1030;
