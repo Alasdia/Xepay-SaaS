@@ -107,7 +107,7 @@
     justify-content: center;
     gap: 12px;
     min-height: 18vh;
-    background: #f9fafb;
+    background: #eceef1;
     border-bottom: 1px solid #e5e7eb;
     padding: 14px 0;
     margin-bottom: 40px;
@@ -234,7 +234,7 @@
 ========================================================= */
 
 .commerce-card {
-    background: #f9fafb;
+    background: #eceef1;
     border: 1px solid #e5e7eb;
     border-radius: 12px;
     padding: 18px;
@@ -450,13 +450,21 @@
    MÊME STYLE QUE TRANSACTIONS
 ========================================================= */
 
+/* "Puits" de tableau, même patron que .params-table-well (parametres.css)
+   et .table-wrap (transactions.css) : fond gris plus marqué que les cartes,
+   coins arrondis, padding. Cette règle est chargée APRÈS transactions.css
+   (voir setViewStyles dans transactions.js), d'où les !important conservés -
+   sans eux la vue Transactions reprenait l'ancien fond.
+   Avant le 2026-12-20 ce bloc effaçait au contraire toute apparence de
+   carte (transparent/none), ce qui laissait les tableaux de la sous-vue
+   Shopify à plat là où le reste du dashboard les encadre. */
 .table-wrap {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0;
-    overflow: visible;
+    background: #e2e5e9 !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 12px;
+    overflow: hidden;
     box-shadow: none !important;
-    padding: 8px 0;
+    padding: 8px 12px;
     font-size: 13px;
 }
 
@@ -515,7 +523,7 @@
 }
 
 #customers-scroll-box .table tbody tr {
-    border-bottom: 1px solid #f1f3f5;
+    border-bottom: 1px solid #d3d8de;
     transition: 0.15s;
 }
 
@@ -526,7 +534,7 @@
 #customers-scroll-box .table tbody td {
     padding: 5px 8px;
     vertical-align: middle;
-    border-color: #f1f3f5;
+    border-color: #d3d8de;
     background: transparent !important;
     font-size: 13px;
     line-height: 1.3;
@@ -774,7 +782,7 @@
 
 /* Lignes */
 #customers-scroll-box .table tbody tr {
-    border-bottom: 1px solid #f1f3f5;
+    border-bottom: 1px solid #d3d8de;
     transition: background 0.15s ease;
 }
 
@@ -789,7 +797,7 @@
     vertical-align: middle;
 
     background: transparent !important;
-    border-color: #f1f3f5;
+    border-color: #d3d8de;
 
     font-size: 13px;
     line-height: 1.3;
@@ -1385,8 +1393,8 @@
 
 .customer-detail-item {
     padding: 12px;
-    background: #f9fafb;
-    border-bottom: 1px solid #f1f3f5;
+    background: #eceef1;
+    border-bottom: 1px solid #e5e7eb;
     min-width: 0;
 }
 
@@ -1438,7 +1446,7 @@
 
     border: 1px solid #e5e7eb;
     border-radius: 10px;
-    background: #f9fafb;
+    background: #eceef1;
 }
 
 .customer-stats strong {
