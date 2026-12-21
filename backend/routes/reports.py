@@ -78,10 +78,29 @@ def list_reports(
     ]
 
 
+def _is_test_mode_key() -> bool:
+    """True si la clé Stripe configurée est une clé de test (sk_test_ ou
+    rk_test_). Lue sur stripe.api_key plutôt que sur l'environnement :
+    c'est cette valeur-là que les appels utiliseront réellement."""
+    return "_test_" in (stripe.api_key or "")
+
+
 def _download_report_blocking(report_key: str, start_date: str, end_date: str, db: Session, owner_id: str):
     report_meta = ALLOWED_REPORTS.get(report_key)
     if not report_meta:
         raise HTTPException(404, "Rapport inconnu")
+
+    # AVANT la limite de débit, et avant tout appel Stripe : un rapport
+    # live-mode-only sur une clé de test ne peut JAMAIS aboutir. Le
+    # rejeter ici évite trois gâchis constatés le 2026-12-21 - un appel
+    # Stripe voué à l'échec, un essai consommé sur la fenêtre glissante,
+    # et un marchand bloqué 15 minutes pour une fonctionnalité
+    # structurellement indisponible dans son environnement.
+    if report_meta.get("live_mode_only") and _is_test_mode_key():
+        raise HTTPException(
+            400,
+            "Ce rapport n'est disponible qu'en mode réel : Stripe ne le génère pas sur des données de test.",
+        )
 
     # Limite de débit PAR marchand ET par rapport (fenêtre glissante
     # partagée avec le reste du projet - voir services/rate_limit.py) :

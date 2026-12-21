@@ -123,7 +123,11 @@ class TestReportsWhitelist(unittest.TestCase):
         self.assertEqual(res.status_code, 404)
 
     def test_rate_limit_blocks_before_any_stripe_call(self):
-        with patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=False), \
+        # Clé live explicite : "fees" est live-mode-only et serait sinon
+        # court-circuité avant la limite (voir TestLiveModeShortCircuit) -
+        # ce test-ci porte sur la limite elle-même, pas sur le mode.
+        with patch("backend.routes.reports.stripe.api_key", "sk_live_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=False), \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run:
             res = self.client.get(
                 "/reports/fees",
@@ -143,7 +147,8 @@ class TestReportsWhitelist(unittest.TestCase):
             seen_keys.append(key)
             return "financial" not in key  # bloque "financial", laisse passer "fees"
 
-        with patch("backend.routes.reports.rate_limit_service.allow_attempt", side_effect=fake_allow), \
+        with patch("backend.routes.reports.stripe.api_key", "sk_live_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt", side_effect=fake_allow), \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
              patch("backend.routes.reports.requests.get") as mock_requests_get:
             mock_run.create.return_value.id = "rr_test"
@@ -223,3 +228,84 @@ class TestLiveModeOnlyReports(unittest.TestCase):
         self.assertIn("mode réel", detail)
         # Le texte Stripe brut ne doit pas transparaître.
         self.assertNotIn("live mode key", detail)
+
+
+class TestLiveModeShortCircuit(unittest.TestCase):
+    """Un rapport live-mode-only sur une clé de test ne peut jamais
+    aboutir : le rejeter AVANT la limite de débit évite de consommer un
+    essai (et de bloquer le marchand 15 minutes) pour une fonctionnalité
+    structurellement indisponible dans son environnement."""
+
+    def setUp(self):
+        self.db = TestingSessionLocal()
+        owner = UserDB(email=f"reports-sc-{id(self)}@example.com", password="x")
+        self.db.add(owner)
+        self.db.flush()
+        self.db.add(WorkspaceUser(user_id=owner.id, workspace_id=owner.id, role="owner"))
+        self.db.add(Profile(user_id=owner.id, stripe_account_id=f"acct_{id(self)}"))
+        self.db.commit()
+        self.owner_id = owner.id
+        _active_user_id["value"] = owner.id
+        self.client = TestClient(build_app())
+        self.headers = {"X-Workspace-Id": self.owner_id}
+
+    def tearDown(self):
+        self.db.close()
+
+    def _get_fees(self):
+        return self.client.get(
+            "/reports/fees",
+            params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
+            headers=self.headers,
+        )
+
+    def test_test_key_never_consumes_a_rate_limit_slot(self):
+        with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt") as mock_allow, \
+             patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run:
+            res = self._get_fees()
+            mock_allow.assert_not_called()
+            mock_run.create.assert_not_called()
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("mode réel", res.json()["detail"])
+
+    def test_repeated_clicks_in_test_mode_never_lock_the_merchant_out(self):
+        """Le symptôme signalé : quelques clics suffisaient à renvoyer un
+        429, alors que le rapport n'aurait de toute façon jamais abouti."""
+        with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt") as mock_allow, \
+             patch("backend.routes.reports.stripe.reporting.ReportRun"):
+            codes = {self._get_fees().status_code for _ in range(8)}
+            mock_allow.assert_not_called()
+        self.assertEqual(codes, {400})
+
+    def test_live_key_still_goes_through_the_rate_limit(self):
+        """Le court-circuit ne doit pas désarmer la limite en mode réel,
+        où le rapport peut réellement aboutir et consommer du budget de
+        lecture Stripe."""
+        with patch("backend.routes.reports.stripe.api_key", "sk_live_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=False) as mock_allow:
+            res = self._get_fees()
+            mock_allow.assert_called_once()
+        self.assertEqual(res.status_code, 429)
+
+    def test_financial_report_unaffected_in_test_mode(self):
+        """balance.summary existe en sandbox (report_test_*) : il ne doit
+        surtout pas être court-circuité."""
+        with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=True) as mock_allow, \
+             patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
+             patch("backend.routes.reports.requests.get") as mock_requests_get:
+            mock_run.create.return_value.id = "rr_test"
+            mock_run.retrieve.return_value.status = "succeeded"
+            mock_run.retrieve.return_value.result.id = "file_test"
+            mock_requests_get.return_value.status_code = 200
+            mock_requests_get.return_value.content = b"ok"
+            res = self.client.get(
+                "/reports/financial",
+                params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
+                headers=self.headers,
+            )
+            mock_allow.assert_called_once()
+            mock_run.create.assert_called_once()
+        self.assertEqual(res.status_code, 200)
