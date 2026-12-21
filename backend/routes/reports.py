@@ -10,13 +10,77 @@ from backend.external_call_pool import run_isolated
 from backend.models import Profile, WorkspaceUser
 from backend.middleware.authorization import require_capability
 from backend.auth import get_current_user
+from backend.services import rate_limit as rate_limit_service
 import os
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 router = APIRouter()
 
-def _download_financial_report_blocking(start_date: str, end_date: str, db: Session, owner_id: str):
+# Liste blanche des rapports Stripe exposés aux marchands, PAS tous les
+# report_type que Stripe expose (voir la discussion du 2026-12-21) :
+# - les 21 rapports de la catégorie "Connect platforms" sont conçus pour
+#   être lancés depuis la clé de LA PLATEFORME, avec le compte connecté en
+#   paramètre de FILTRE optionnel - jamais vérifié qu'ils acceptent aussi
+#   stripe_account= pour s'exécuter EN TANT QUE ce compte, et je ne veux
+#   pas deviner sur un point qui touche à l'isolation entre marchands.
+# - plusieurs d'entre eux ont des paramètres obligatoires en plus des
+#   dates (payout, connected_account), qui demanderaient une UI de
+#   sélection à part.
+# Les deux ci-dessous ont un schéma confirmé (docs.stripe.com) et ne
+# demandent que interval_start/interval_end - aucune ambiguïté sur leur
+# usage scopé via stripe_account=, comme balance.summary.1 l'est déjà
+# depuis l'origine de ce fichier.
+#
+# La clé "financial" (pas "balance") est volontairement conservée telle
+# quelle : c'est l'URL déjà utilisée par downloadFinancialReport() côté
+# frontend (transactions.js), même si cette fonction n'est actuellement
+# câblée à aucun bouton - renommer la clé aurait cassé cet appel sans
+# aucun bénéfice.
+ALLOWED_REPORTS = {
+    "financial": {
+        "stripe_report_type": "balance.summary.1",
+        "label": "Solde Stripe",
+        "filename_prefix": "rapport_financier",
+    },
+    "fees": {
+        "stripe_report_type": "all_fees.incurred_at.itemized.2",
+        "label": "Frais détaillés (traitement, Billing, Invoicing...)",
+        "filename_prefix": "frais_stripe",
+    },
+}
+
+
+@router.get("/reports")
+def list_reports(
+    _membership: WorkspaceUser = Depends(require_capability("export_reports")),
+    _=Depends(get_current_user),
+):
+    """Métadonnées statiques (aucun appel Stripe) pour qu'un frontend
+    construise sa liste de rapports sans dupliquer ALLOWED_REPORTS en dur."""
+    return [
+        {"key": key, "label": meta["label"]}
+        for key, meta in ALLOWED_REPORTS.items()
+    ]
+
+
+def _download_report_blocking(report_key: str, start_date: str, end_date: str, db: Session, owner_id: str):
+    report_meta = ALLOWED_REPORTS.get(report_key)
+    if not report_meta:
+        raise HTTPException(404, "Rapport inconnu")
+
+    # Limite de débit PAR marchand ET par rapport (fenêtre glissante
+    # partagée avec le reste du projet - voir services/rate_limit.py) :
+    # Stripe lie son allocation de lectures au volume de TRANSACTIONS du
+    # compte, pas au nombre de clics (voir la discussion du 2026-12-20 sur
+    # les limites de lecture Connect) - un marchand qui régénère son
+    # rapport en boucle consommerait ce budget partagé sans aucune
+    # transaction en face. Fail-closed si Redis est injoignable (comme
+    # partout où allow_attempt est déjà utilisé) : mieux vaut refuser que
+    # laisser passer sans limite.
+    if not rate_limit_service.allow_attempt(f"reports:{owner_id}:{report_key}"):
+        raise HTTPException(429, "Trop de générations de ce rapport récemment, réessaie dans quelques minutes.")
+
     profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
     if not profile or not profile.stripe_account_id:
         raise HTTPException(400, "Compte Stripe non connecté")
@@ -26,10 +90,10 @@ def _download_financial_report_blocking(start_date: str, end_date: str, db: Sess
         end_dt = yesterday_end - timedelta(seconds=1)
     try:
         report_run = stripe.reporting.ReportRun.create(
-            report_type="balance.summary.1",
+            report_type=report_meta["stripe_report_type"],
             parameters={
                 "interval_start": int(datetime.fromisoformat(start_date).timestamp()),
-                "interval_end": int(datetime.fromisoformat(end_date).timestamp()),
+                "interval_end": int(end_dt.timestamp()),
             },
             stripe_account=profile.stripe_account_id,
         )
@@ -58,12 +122,13 @@ def _download_financial_report_blocking(start_date: str, end_date: str, db: Sess
     return StreamingResponse(
         iter([resp.content]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=rapport_financier_{start_date}_{end_date}.csv"}
+        headers={"Content-Disposition": f"attachment; filename={report_meta['filename_prefix']}_{start_date}_{end_date}.csv"}
     )
 
 
-@router.get("/reports/financial")
-async def download_financial_report(
+@router.get("/reports/{report_key}")
+async def download_report(
+    report_key: str,
     start_date: str,
     end_date: str,
     db: Session = Depends(get_db),
@@ -73,13 +138,19 @@ async def download_financial_report(
     """`async def` + run_isolated plutôt qu'une route `def` : la
     génération d'un rapport Stripe est asynchrone CHEZ STRIPE, on la
     sonde jusqu'à 30 fois avec 2s d'attente (voir la boucle ci-dessus),
-    soit jusqu'à ~60s. Déclarée `def`, cette route occupait tout ce temps
-    une place du pool par défaut de 40 partagé avec les ~160 autres
-    routes synchrones - quelques marchands téléchargeant leur rapport en
-    même temps suffisaient à ralentir des requêtes qui, elles, ne
-    dépendent d'aucun service externe."""
+    soit jusqu'à ~60s. Déclarée `def`, cette route occuperait tout ce
+    temps une place du pool par défaut de 40 partagé avec les ~160 autres
+    routes synchrones - quelques marchands téléchargeant un rapport en
+    même temps suffiraient à ralentir des requêtes qui, elles, ne
+    dépendent d'aucun service externe.
+
+    report_key validé dans la liste blanche ALLOWED_REPORTS avant tout
+    appel Stripe (voir _download_report_blocking) - jamais un report_type
+    Stripe passé tel quel par le frontend, qui pourrait sinon cibler un
+    rapport non prévu pour ce flux (paramètres obligatoires manquants,
+    portée platform-wide plutôt que compte unique)."""
     return await run_isolated(
-        _download_financial_report_blocking, start_date, end_date, db, membership.workspace_id
+        _download_report_blocking, report_key, start_date, end_date, db, membership.workspace_id
     )
 
 
