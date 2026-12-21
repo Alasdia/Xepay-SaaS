@@ -43,19 +43,37 @@ ALLOWED_REPORTS = {
         "label": "Solde Stripe",
         "filename_prefix": "rapport_financier",
     },
-    # live_mode_only : TOUS les all_fees.* sont indisponibles en sandbox -
-    # la table officielle des rapports affiche "Not applicable" dans la
-    # colonne "Sandbox report ID" pour les trois variantes, là où
-    # balance.summary a bien un report_test_*. Constaté en test le
-    # 2026-12-21 ("This report type is only available for live data and
-    # requires a live mode key"), puis confirmé sur la doc.
-    # Aucun rapport de substitution n'existe en sandbox pour ce besoin :
-    # all_fees.* est le SEUL à exposer les colonnes product/suite, donc le
-    # seul à distinguer un frais Billing d'un frais Radar ou de traitement.
+    # Détail par TRANSACTION, avec les frais de chacune (colonnes fee,
+    # gross, net, application_fee, reporting_category,
+    # fee_net_of_withheld_tax). Catégorie "Balance", donc même famille que
+    # balance.summary.1 ci-dessus - et surtout DISPONIBLE EN SANDBOX
+    # (report_test_61SucuXLznFThA3WE5 dans la table officielle), là où
+    # all_fees.* ne l'est pas.
+    #
+    # C'est ce rapport-ci qui sert le bouton "Frais détaillés" : il
+    # fonctionne dans les deux modes. Ce qu'il ne donne PAS, c'est la
+    # ventilation par PRODUIT Stripe (Billing vs Radar vs traitement
+    # carte) - seul all_fees.* expose product/suite, voir ci-dessous.
     "fees": {
-        "stripe_report_type": "all_fees.incurred_at.itemized.2",
-        "label": "Frais détaillés (traitement, Billing, Invoicing...)",
+        "stripe_report_type": "balance_change_from_activity.itemized.7",
+        "label": "Détail des transactions et de leurs frais",
         "filename_prefix": "frais_stripe",
+    },
+    # Ventilation par produit Stripe (product/suite : Billing, Invoicing,
+    # Radar, Connect...). INDISPONIBLE EN SANDBOX : la table officielle
+    # affiche "Not applicable" en colonne "Sandbox report ID" pour les
+    # trois variantes all_fees.*, là où balance.summary et
+    # balance_change_from_activity ont bien un report_test_*. Constaté en
+    # test le 2026-12-21, puis confirmé sur la doc.
+    #
+    # Conservé dans la liste blanche plutôt que retiré : c'est le SEUL
+    # rapport qui répond à la question "combien Stripe m'a-t-il prélevé
+    # pour Billing ce mois-ci", et il deviendra utilisable tel quel dès le
+    # passage en clé live - sans aucun code à écrire.
+    "fees_by_product": {
+        "stripe_report_type": "all_fees.incurred_at.itemized.2",
+        "label": "Frais par produit Stripe (Billing, Invoicing, Radar...)",
+        "filename_prefix": "frais_par_produit",
         "live_mode_only": True,
     },
 }

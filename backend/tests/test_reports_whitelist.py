@@ -110,7 +110,7 @@ class TestReportsWhitelist(unittest.TestCase):
             mock_run.create.assert_not_called()
         self.assertEqual(res.status_code, 200)
         keys = {r["key"] for r in res.json()}
-        self.assertEqual(keys, {"financial", "fees"})
+        self.assertEqual(keys, {"financial", "fees", "fees_by_product"})
 
     def test_unknown_report_key_rejected_before_any_stripe_call(self):
         with patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run:
@@ -123,9 +123,6 @@ class TestReportsWhitelist(unittest.TestCase):
         self.assertEqual(res.status_code, 404)
 
     def test_rate_limit_blocks_before_any_stripe_call(self):
-        # Clé live explicite : "fees" est live-mode-only et serait sinon
-        # court-circuité avant la limite (voir TestLiveModeShortCircuit) -
-        # ce test-ci porte sur la limite elle-même, pas sur le mode.
         with patch("backend.routes.reports.stripe.api_key", "sk_live_abc123"), \
              patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=False), \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run:
@@ -206,8 +203,11 @@ class TestLiveModeOnlyReports(unittest.TestCase):
         erreur."""
         res = self.client.get("/reports", headers=self.headers)
         flags = {r["key"]: r["live_mode_only"] for r in res.json()}
-        self.assertTrue(flags["fees"])
+        self.assertTrue(flags["fees_by_product"])
         self.assertFalse(flags["financial"])
+        # "fees" est passé sur balance_change_from_activity.itemized.7,
+        # disponible en sandbox : il ne doit PAS être marqué live-only.
+        self.assertFalse(flags["fees"])
 
     def test_live_mode_error_is_translated(self):
         import stripe as _stripe
@@ -219,7 +219,7 @@ class TestLiveModeOnlyReports(unittest.TestCase):
                 param=None,
             )
             res = self.client.get(
-                "/reports/fees",
+                "/reports/fees_by_product",
                 params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
                 headers=self.headers,
             )
@@ -254,7 +254,7 @@ class TestLiveModeShortCircuit(unittest.TestCase):
 
     def _get_fees(self):
         return self.client.get(
-            "/reports/fees",
+            "/reports/fees_by_product",
             params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
             headers=self.headers,
         )
@@ -308,4 +308,30 @@ class TestLiveModeShortCircuit(unittest.TestCase):
             )
             mock_allow.assert_called_once()
             mock_run.create.assert_called_once()
+        self.assertEqual(res.status_code, 200)
+
+    def test_fees_report_is_not_short_circuited_in_test_mode(self):
+        """Le point de cette bascule : "fees" pointe désormais sur
+        balance_change_from_activity.itemized.7, disponible en sandbox - il
+        doit atteindre Stripe en mode test, là où l'ancien all_fees.* était
+        rejeté d'office (voir fees_by_product, qui l'est toujours)."""
+        with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
+             patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=True), \
+             patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
+             patch("backend.routes.reports.requests.get") as mock_requests_get:
+            mock_run.create.return_value.id = "rr_test"
+            mock_run.retrieve.return_value.status = "succeeded"
+            mock_run.retrieve.return_value.result.id = "file_test"
+            mock_requests_get.return_value.status_code = 200
+            mock_requests_get.return_value.content = b"gross,fee,net\n"
+            res = self.client.get(
+                "/reports/fees",
+                params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
+                headers=self.headers,
+            )
+            mock_run.create.assert_called_once()
+            self.assertEqual(
+                mock_run.create.call_args.kwargs["report_type"],
+                "balance_change_from_activity.itemized.7",
+            )
         self.assertEqual(res.status_code, 200)
