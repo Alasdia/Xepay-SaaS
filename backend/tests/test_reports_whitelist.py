@@ -170,3 +170,56 @@ class TestReportsWhitelist(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLiveModeOnlyReports(unittest.TestCase):
+    """all_fees.* n'existe pas en sandbox (colonne "Sandbox report ID" à
+    "Not applicable" dans la table officielle). Stripe renvoie alors un
+    message technique que le marchand ne peut pas interpréter - on le
+    traduit en quelque chose d'actionnable, c'est-à-dire ici : rien à
+    faire tant que la plateforme tourne sur une clé de test."""
+
+    def setUp(self):
+        self.db = TestingSessionLocal()
+        owner = UserDB(email=f"reports-live-{id(self)}@example.com", password="x")
+        self.db.add(owner)
+        self.db.flush()
+        self.db.add(WorkspaceUser(user_id=owner.id, workspace_id=owner.id, role="owner"))
+        self.db.add(Profile(user_id=owner.id, stripe_account_id=f"acct_{id(self)}"))
+        self.db.commit()
+        self.owner_id = owner.id
+        _active_user_id["value"] = owner.id
+        self.client = TestClient(build_app())
+        self.headers = {"X-Workspace-Id": self.owner_id}
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_metadata_flags_which_reports_need_live_mode(self):
+        """Exposé pour qu'une UI puisse annoncer la contrainte AVANT le
+        clic, plutôt que de laisser le marchand la découvrir par une
+        erreur."""
+        res = self.client.get("/reports", headers=self.headers)
+        flags = {r["key"]: r["live_mode_only"] for r in res.json()}
+        self.assertTrue(flags["fees"])
+        self.assertFalse(flags["financial"])
+
+    def test_live_mode_error_is_translated(self):
+        import stripe as _stripe
+
+        with patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=True), \
+             patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run:
+            mock_run.create.side_effect = _stripe.error.InvalidRequestError(
+                "This report type is only available for live data and requires a live mode key.",
+                param=None,
+            )
+            res = self.client.get(
+                "/reports/fees",
+                params={"start_date": "2026-12-01", "end_date": "2026-12-15"},
+                headers=self.headers,
+            )
+        self.assertEqual(res.status_code, 400)
+        detail = res.json()["detail"]
+        self.assertIn("mode réel", detail)
+        # Le texte Stripe brut ne doit pas transparaître.
+        self.assertNotIn("live mode key", detail)
