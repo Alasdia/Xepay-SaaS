@@ -43,10 +43,20 @@ ALLOWED_REPORTS = {
         "label": "Solde Stripe",
         "filename_prefix": "rapport_financier",
     },
+    # live_mode_only : TOUS les all_fees.* sont indisponibles en sandbox -
+    # la table officielle des rapports affiche "Not applicable" dans la
+    # colonne "Sandbox report ID" pour les trois variantes, là où
+    # balance.summary a bien un report_test_*. Constaté en test le
+    # 2026-12-21 ("This report type is only available for live data and
+    # requires a live mode key"), puis confirmé sur la doc.
+    # Aucun rapport de substitution n'existe en sandbox pour ce besoin :
+    # all_fees.* est le SEUL à exposer les colonnes product/suite, donc le
+    # seul à distinguer un frais Billing d'un frais Radar ou de traitement.
     "fees": {
         "stripe_report_type": "all_fees.incurred_at.itemized.2",
         "label": "Frais détaillés (traitement, Billing, Invoicing...)",
         "filename_prefix": "frais_stripe",
+        "live_mode_only": True,
     },
 }
 
@@ -59,7 +69,11 @@ def list_reports(
     """Métadonnées statiques (aucun appel Stripe) pour qu'un frontend
     construise sa liste de rapports sans dupliquer ALLOWED_REPORTS en dur."""
     return [
-        {"key": key, "label": meta["label"]}
+        {
+            "key": key,
+            "label": meta["label"],
+            "live_mode_only": meta.get("live_mode_only", False),
+        }
         for key, meta in ALLOWED_REPORTS.items()
     ]
 
@@ -101,6 +115,15 @@ def _download_report_blocking(report_key: str, start_date: str, end_date: str, d
         msg = e.user_message or str(e)
         if "is only available through" in msg:
             raise HTTPException(400, "Les données du jour même ne sont pas encore finalisées. Choisis une date de fin antérieure à aujourd'hui.")
+        # Renvoyer le texte Stripe brut ("requires a live mode key") laisse
+        # le marchand face à un message technique qui ne lui dit pas quoi
+        # faire - et le "quoi faire" est : rien, tant que la plateforme
+        # tourne sur une clé de test (voir live_mode_only ci-dessus).
+        if report_meta.get("live_mode_only") and "live mode" in msg.lower():
+            raise HTTPException(
+                400,
+                "Ce rapport n'est disponible qu'en mode réel : Stripe ne le génère pas sur des données de test.",
+            )
         raise HTTPException(400, f"Erreur Stripe : {msg}")
     for _ in range(30):
         run = stripe.reporting.ReportRun.retrieve(
