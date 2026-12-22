@@ -1307,11 +1307,24 @@ async function mountNotifications(on) {
 // Informations du compte (identité) et État du compte (vérification
 // Connect + action) - déplacées ici depuis Entreprise, qui ne garde que
 // le widget Stripe.
-const STRIPE_TABS = [
-  { key: "account", label: "Informations du compte" },
-  { key: "etat", label: "État du compte" },
-  { key: "branding", label: "Branding" },
-];
+// "Onboarding" (entre "État du compte" et "Branding") n'est PAS un
+// onglet statique (demande explicite du 2026-12-22) : il n'apparaît
+// qu'après un clic sur "Configurer Stripe" (stripeShowOnboardingTab),
+// et disparaît dès que l'onboarding Stripe est terminé
+// (details_submitted true) - voir visibleStripeTabs() plus bas, qui
+// remplace cette ancienne constante statique.
+function visibleStripeTabs() {
+  const tabs = [
+    { key: "account", label: "Informations du compte" },
+    { key: "etat", label: "État du compte" },
+  ];
+  const detailsSubmitted = !!(stripeStatusData && stripeStatusData.stripe && stripeStatusData.stripe.details_submitted);
+  if (stripeShowOnboardingTab && !detailsSubmitted) {
+    tabs.push({ key: "onboarding", label: "Onboarding" });
+  }
+  tabs.push({ key: "branding", label: "Branding" });
+  return tabs;
+}
 
 function stripeTemplate() {
   return `
@@ -1443,13 +1456,6 @@ function stripeEtatPanelHtml() {
       <h6 class="params-subsection-title mb-0">Vérification</h6>
       <button type="button" id="p-stripe-action-btn" class="create-client-btn">Configurer Stripe</button>
     </div>
-    <!-- Onboarding Stripe Connect intégré (ConnectAccountOnboarding,
-         @stripe/connect-js) : rempli par mountStripeOnboarding() au clic
-         sur le bouton ci-dessus, jamais rendu ici directement - le
-         marchand reste dans l'UI Xepay au lieu d'être redirigé vers une
-         page Stripe externe (ancien flux : POST /onboarding, conservé
-         pour les 2 autres états du bouton ci-dessous). -->
-    <div id="p-stripe-onboarding-container" class="mt-3" style="display:none;"></div>
     <div class="params-status-blocks">
       <div class="params-status-box">
         <h6>Statut du compte</h6>
@@ -1686,24 +1692,51 @@ function wireStripeBrandingPanel() {
   });
 }
 
+// Onboarding Stripe Connect intégré (ConnectAccountOnboarding,
+// @stripe/connect-js) : son propre onglet (2026-12-22, demande
+// explicite - auparavant imbriqué dans l'onglet "État du compte"),
+// rempli par mountStripeOnboarding() au clic sur "Configurer Stripe"
+// (voir wireStripeActionButton) - le marchand reste dans l'UI Xepay au
+// lieu d'être redirigé vers une page Stripe externe (ancien flux : POST
+// /onboarding + AccountLink, toujours utilisé par goToStripeLoginLink()
+// pour les 2 autres états du bouton, inchangé).
+function stripeOnboardingPanelHtml() {
+  return `<div id="p-stripe-onboarding-container"></div>`;
+}
+
 function stripeTabContentHtml(key) {
   if (key === "account") return stripeAccountPanelHtml();
   if (key === "etat") return stripeEtatPanelHtml();
+  if (key === "onboarding") return stripeOnboardingPanelHtml();
   if (key === "branding") return stripeBrandingPanelHtml();
   return "";
 }
 
 function stripeTabsHtml() {
+  const tabs = visibleStripeTabs();
   return `
     <div class="notif-layout">
       <div class="notif-tabs">
-        ${STRIPE_TABS.map((t) => `<button type="button" class="notif-tab${t.key === stripeActiveTab ? " notif-tab--active" : ""}" data-stripe-tab="${t.key}">${t.label}</button>`).join("")}
+        ${tabs.map((t) => `<button type="button" class="notif-tab${t.key === stripeActiveTab ? " notif-tab--active" : ""}" data-stripe-tab="${t.key}">${t.label}</button>`).join("")}
       </div>
       <div class="notif-event-list">
-        ${STRIPE_TABS.map((t) => `<div data-stripe-panel="${t.key}" style="${t.key === stripeActiveTab ? "" : "display:none;"}">${stripeTabContentHtml(t.key)}</div>`).join("")}
+        ${tabs.map((t) => `<div data-stripe-panel="${t.key}" style="${t.key === stripeActiveTab ? "" : "display:none;"}">${stripeTabContentHtml(t.key)}</div>`).join("")}
       </div>
     </div>
   `;
+}
+
+// Ré-affiche la barre d'onglets + son contenu à partir de l'état déjà en
+// mémoire (stripeActiveTab/stripeShowOnboardingTab), SANS recharger les
+// données réseau - contrairement à loadStripeDetails(). Utilisé pour
+// faire apparaître l'onglet Onboarding au clic sur "Configurer Stripe",
+// sans un aller-retour serveur inutile pour un simple changement d'onglet.
+function rerenderStripeTabs() {
+  const body = document.getElementById("p-stripe-body");
+  if (!body) return;
+  body.innerHTML = stripeTabsHtml();
+  wireStripeActionButton();
+  wireStripeBrandingPanel();
 }
 
 let stripeBusinessData = null;
@@ -1711,6 +1744,12 @@ let stripeBusinessError = null;
 let stripeStatusData = null;
 let stripeBrandingData = null;
 let stripeActiveTab = "account";
+// Remis à false à CHAQUE rechargement du statut (loadStripeDetails,
+// contrairement à alhuStripeOfferShown plus bas) : l'onglet Onboarding
+// ne doit réapparaître qu'après un NOUVEAU clic sur "Configurer Stripe",
+// jamais rester affiché (vide) après être sorti du composant intégré -
+// voir wireStripeActionButton/mountStripeOnboarding.
+let stripeShowOnboardingTab = false;
 // Remis à false à chaque NAVIGATION vers cette section (mountStripe),
 // pas à chaque rechargement interne du statut (loadStripeDetails peut
 // être rappelée dans la même visite, ex. à la sortie de l'onboarding
@@ -1731,7 +1770,10 @@ async function goToStripeLoginLink() {
 }
 
 // Monte le composant Stripe Connect intégré ConnectAccountOnboarding
-// (@stripe/connect-js) dans #p-stripe-onboarding-container, à la place de
+// (@stripe/connect-js) dans #p-stripe-onboarding-container (son propre
+// onglet "Onboarding" depuis le 2026-12-22, voir stripeOnboardingPanelHtml
+// - la visibilité du conteneur est désormais gérée par le panneau
+// d'onglet lui-même, plus par ce conteneur directement), à la place de
 // la redirection externe (ancien flux : POST /onboarding + AccountLink,
 // toujours utilisé par goToStripeLoginLink() pour les 2 autres états du
 // bouton, inchangé). fetchClientSecret rappelle le backend à chaque
@@ -1747,7 +1789,6 @@ async function mountStripeOnboarding() {
     return;
   }
   container.innerHTML = "";
-  container.style.display = "";
   const stripeConnect = window.StripeConnect.init({
     publishableKey: window.STRIPE_PUBLISHABLE_KEY,
     fetchClientSecret: async () => {
@@ -1777,13 +1818,24 @@ function wireStripeActionButton() {
   if (!btn) return;
   const data = stripeStatusData;
   btn.disabled = false;
+  btn.style.display = "";
   if (!data.stripe || !data.stripe.details_submitted) {
+    if (stripeShowOnboardingTab) {
+      // Onboarding déjà en cours dans son propre onglet (voir
+      // visibleStripeTabs) : le bouton n'a plus rien à faire tant qu'on
+      // n'en est pas sorti (loadStripeDetails, au retour, le remet).
+      btn.style.display = "none";
+      return;
+    }
     // Compte Stripe pas encore (ou pas du tout) onboardé : onboarding
     // intégré dans l'UI Xepay (ConnectAccountOnboarding), plus de
-    // redirection externe.
+    // redirection externe. Ouvre son propre onglet "Onboarding" (2026-
+    // 12-22, demande explicite) plutôt que de s'afficher inline ici.
     btn.innerText = "Configurer Stripe";
     btn.onclick = () => {
-      btn.style.display = "none";
+      stripeShowOnboardingTab = true;
+      stripeActiveTab = "onboarding";
+      rerenderStripeTabs();
       mountStripeOnboarding();
     };
   } else if (data.needs_kyc) {
@@ -1793,8 +1845,11 @@ function wireStripeActionButton() {
     btn.innerText = "Compléter la vérification finale";
     btn.onclick = () => goToStripeLoginLink();
   } else {
-    btn.innerText = "Compte entièrement vérifié";
-    btn.disabled = true;
+    // Compte entièrement vérifié, plus rien à faire : le bouton
+    // disparaît entièrement (2026-12-22, demande explicite - "pareil
+    // pour le bouton Configurer Stripe") plutôt que de rester affiché
+    // désactivé.
+    btn.style.display = "none";
   }
 }
 
@@ -1805,6 +1860,7 @@ async function loadStripeDetails() {
   stripeStatusData = null;
   stripeBrandingData = null;
   stripeActiveTab = "account";
+  stripeShowOnboardingTab = false;
   try {
     const [bizRes, statusRes, brandingRes] = await Promise.all([
       apiFetch("/stripe/business-details"),
