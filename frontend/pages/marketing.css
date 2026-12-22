@@ -25,7 +25,55 @@
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body { font-family: var(--font-body); background: var(--bg); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
-mark { background: var(--gold-wash); color: var(--gold-deep); padding: 0 8px; border-radius: 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Les gros titres mettent une partie du texte en avant via <mark>. Le
+   fond pâle (--gold-wash) et son arrondi sont retirés (demande du
+   2026-12-22) : l'effet ne tient plus qu'à la couleur du texte, en
+   70 / 80 / 90% d'opacité de la couleur du site, en dégradé qui défile
+   horizontalement sur ces mots-là uniquement.
+   Le dégradé est découpé sur les lettres (background-clip:text) : ce
+   n'est donc jamais un fond visible, il ne sert qu'à les colorer. Le
+   padding disparaît avec le fond - il ne servait qu'à lui donner de
+   l'air, et laissé en place il écarterait les mots du reste de la
+   phrase.
+   Garde-fou @supports : sans background-clip:text, le texte resterait
+   transparent donc invisible ; il garde alors la couleur pleine.
+   prefers-reduced-motion coupe l'animation pour qui la désactive. */
+mark {
+  background: none;
+  color: var(--gold-deep);
+  padding: 0;
+  border-radius: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  mark {
+    background-image: linear-gradient(90deg,
+      rgba(180, 83, 9, 0.7) 0%,
+      rgba(180, 83, 9, 0.9) 25%,
+      rgba(180, 83, 9, 0.8) 50%,
+      rgba(180, 83, 9, 0.9) 75%,
+      rgba(180, 83, 9, 0.7) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: mark-opacity-sweep 7s linear infinite;
+  }
+}
+
+/* Premier et dernier arrêt du dégradé identiques (0,7) : le défilement
+   boucle sans saut visible. */
+@keyframes mark-opacity-sweep {
+  from { background-position: 0% center; }
+  to { background-position: 200% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  mark { animation: none; }
+}
 
 /* ── NAV ── */
 /* Barre pleine largeur, blanche, 10% de la hauteur de la page. Le contenu
@@ -588,7 +636,25 @@ body.nav-dropdown-open footer {
 .cta-section::before { content: ''; position: absolute; top: -140px; left: 50%; transform: translateX(-50%); width: 640px; height: 640px; border-radius: 50%; background: radial-gradient(circle, rgba(245,158,11,0.22) 0%, rgba(245,158,11,0) 70%); pointer-events: none;}
 .cta-inner { position: relative; max-width: 680px; margin: 0 auto; }
 .cta-inner h2 { font-weight: 400; font-size: clamp(32px, 4vw, 48px); letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 20px; color: #ffffff;}
-.cta-inner h2 mark { background: rgba(245,158,11,0.22); color: var(--gold-light); }
+/* Même traitement que le <mark> global (fond retiré, opacité qui
+   défile), mais sur la teinte CLAIRE : ce bloc a un fond sombre, où la
+   couleur de marque foncée à 70-90% serait illisible. */
+.cta-inner h2 mark { background: none; color: var(--gold-light); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .cta-inner h2 mark {
+    background-image: linear-gradient(90deg,
+      rgba(251, 191, 36, 0.7) 0%,
+      rgba(251, 191, 36, 0.9) 25%,
+      rgba(251, 191, 36, 0.8) 50%,
+      rgba(251, 191, 36, 0.9) 75%,
+      rgba(251, 191, 36, 0.7) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
 .cta-inner p { font-size: 16.5px; color: rgba(255,255,255,0.65); line-height: 1.7; margin-bottom: 36px; }
 .cta-actions { display: flex; gap: 14px; justify-content: center; align-items: center; }
 .cta-actions .btn-ghost { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); color: #ffffff;}
