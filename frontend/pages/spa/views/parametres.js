@@ -1978,28 +1978,39 @@ function mountStripe(on) {
 // taux sont PUBLICS et VALABLES AUJOURD'HUI seulement - Stripe peut les
 // changer sans que ce commentaire ni ce code ne le reflètent
 // automatiquement.
+// Réécrit le 2026-12-22 (retour explicite : "flou et trop générique...
+// pas de données métier... tu parles à des marchands qui n'ont aucune
+// compétence technique") - les pourcentages abstraits ("+0,7% du
+// volume facturé") remplacés par des exemples en dollars, sur une base
+// ronde de 100$ facturés, plus parlant pour quelqu'un qui ne manipule
+// pas des pourcentages au quotidien. Conclusion pratique ajoutée
+// ("Pour payer le moins de frais possible...") plutôt que de laisser
+// le marchand déduire lui-même l'implication des 3 chiffres.
 function commissionStripeFeesAsideHtml() {
   return `
-    <h6 class="params-subsection-title">Frais Stripe par produit</h6>
+    <h6 class="params-subsection-title">Ce que Stripe prend en plus selon comment vous vous faites payer</h6>
     <p class="params-subsection-sub" style="max-width:100%;">
-      En plus du tarif de traitement carte standard (déjà prélevé par Stripe, jamais inclus dans "Frais Xepay" ci-contre),
-      Stripe applique ses propres frais selon le produit utilisé pour encaisser :
+      Stripe prélève déjà des frais de carte bancaire sur chaque paiement (comptés à part, pas dans "Frais Xepay" ci-contre).
+      Mais selon l'outil que vous utilisez pour encaisser, Stripe retient aussi un petit supplément :
     </p>
     <div class="commission-stripe-fee-row">
-      <span>Liens de paiement</span>
-      <strong class="commission-stripe-fee-none">Aucun frais additionnel</strong>
+      <span>Un lien de paiement</span>
+      <strong class="commission-stripe-fee-none">Rien de plus</strong>
     </div>
     <div class="commission-stripe-fee-row">
-      <span>Abonnements</span>
-      <strong>+0,7% du volume facturé</strong>
+      <span>Un abonnement</span>
+      <strong>0,70 $ en plus par 100 $ facturés</strong>
     </div>
     <div class="commission-stripe-fee-row">
-      <span>Factures</span>
-      <strong>+0,4% par facture payée</strong>
+      <span>Une facture</span>
+      <strong>0,40 $ en plus par 100 $ facturés</strong>
     </div>
     <p class="commission-stripe-fee-note">
-      Tarification Stripe par défaut (palier Invoicing "Starter", Billing "pay-as-you-go") - Xepay n'a pas de forfait négocié.
-      Taux publics, vérifiés le 22/12/2026 sur stripe.com - Stripe peut les modifier à tout moment.
+      Exemple : sur un abonnement de 100 $, Stripe retient 0,70 $ de plus qu'avec un simple lien de paiement.
+      Pour payer le moins de frais possible, privilégiez un lien de paiement quand c'est possible.
+    </p>
+    <p class="commission-stripe-fee-note">
+      Ces montants viennent du tarif public de Stripe (vérifié le 22/12/2026) - Xepay n'a pas de forfait spécial avec Stripe, et ces chiffres peuvent changer de leur côté sans préavis.
     </p>
   `;
 }
