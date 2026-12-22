@@ -1700,8 +1700,24 @@ function wireStripeBrandingPanel() {
 // lieu d'être redirigé vers une page Stripe externe (ancien flux : POST
 // /onboarding + AccountLink, toujours utilisé par goToStripeLoginLink()
 // pour les 2 autres états du bouton, inchangé).
+// Titre/texte d'intro + encadré (2026-12-22, 2e retour explicite : "je
+// veux plus voir le composant Stripe tel quel, je veux une section,
+// comme si le marchand était sur une page onboarding") - même habillage
+// que .params-status-box (plus haut, onglet "État du compte") pour
+// rester cohérent avec le reste de cette sous-vue, plutôt que le
+// composant brut sans aucun contexte autour.
 function stripeOnboardingPanelHtml() {
-  return `<div id="p-stripe-onboarding-container"></div>`;
+  return `
+    <h6 class="params-subsection-title">Configuration de votre compte Stripe</h6>
+    <p class="params-subsection-sub">
+      Renseignez les informations demandées par Stripe pour activer l'encaissement et les retraits sur votre compte.
+      Vous pouvez quitter cet onglet à tout moment : votre progression reste enregistrée, vous pourrez reprendre
+      où vous vous étiez arrêté en cliquant à nouveau sur "Configurer Stripe".
+    </p>
+    <div class="stripe-onboarding-section">
+      <div id="p-stripe-onboarding-container"></div>
+    </div>
+  `;
 }
 
 function stripeTabContentHtml(key) {
