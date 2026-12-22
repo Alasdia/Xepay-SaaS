@@ -2035,10 +2035,19 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
 
   const opacityOf = (i) => (SEGMENT_OPACITY_PCT[i] ?? 25) / 100;
 
+  // Demi-cercles aux 2 extrémités (2026-12-22, demande explicite) : en
+  // dehors du SVG (dont preserveAspectRatio="none" étire X bien plus
+  // que Y - un cercle dessiné DANS ce viewBox ressortirait ovale, pas
+  // rond) - voir .commission-bar2-bracket-wrap::before/::after,
+  // positionnés en CSS pur sur les mêmes 2 points (x=0 et x=100 du
+  // viewBox = les bords exacts du segment, voir le correctif
+  // précédent), jamais déformés par l'étirement du SVG.
   const bracketSvg = `
-    <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
-      <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
-    </svg>
+    <div class="commission-bar2-bracket-wrap">
+      <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
+        <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
+      </svg>
+    </div>
   `;
 
   const segments = tiers.map((t, i) => {
