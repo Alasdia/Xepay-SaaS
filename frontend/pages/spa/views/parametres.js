@@ -2035,17 +2035,26 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
 
   const opacityOf = (i) => (SEGMENT_OPACITY_PCT[i] ?? 25) / 100;
 
-  // Demi-cercles aux 2 extrémités (2026-12-22, demande explicite) : en
-  // dehors du SVG (dont preserveAspectRatio="none" étire X bien plus
-  // que Y - un cercle dessiné DANS ce viewBox ressortirait ovale, pas
-  // rond) - voir .commission-bar2-bracket-wrap::before/::after,
-  // positionnés en CSS pur sur les mêmes 2 points (x=0 et x=100 du
-  // viewBox = les bords exacts du segment, voir le correctif
-  // précédent), jamais déformés par l'étirement du SVG.
+  // Arcs aux 2 extrémités (2026-12-22) : 2 mini-SVG À PART (PAS
+  // preserveAspectRatio="none", pas étirés) plutôt qu'un coin CSS
+  // (border-radius) - sa géométrie est ambiguë à déduire sans rendu
+  // réel (quel point exact du coin arrondi touche quel bord), d'où
+  // l'arc mal placé des versions précédentes. Ici, le point de départ
+  // du path EST, par construction, exactement à x=0 (gauche) / x=6
+  // (droite, bord droit de son propre petit viewBox) - donc exactement
+  // sur la limite du segment (voir leur position left:0/right:0
+  // ci-dessous) - le "bout supérieur" demandé. L'autre bout du path
+  // dérive vers l'intérieur du segment, en descendant vers la barre.
   const bracketSvg = `
     <div class="commission-bar2-bracket-wrap">
       <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
         <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
+      </svg>
+      <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--left" viewBox="0 0 6 6">
+        <path d="M0,0 A6,6 0 0,1 6,6" />
+      </svg>
+      <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--right" viewBox="0 0 6 6">
+        <path d="M6,0 A6,6 0 0,0 0,6" />
       </svg>
     </div>
   `;

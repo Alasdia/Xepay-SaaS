@@ -710,46 +710,33 @@
   fill: none;
 }
 
-/* Arcs de cercle aux 2 extrémités - en CSS pur, PAS dans le SVG :
-   preserveAspectRatio="none" étire X bien plus que Y, un cercle
-   dessiné dans ce viewBox ressortirait ovale, pas rond. Chaque arc
-   prolonge l'extrémité du trait horizontal du crochet (x=0 et x=100 du
-   viewBox, les bords du segment - voir .commission-bar2-bracket
-   ci-dessus) en courbant vers le bas, dans le segment. Technique du
-   coin arrondi : 2 côtés d'une bordure (bas + un côté) avec un seul
-   coin arrondi entre eux = un quart de cercle en contour, pas une
-   forme pleine. Taille 4px (pas 5px, 2026-12-22) et SVG en
-   display:block (pas inline, son défaut) : l'espace sous un élément
-   inline désalignait l'arc par rapport au bout réel du trait, et 5px
-   était disproportionné face au trait fin de 1.5px. */
+/* Arcs aux 2 extrémités - 2 mini-SVG à part (voir bracketSvg,
+   views/parametres.js), PAS un coin CSS (border-radius) : sa
+   géométrie est ambiguë à déduire sans rendu réel (quel point du coin
+   arrondi touche quel bord), d'où l'arc mal placé des versions
+   précédentes (2026-12-22). Ici le path de chaque mini-SVG démarre,
+   PAR CONSTRUCTION, à son propre bord externe (x=0 pour le gauche,
+   x=6 = bord droit de son propre viewBox pour le droit) - positionné
+   en left:0/right:0 + bottom:0, ce bord externe tombe donc exactement
+   sur la limite du segment, au-dessus du trait du crochet. L'autre
+   bout du path dérive vers l'intérieur du segment en descendant. */
 .commission-bar2-bracket-wrap {
   position: relative;
   width: 100%;
 }
 
-.commission-bar2-bracket-wrap::before,
-.commission-bar2-bracket-wrap::after {
-  content: "";
+.commission-bar2-bracket-cap {
   position: absolute;
   bottom: 0;
-  width: 4px;
-  height: 4px;
-  border: 1.5px solid transparent;
+  width: 6px;
+  height: 6px;
+  stroke: rgba(17, 24, 39, 0.35);
+  stroke-width: 1.5;
+  fill: none;
 }
 
-.commission-bar2-bracket-wrap::before {
-  left: 0;
-  border-bottom-color: rgba(17, 24, 39, 0.35);
-  border-left-color: rgba(17, 24, 39, 0.35);
-  border-bottom-left-radius: 4px;
-}
-
-.commission-bar2-bracket-wrap::after {
-  right: 0;
-  border-bottom-color: rgba(17, 24, 39, 0.35);
-  border-right-color: rgba(17, 24, 39, 0.35);
-  border-bottom-right-radius: 4px;
-}
+.commission-bar2-bracket-cap--left { left: 0; }
+.commission-bar2-bracket-cap--right { right: 0; }
 
 .commission-bar2-track {
   display: flex;
