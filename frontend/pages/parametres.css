@@ -709,11 +709,6 @@
   font-weight: 700;
 }
 
-.commission-stripe-fee-none {
-  color: #16a34a;
-  font-weight: 600 !important;
-}
-
 .commission-stripe-fee-note {
   margin: 10px 0 0;
   font-size: 11px;

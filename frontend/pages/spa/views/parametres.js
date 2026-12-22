@@ -1992,27 +1992,31 @@ function mountStripe(on) {
 // frais de carte bancaire déjà comptés ailleurs), pour qu'un marchand
 // sans compétence technique comprenne ce que ça change concrètement
 // pour un lien de paiement, pas juste "rien" sans référence.
+// Réécrit le 2026-12-22 (3e retour) : tarif COMPLET affiché pour
+// chaque produit (base carte 2,9% + 0,30$ incluse dans chaque ligne),
+// plutôt que seulement le supplément par rapport à cette base - le
+// marchand voit directement le taux total appliqué, pas besoin de
+// recomposer lui-même "base + supplément".
 function commissionStripeFeesAsideHtml() {
   return `
-    <h6 class="params-subsection-title">Ce que Stripe prend en plus selon comment vous vous faites payer</h6>
+    <h6 class="params-subsection-title">Ce que Stripe prend selon comment vous vous faites payer</h6>
     <p class="params-subsection-sub" style="max-width:100%;">
-      Stripe prélève déjà des frais de carte bancaire sur chaque paiement (comptés à part, pas dans "Frais Xepay" ci-contre).
-      Mais selon l'outil que vous utilisez pour encaisser, Stripe retient aussi un petit supplément :
+      Ces frais sont prélevés par Stripe lui-même (jamais inclus dans "Frais Xepay" ci-contre), et varient selon l'outil utilisé pour encaisser :
     </p>
     <div class="commission-stripe-fee-row">
       <span>Un lien de paiement</span>
-      <strong class="commission-stripe-fee-none">Rien de plus que les frais de carte déjà comptés</strong>
+      <strong>2,9% + 0,30 $</strong>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Un abonnement</span>
-      <strong>0,7% en plus</strong>
+      <strong>2,9% + 0,30 $ + 0,7%</strong>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Une facture</span>
-      <strong>0,4% en plus</strong>
+      <strong>2,9% + 0,30 $ + 0,4%</strong>
     </div>
     <p class="commission-stripe-fee-note">
-      Exemple : sur un abonnement de 100 $, Stripe retient 0,70 $ de plus qu'avec un simple lien de paiement.
+      Exemple : sur un abonnement de 100 $, Stripe retient 3,90 $ au total (2,90 $ + 0,30 $ + 0,70 $) - contre 3,20 $ avec un simple lien de paiement.
       Pour payer le moins de frais possible, privilégiez un lien de paiement quand c'est possible.
     </p>
     <p class="commission-stripe-fee-note">
