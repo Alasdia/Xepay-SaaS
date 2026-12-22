@@ -210,25 +210,12 @@ const ACTION_MENU_HTML = `
 // n'est donc PLUS appelé sur ce modal dans mount() ci-dessous. Les classes
 // Bootstrap modal-dialog-centered suffisent alors, puisque rien ne les
 // écrase plus par-dessus.
-// Redessiné le 2026-12-22 (retour sur la première version, jugée pas
-// assez grande et trop "pleine couleur" en en-tête) :
-// - xepay-branded-modal-accent : liseré fin (5% de la hauteur du modal),
-//   couleur Xepay à 50% d'opacité - remplace l'en-tête en dégradé plein.
-// - xepay-branded-modal-icon : cercle BLANC, icône dans la couleur du
-//   site (#b45309) - remplace le logo complet, qui ne rentrait pas dans
-//   un liseré aussi fin.
-// - Dimensions maximisées (xepay-branded-modal-dialog, voir le CSS) pour
-//   que le composant Stripe intégré tienne sans défilement vertical dans
-//   le cas courant - modal-dialog-scrollable reste un filet de sécurité,
-//   jamais garanti à 100% : la hauteur du composant est décidée par
-//   Stripe (iframe), pas par Xepay.
 const STRIPE_REPORT_MODAL_HTML = `
 <div class="modal fade" id="stripeReportModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable xepay-branded-modal-dialog">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content xepay-branded-modal">
-      <div class="xepay-branded-modal-accent"></div>
       <div class="modal-header border-0 xepay-branded-modal-header">
-        <div class="xepay-branded-modal-icon"><i class="bi bi-bank"></i></div>
+        <img src="/assets/xepay-logo-full.png" alt="Xepay" class="xepay-branded-modal-logo">
         <div class="xepay-branded-modal-titles">
           <h5 class="modal-title fw-bold">Rapport de solde Stripe</h5>
           <p class="xepay-branded-modal-sub">Mouvements détaillés de votre solde Stripe Connect</p>
