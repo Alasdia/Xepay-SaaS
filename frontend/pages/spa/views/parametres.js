@@ -2026,6 +2026,9 @@ function commissionStripeFeesAsideHtml() {
       Exemple : sur un abonnement de 100 $, Stripe retient 3,90 $ au total (2,90 $ + 0,30 $ + 0,70 $) - contre 3,20 $ avec un simple lien de paiement.
       Pour payer le moins de frais possible, privilégiez un lien de paiement quand c'est possible.
     </p>
+    <p class="commission-stripe-fee-note">
+      Le 0,7% (abonnements) et le 0,4% (factures) peuvent être prélevés par Stripe soit à chaque paiement, soit une fois par mois sur le total encaissé via ce moyen de paiement - Xepay ne contrôle pas lequel des deux s'applique.
+    </p>
   `;
 }
 
