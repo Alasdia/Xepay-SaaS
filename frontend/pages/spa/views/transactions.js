@@ -207,12 +207,18 @@ const ACTION_MENU_HTML = `
 // KPI "Solde disponible".)
 // Centré, pas un tiroir latéral (2026-12-22, demande explicite : "centré
 // au centre de la vue au lieu de tout à fait à droite") - initDetailsDrawer
-// n'est donc PLUS appelé sur ce modal dans mount() ci-dessous. Les classes
-// Bootstrap modal-dialog-centered suffisent alors, puisque rien ne les
-// écrase plus par-dessus.
+// n'est donc PLUS appelé sur ce modal dans mount() ci-dessous.
+// PAS modal-dialog-centered (2026-12-22, 2e retour) : cette classe centre
+// verticalement sur TOUTE la fenêtre (0-100vh), qui chevauche #top-banner
+// (fixed, 5vh, z-index 500001, voir sidebar.css) - le haut du modal
+// pouvait alors passer sous le bandeau. Remplacé par une marge haute
+// fixe de 5vh (voir transactions.css, #stripeReportModal .modal-dialog)
+// pour que le haut du modal démarre au même niveau que le haut de
+// #sidebar/son logo, même correctif que .subview-sticky-intro
+// (commerce.css) et la barre d'actions de cette vue (top:5vh ci-dessus).
 const STRIPE_REPORT_MODAL_HTML = `
 <div class="modal fade" id="stripeReportModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content xepay-branded-modal">
       <div class="modal-header border-0 xepay-branded-modal-header">
         <img src="/assets/xepay-logo-full.png" alt="Xepay" class="xepay-branded-modal-logo">
