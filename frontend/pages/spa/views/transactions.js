@@ -205,11 +205,23 @@ const ACTION_MENU_HTML = `
 // z-index reprend effet normalement. (Le retrait de fonds/#withdrawModal
 // suit le même principe, voir views/solde.js où il a été déplacé avec le
 // KPI "Solde disponible".)
+// Centré, pas un tiroir latéral (2026-12-22, demande explicite : "centré
+// au centre de la vue au lieu de tout à fait à droite") - initDetailsDrawer
+// n'est donc PLUS appelé sur ce modal dans mount() ci-dessous. Les classes
+// Bootstrap modal-dialog-centered suffisent alors, puisque rien ne les
+// écrase plus par-dessus.
 const STRIPE_REPORT_MODAL_HTML = `
 <div class="modal fade" id="stripeReportModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content" style="background: #d1d5db; color: #111827; border-radius: 0; border: 1px solid #d1d5db; box-shadow: 0 20px 50px rgba(0,0,0,.18);">
-      <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold" style="font-size: 1.25rem;">Rapport de solde Stripe</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+    <div class="modal-content xepay-branded-modal">
+      <div class="modal-header border-0 xepay-branded-modal-header">
+        <img src="/assets/xepay-logo-full.png" alt="Xepay" class="xepay-branded-modal-logo">
+        <div class="xepay-branded-modal-titles">
+          <h5 class="modal-title fw-bold">Rapport de solde Stripe</h5>
+          <p class="xepay-branded-modal-sub">Mouvements détaillés de votre solde Stripe Connect</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
       <div class="modal-body px-4 py-3"><div id="stripe-balance-report" style="width: 100%;"></div></div>
     </div>
   </div>
@@ -249,14 +261,10 @@ export async function mount(container, params = {}) {
   document.body.insertAdjacentHTML("beforeend", REFUND_CHOICE_MODAL_HTML);
   document.body.insertAdjacentHTML("beforeend", ACTION_MENU_HTML);
 
-  // Rapport de solde Stripe : consultation de détails -> tiroir latéral
-  // droit (voir shared/detailsDrawer.js). #withdrawModal (création d'un
-  // retrait) n'est volontairement pas concerné.
-  initDetailsDrawer(
-    document.getElementById("stripeReportModal"),
-    document.querySelector("#stripeReportModal .modal-content"),
-    { width: 560, instant: true }
-  );
+  // Centré (2026-12-22) : n'est PLUS passé à initDetailsDrawer - ce
+  // modal n'est plus un tiroir latéral droit, voir STRIPE_REPORT_MODAL_HTML
+  // ci-dessus. #withdrawModal (création d'un retrait) n'a jamais été
+  // concerné non plus.
 
   const paymentDetailsModal = document.getElementById("payment-details-modal");
   initDetailsDrawer(paymentDetailsModal, paymentDetailsModal.querySelector(".customer-modal"));
