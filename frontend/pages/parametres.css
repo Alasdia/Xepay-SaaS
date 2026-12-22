@@ -669,7 +669,7 @@
    commissionProgressBarHtml, SEGMENT_OPACITY_PCT), jamais sa largeur. */
 .commission-bar2-brackets-row {
   display: flex;
-  margin-bottom: 8px;
+  margin-bottom: 3px;
 }
 
 .commission-bar2-segment {
