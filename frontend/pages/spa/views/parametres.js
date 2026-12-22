@@ -2026,7 +2026,7 @@ function formatRatePct(rate) {
 // commission_service.py) - si leur nombre changeait, ce tableau
 // redeviendrait faux (pas de calcul dynamique possible à partir du
 // taux seul, qui ne porte aucune notion d'opacité).
-const SEGMENT_OPACITY_PCT = [10, 20, 30, 40];
+const SEGMENT_OPACITY_PCT = [20, 40, 60, 80];
 
 function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   if (!tiers || !tiers.length) return `<p class="text-muted">Indisponible</p>`;
