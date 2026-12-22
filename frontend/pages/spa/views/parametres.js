@@ -1991,6 +1991,16 @@ function formatAmountUsd(usdValue) {
   return formatMoney(usdValue * getRate("USD", currency), currency);
 }
 
+// Même correctif que mountCommissionData() (Math.round arrondissait
+// 2,5% -> 3% et 1,5% -> 2%, deux des quatre paliers du barème actuel -
+// voir backend/services/commission_service.py) - manquait encore ici,
+// dans l'escalier des paliers (commissionStairsHtml), qui affichait
+// donc les mêmes taux faux pour les paliers 2 et 4 malgré ce correctif
+// posé ailleurs (retour explicite du 2026-12-22).
+function formatRatePct(rate) {
+  return (rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+}
+
 // Visualisation "escalier" du barème renvoyé par /me/commission (tiers)
 // - jamais dupliqué en dur ici, pour ne jamais pouvoir afficher un
 // taux différent de celui réellement appliqué (voir backend/services/
@@ -2013,13 +2023,13 @@ function commissionStairsHtml(tiers, currentRate, volumeUsd) {
     let caption = "";
     if (state === "is-current") {
       caption = next
-        ? `<div class="commission-step-caption">Encore ${formatAmountUsd(Math.max(0, next.from - volumeUsd))} avant de passer à ${Math.round(next.rate * 100)}%</div>`
+        ? `<div class="commission-step-caption">Encore ${formatAmountUsd(Math.max(0, next.from - volumeUsd))} avant de passer à ${formatRatePct(next.rate)}%</div>`
         : `<div class="commission-step-caption">Palier le plus bas déjà atteint ce mois-ci</div>`;
     }
     return `
       <div class="commission-step ${state}">
         <div class="commission-step-top">
-          <span class="commission-step-rate">${Math.round(t.rate * 100)}%</span>
+          <span class="commission-step-rate">${formatRatePct(t.rate)}%</span>
           ${state === "is-current" ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
         </div>
         <div class="commission-step-range">${rangeLabel}</div>
@@ -2035,10 +2045,9 @@ async function mountCommissionData() {
     const res = await apiFetch("/me/commission");
     const commission = await res.json();
     document.getElementById("p-commission-volume").innerText = formatAmountUsd(commission.volume_this_month);
-    // Math.round arrondissait 2,5% a 3% et 1,5% a 2% : deux des quatre
-    // paliers s'affichaient faux. toLocaleString garde la decimale quand
-    // elle existe, sans ajouter ",0" aux taux entiers.
-    const ratePct = (commission.current_rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    // formatRatePct (voir plus haut) : Math.round arrondissait 2,5% a 3%
+    // et 1,5% a 2%, deux des quatre paliers s'affichaient faux.
+    const ratePct = formatRatePct(commission.current_rate);
     // Part fixe affichee a cote du taux : elle s'ajoute a CHAQUE
     // transaction, quel que soit le palier (voir FIXED_FEE_CENTS,
     // backend/services/commission_service.py).
