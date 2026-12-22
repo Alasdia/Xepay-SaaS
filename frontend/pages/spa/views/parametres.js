@@ -2003,52 +2003,57 @@ function formatRatePct(rate) {
 }
 
 // Visualisation en barre UNIQUE (pas de cartes/segments séparés par des
-// espaces) du barème renvoyé par /me/commission (tiers) - 2e retour
-// explicite du 2026-12-22 : "une barre directe (pas de segments)", des
-// crochets horizontaux au-dessus pour délimiter chaque palier (le taux
-// juste au-dessus de la pointe du crochet), une barre fine (3px), et un
-// code couleur par palier = à la fois sa largeur ET son opacité de la
-// couleur Xepay (#b45309) : 3%->10%, 2,5%->20%, 2%->30%, 1,5%->40% -
-// ces 4 nombres totalisent 100%, donc servent les deux à la fois (pas
-// une coïncidence : plus le taux baisse/palier avance, plus large ET
-// plus opaque). Jamais dupliqué en dur : SEGMENT_WIDTH_PCT suppose
-// exactement 4 paliers dans cet ordre (3%/2,5%/2%/1,5%, voir
-// backend/services/commission_service.py) - si leur nombre changeait,
-// ce tableau redeviendrait faux (pas de calcul dynamique possible à
-// partir du taux seul, qui ne porte aucune notion de largeur/opacité).
-const SEGMENT_WIDTH_PCT = [10, 20, 30, 40];
+// espaces) du barème renvoyé par /me/commission (tiers) - 3e retour
+// explicite du 2026-12-22, qui corrige 2 erreurs de la version
+// précédente :
+// - Segments à largeur ÉGALE (flex:1 chacun) - "des segments égaux",
+//   PAS 10/20/30/40 (ces 4 nombres ne décrivent QUE l'opacité de la
+//   couleur Xepay de chaque segment, jamais sa largeur).
+// - Le crochet au-dessus de chaque segment est une vraie accolade
+//   (pointe au CENTRE, comme "{"), pas des pattes aux 2 extrémités
+//   (qui donnaient un "[", pas demandé). Dessiné en SVG (viewBox
+//   étiré sur 100% de la largeur, preserveAspectRatio="none") plutôt
+//   qu'en CSS bordures : fiable quelle que soit la largeur réelle du
+//   segment, un triangle CSS pur n'aurait pas pu s'étirer pareil.
+// Jamais dupliqué en dur : SEGMENT_OPACITY_PCT suppose exactement 4
+// paliers dans cet ordre (3%/2,5%/2%/1,5%, voir backend/services/
+// commission_service.py) - si leur nombre changeait, ce tableau
+// redeviendrait faux (pas de calcul dynamique possible à partir du
+// taux seul, qui ne porte aucune notion d'opacité).
+const SEGMENT_OPACITY_PCT = [10, 20, 30, 40];
 
 function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   if (!tiers || !tiers.length) return `<p class="text-muted">Indisponible</p>`;
   const currentIndex = tiers.findIndex((t) => t.rate === currentRate);
   const next = tiers[currentIndex + 1];
 
-  const widthOf = (i) => SEGMENT_WIDTH_PCT[i] ?? 100 / tiers.length;
+  const opacityOf = (i) => (SEGMENT_OPACITY_PCT[i] ?? 25) / 100;
+
+  const bracketSvg = `
+    <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
+      <path d="M2,2 L44,2 L50,9 L56,2 L98,2" />
+    </svg>
+  `;
 
   const segments = tiers.map((t, i) => {
-    const w = widthOf(i);
     const isCurrent = i === currentIndex;
     return `
-      <div class="commission-bar2-segment" style="flex:0 0 ${w}%;">
+      <div class="commission-bar2-segment">
         <div class="commission-bar2-label${isCurrent ? " is-current" : ""}">
           ${formatRatePct(t.rate)}%
           ${isCurrent ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
         </div>
-        <div class="commission-bar2-bracket"></div>
+        ${bracketSvg}
       </div>
     `;
   }).join("");
 
-  const track = tiers.map((t, i) => {
-    const w = widthOf(i);
-    return `<div class="commission-bar2-fill" style="flex:0 0 ${w}%; background: rgba(180, 83, 9, ${w / 100});"></div>`;
-  }).join("");
+  const track = tiers.map((t, i) => `<div class="commission-bar2-fill" style="background: rgba(180, 83, 9, ${opacityOf(i)});"></div>`).join("");
 
   const rangeLabels = tiers.map((t, i) => {
-    const w = widthOf(i);
     const n = tiers[i + 1];
     const rangeLabel = n ? `${formatAmountUsd(t.from)} – ${formatAmountUsd(n.from)}` : `${formatAmountUsd(t.from)}+`;
-    return `<div class="commission-bar2-range${i === currentIndex ? " is-current" : ""}" style="flex:0 0 ${w}%;">${rangeLabel}</div>`;
+    return `<div class="commission-bar2-range${i === currentIndex ? " is-current" : ""}">${rangeLabel}</div>`;
   }).join("");
 
   const caption = next
