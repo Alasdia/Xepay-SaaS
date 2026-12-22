@@ -734,16 +734,66 @@ footer .logo { font-size: 18px; }
 .disclaimer-strip { max-width:800px; margin:0 auto 70px; padding:16px 22px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border); display:flex; gap:12px; font-size:13px; color:var(--muted); line-height:1.6;}
 .disclaimer-strip strong { color:var(--text); display:block; margin-bottom:2px;}
 .commission-section { max-width:1000px; margin:0 auto; padding:0 48px 90px;}
-.commission-card { border:1px solid var(--border); border-radius:20px; padding:36px; background:#fff;}
-.comm-rate { font-size:40px; font-weight:800; color:var(--text); letter-spacing:-0.02em;}
-.comm-rate-label { font-size:11px; color:var(--muted2); letter-spacing:0.04em; text-transform:uppercase; margin-top:4px;}
-.commission-card h3 { font-size:22px; font-weight:800; margin:18px 0 10px; color:var(--text);}
-.commission-card > p, .comm-info p { font-size:14px; color:var(--muted); line-height:1.65; margin-bottom:18px;}
-.comm-breakdown { display:flex; flex-direction:column; gap:0; margin-bottom:12px;}
-.cb-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
-.cb-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0;}
-.cb-label { flex:1; font-size:13px; font-weight:600; color:var(--text);}
-.cb-value { font-size:14px; font-weight:800;}
+
+/* ── Page Tarifs (marketing/views/tarif.js) ──────────────────────────
+   Réécrite le 2026-12-22 : l'ancienne version (cartes Free/Pro/Business +
+   tableau comparatif + un seul bloc .commission-card) annonçait des
+   paliers périmés et un abonnement SaaS retiré. Les classes de cette
+   version-là (.commission-card/.comm-rate/.comm-breakdown/.cb-*) ont été
+   retirées avec elle - plus aucune vue marketing ne les utilisait.
+
+   Les deux lignes de frais du modèle (commission Xepay / frais Stripe)
+   sont posées côte à côte dès le haut de page : c'est le point le plus
+   important à faire comprendre avant tout chiffre, Xepay ne prélevant
+   jamais les frais Stripe à la place de Stripe. */
+.pricing-model { max-width:1000px; margin:0 auto; padding:0 48px 60px; display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
+.pm-card { border:1px solid var(--border); border-radius:var(--radius-lg); padding:30px 32px; background:#fff; box-shadow:var(--shadow-sm);}
+.pm-card-alt { background:var(--bg-soft); box-shadow:none;}
+.pm-label { font-size:11.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted2); margin-bottom:12px;}
+.pm-rate { font-size:38px; font-weight:800; letter-spacing:-0.02em; color:var(--text); line-height:1.05; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+.pm-plus { font-size:16px; font-weight:700; color:var(--gold-deep);}
+.pm-desc { font-size:13.5px; color:var(--muted); line-height:1.7; margin-top:14px;}
+.pm-desc strong { color:var(--text);}
+
+/* Titres de section hors .feature-block (qui a déjà les siens) */
+.sec-title { font-size:clamp(24px,3vw,32px); font-weight:800; letter-spacing:-0.015em; color:var(--text); margin-bottom:12px;}
+.sec-sub { font-size:14.5px; color:var(--muted); line-height:1.7; max-width:640px; margin-bottom:28px;}
+.sec-note { font-size:12.5px; color:var(--muted); line-height:1.75; margin-top:22px; padding-left:16px; border-left:2px solid var(--gold-wash);}
+.sec-note strong { color:var(--text);}
+
+/* Échelle des paliers : le taux et sa plage à gauche, l'explication de
+   ce que représente ce palier à droite - un palier sans son contexte
+   n'est qu'un nombre de plus dans un tableau. */
+.tier-list { display:flex; flex-direction:column; gap:2px;}
+.tier-row { display:grid; grid-template-columns:260px 1fr; gap:28px; align-items:start; padding:22px 0; border-top:1px solid var(--border);}
+.tier-row:last-child { border-bottom:1px solid var(--border);}
+.tier-main { display:flex; flex-direction:column; gap:4px;}
+.tier-rate { font-size:30px; font-weight:800; letter-spacing:-0.02em; color:var(--gold-deep); line-height:1;}
+.tier-range { font-size:12.5px; font-weight:600; color:var(--muted2);}
+.tier-story { font-size:13.5px; color:var(--muted); line-height:1.75;}
+
+/* Décomposition chiffrée d'un paiement réel - le seul endroit de la page
+   où le marchand voit ce qu'il reçoit vraiment, en dollars. */
+.calc-section { max-width:1000px; margin:0 auto; padding:0 48px 90px;}
+.calc-card { border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; background:#fff; box-shadow:var(--shadow-md); max-width:560px;}
+.calc-head { padding:18px 24px; background:var(--bg-soft); border-bottom:1px solid var(--border); font-size:13px; font-weight:700; color:var(--text); line-height:1.5;}
+.calc-line { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:14px 24px; border-bottom:1px solid var(--border); font-size:14px; color:var(--muted);}
+.calc-line em { font-style:normal; font-size:12px; color:var(--muted2); margin-left:6px;}
+.calc-line strong { font-weight:700; color:var(--text); white-space:nowrap;}
+.calc-line.total { background:var(--gold-wash); border-bottom:none; font-weight:700; color:var(--gold-deep);}
+.calc-line.total strong { font-size:20px; color:var(--gold-deep);}
+.calc-foot { padding:16px 24px; font-size:12.5px; color:var(--muted); line-height:1.7; border-top:1px solid var(--border);}
+.calc-foot strong { color:var(--text);}
+
+/* Tarif mis en avant dans un .feature-block (un par moyen d'encaissement) */
+.rate-badge { display:inline-flex; align-items:baseline; gap:10px; flex-wrap:wrap; justify-content:center; padding:10px 18px; border-radius:999px; background:var(--gold-wash); color:var(--gold-deep); font-size:16px; font-weight:800; margin-bottom:18px;}
+.rate-badge span { font-size:12px; font-weight:700; color:var(--gold-deep); opacity:.75;}
+
+@media (max-width: 860px) {
+  .pricing-model { grid-template-columns:1fr; padding:0 24px 48px;}
+  .tier-row { grid-template-columns:1fr; gap:10px;}
+  .calc-section { padding:0 24px 70px;}
+}
 .faq-section { max-width:760px; margin:0 auto; padding:0 48px 100px;}
 .faq-item { border-bottom:1px solid var(--border); padding:18px 0;}
 .faq-item summary { font-size:15px; font-weight:700; color:var(--text); cursor:pointer; list-style:none;}
