@@ -895,12 +895,10 @@ class Payment(Base):
     # deviennent disponibles côté Stripe. Déjà calculé pour
     # WalletTransaction.available_at ; manquait sur Payment.
     available_at = Column(DateTime(timezone=True), nullable=True)
-    transfer_id = Column(String, nullable=True)
-    transfer_amount = Column(Float, nullable=True)
-    transfer_destination = Column(String, nullable=True)
-    transfer_reversed = Column(Boolean, nullable=True)
-    transfer_amount_reversed = Column(Float, nullable=True)
-    transfer_created_at = Column(DateTime(timezone=True), nullable=True)
+    # transfer_* (destination charge historique) supprimées le 2026-12-22 -
+    # voir alembic/versions/5c5c14ba5472_drop_payment_transfer_columns.py :
+    # jamais renseignées par aucun des deux flux de création de Payment
+    # depuis la bascule en direct charge.
     payment_method_id = Column(String, nullable=True)
     payment_method_type = Column(String, nullable=True)
     card_brand = Column(String, nullable=True)

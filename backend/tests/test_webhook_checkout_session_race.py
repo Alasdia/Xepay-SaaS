@@ -232,7 +232,6 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         payment = db.query(Payment).filter(Payment.stripe_payment_intent_id == "pi_card").first()
         self.assertIsNotNone(payment)
         self.assertEqual(payment.fee_amount, 6.0)
-        self.assertEqual(payment.transfer_amount, 94.0)
         tx = db.query(WalletTransaction).filter(WalletTransaction.reference == "pi_card").first()
         self.assertEqual(tx.status, "success")
         db.close()
@@ -253,7 +252,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         """Reproduit le constat réel (Link) : balance_transaction disponible
         dès le 1er essai, mais application_fee/transfer n'apparaissent sur le
         Charge qu'au 3e essai -> la tâche de fond doit retenter plutôt que
-        d'enregistrer fee_amount/transfer_amount à None alors qu'ils
+        d'enregistrer fee_amount à None alors qu'il
         existent déjà chez Stripe."""
         mock_pi_retrieve.return_value = MagicMock(latest_charge="ch_link_1")
         not_yet = FakeCharge(
@@ -285,7 +284,6 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         payment = db.query(Payment).filter(Payment.stripe_payment_intent_id == "pi_link").first()
         self.assertIsNotNone(payment)
         self.assertEqual(payment.fee_amount, 2.7)
-        self.assertEqual(payment.transfer_amount, 42.3)
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
@@ -335,7 +333,7 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         """balance_transaction disponible, mais application_fee/transfer ne
         se résolvent jamais même après MAX_SETTLEMENT_ATTEMPTS : le paiement
         ne doit JAMAIS être perdu pour cette seule raison, juste enregistré
-        avec fee_amount/transfer_amount à None en dernier recours."""
+        avec fee_amount à None en dernier recours."""
         mock_pi_retrieve.return_value = MagicMock(latest_charge="ch_no_fee")
         mock_charge_retrieve.return_value = FakeCharge(
             charge_id="ch_no_fee", application_fee=None, transfer=None,
@@ -354,7 +352,6 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         payment = db.query(Payment).filter(Payment.stripe_payment_intent_id == "pi_no_fee").first()
         self.assertIsNotNone(payment)
         self.assertIsNone(payment.fee_amount)
-        self.assertIsNone(payment.transfer_amount)
         db.close()
 
     @patch("backend.routes.webhook.paiement.time.sleep")
