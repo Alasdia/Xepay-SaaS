@@ -561,3 +561,17 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
     font-size: 0.8rem;
   }
 }
+
+/* Blocs "Activité Stripe Connect" (Paiements/Virements Stripe) : des
+   sections simples, sans bordure ni fond de carte distinct - demande du
+   2026-12-22, "pas de KPI, des sections sans bordures". Pas .card-epay
+   (partagée avec solde.js/transactionDetail.js, qui chargent aussi cette
+   feuille) : une classe dédiée pour ne toucher qu'à ces 2 blocs. */
+.stripe-activity-section { background: transparent; border: none; box-shadow: none; }
+
+/* Menu "Export" (remplace le badge "x transactions" sur la ligne "Toutes
+   les transactions", 2026-12-22) : même dropdown que "Plus de filtres"
+   (.filter-dropdown), options au patron de .action-menu-item. */
+.export-menu-dropdown { right: 0; left: auto; min-width: 140px; padding: 6px; }
+.export-menu-option { display:block; width:100%; background:transparent; border:none; text-align:left; padding:8px 10px; font-size:13px; font-weight:600; color:#374151; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.export-menu-option:hover { background:#f9fafb; color:#111827; }
