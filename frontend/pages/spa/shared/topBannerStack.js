@@ -68,6 +68,13 @@ export function applyTopStackOffset() {
   sidebar.style.top = `${total}px`;
   sidebar.style.height = `calc(100vh - ${total}px)`;
   mainContent.style.marginTop = `${total}px`;
+
+  // Exposée en variable CSS pour tout consommateur HORS sidebar/main-content
+  // (ex: positionnement du modal "Rapport de solde Stripe", transactions.css)
+  // qui doit démarrer juste sous la pile de bandeaux actuelle, qu'elle
+  // contienne seulement #top-banner (5vh) ou aussi un bandeau d'alerte
+  // (.top-stack-banner, ex: llcBanner.js) actuellement visible.
+  document.documentElement.style.setProperty("--top-stack-offset", `${total}px`);
 }
 
 // Un seul listener "resize" partagé entre tous les bandeaux empilés
