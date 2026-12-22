@@ -725,11 +725,17 @@
   width: 100%;
 }
 
+/* Positionnés DANS l'espace entre le crochet et la barre (2026-12-22,
+   demande explicite) : bottom négatif = déborde du bas du wrap (qui
+   s'arrête au trait du crochet) pour tomber dans le gap de 3px avant
+   .commission-bar2-track (margin-bottom de .commission-bar2-brackets-row),
+   pas collés contre le trait lui-même. Taille réduite à 3px pour tenir
+   exactement dans ce gap sans chevaucher la barre en dessous. */
 .commission-bar2-bracket-cap {
   position: absolute;
-  bottom: 0;
-  width: 6px;
-  height: 6px;
+  bottom: -3px;
+  width: 3px;
+  height: 3px;
   stroke: rgba(17, 24, 39, 0.35);
   stroke-width: 1.5;
   fill: none;
