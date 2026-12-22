@@ -2039,23 +2039,21 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   // preserveAspectRatio="none", pas étirés) plutôt qu'un coin CSS
   // (border-radius) - sa géométrie est ambiguë à déduire sans rendu
   // réel, d'où l'arc mal placé des versions précédentes.
-  // 3e retour (2026-12-22) : renversés (points de départ/arrivée
-  // repassés comme en PR #294 : le point du HAUT, y=0, touche la
-  // limite du segment ; celui du BAS, y=6, dérive) ET repositionnés
-  // DANS l'espace entre le crochet et la barre (voir
-  // .commission-bar2-bracket-cap, bottom: -3px, qui déborde du wrap
-  // vers le bas, dans le gap de 3px avant .commission-bar2-track) au
-  // lieu d'être collés contre le trait du crochet lui-même.
+  // 4e retour (2026-12-22) : sens de courbure (sweep-flag) à nouveau
+  // inversé, en gardant les mêmes points de départ/arrivée (et donc
+  // la même position entre le crochet et la barre, voir
+  // .commission-bar2-bracket-cap, bottom: -3px, inchangée) - seul le
+  // côté vers lequel chaque arc bombe change.
   const bracketSvg = `
     <div class="commission-bar2-bracket-wrap">
       <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
         <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--left" viewBox="0 0 6 6">
-        <path d="M0,0 A6,6 0 0,1 6,6" />
+        <path d="M0,0 A6,6 0 0,0 6,6" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--right" viewBox="0 0 6 6">
-        <path d="M6,0 A6,6 0 0,0 0,6" />
+        <path d="M6,0 A6,6 0 0,1 0,6" />
       </svg>
     </div>
   `;
