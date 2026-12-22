@@ -1986,6 +1986,12 @@ function mountStripe(on) {
 // pas des pourcentages au quotidien. Conclusion pratique ajoutée
 // ("Pour payer le moins de frais possible...") plutôt que de laisser
 // le marchand déduire lui-même l'implication des 3 chiffres.
+// Réécrit le 2026-12-22 (2e retour) : l'annonce principale repasse en
+// pourcentage (pas "par 100$", réservé à l'exemple juste en dessous) -
+// et "Rien de plus" précisé explicitement par rapport à quoi (les
+// frais de carte bancaire déjà comptés ailleurs), pour qu'un marchand
+// sans compétence technique comprenne ce que ça change concrètement
+// pour un lien de paiement, pas juste "rien" sans référence.
 function commissionStripeFeesAsideHtml() {
   return `
     <h6 class="params-subsection-title">Ce que Stripe prend en plus selon comment vous vous faites payer</h6>
@@ -1995,15 +2001,15 @@ function commissionStripeFeesAsideHtml() {
     </p>
     <div class="commission-stripe-fee-row">
       <span>Un lien de paiement</span>
-      <strong class="commission-stripe-fee-none">Rien de plus</strong>
+      <strong class="commission-stripe-fee-none">Rien de plus que les frais de carte déjà comptés</strong>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Un abonnement</span>
-      <strong>0,70 $ en plus par 100 $ facturés</strong>
+      <strong>0,7% en plus</strong>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Une facture</span>
-      <strong>0,40 $ en plus par 100 $ facturés</strong>
+      <strong>0,4% en plus</strong>
     </div>
     <p class="commission-stripe-fee-note">
       Exemple : sur un abonnement de 100 $, Stripe retient 0,70 $ de plus qu'avec un simple lien de paiement.
