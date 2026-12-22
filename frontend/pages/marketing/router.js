@@ -12,6 +12,7 @@ import { render as renderStatut, title as titleStatut } from "/marketing/views/s
 import { render as renderSecurite, title as titleSecurite } from "/marketing/views/securite.js";
 import { render as renderMentionsLegales, title as titleMentionsLegales } from "/marketing/views/mentions-legales.js";
 import { render as renderCookies, title as titleCookies } from "/marketing/views/cookies.js";
+import { mountGutterBg } from "/marketing/globe-bg.js";
 
 const ROUTES = {
   "/accueil": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
@@ -311,3 +312,13 @@ if (navDropdowns.length) {
       });
   }
 }
+
+// Fond animé des marges latérales (de part et d'autre des traits
+// verticaux) - monté UNE SEULE FOIS ici, sur les canvas du shell
+// marketing.html, et non depuis une vue : il reste ainsi en place d'une
+// route à l'autre, sans être détruit et reconstruit à chaque navigation.
+// Pas de cleanup à appeler : ces canvas vivent aussi longtemps que la
+// page, et globe-bg.js met déjà l'animation en pause hors écran
+// (IntersectionObserver) et la coupe si prefers-reduced-motion est
+// activé.
+mountGutterBg(document);
