@@ -647,6 +647,75 @@
   margin-bottom: 14px;
 }
 
+/* 2 colonnes (2026-12-22, demande explicite) : la colonne de gauche
+   reprend exactement les 72% déjà utilisés par les éléments qu'elle
+   contient (.params-row-list/.commission-bar-wrap/.commission-legend,
+   tous à max-width:72% - partagés avec d'autres sous-vues, jamais
+   touchés) - remis à 100% ICI puisque le conteneur fait déjà 72% du
+   total, pour ne pas doublement réduire leur largeur (72% de 72%).
+   Les ~25% restants (moins le gap) accueillent l'encart Frais Stripe. */
+.commission-layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.commission-layout-main {
+  flex: 0 0 72%;
+  max-width: 72%;
+}
+
+.commission-layout-main .params-subsection-sub,
+.commission-layout-main .params-row-list,
+.commission-layout-main .commission-bar-wrap,
+.commission-layout-main .commission-legend {
+  max-width: 100%;
+}
+
+.commission-stripe-fees {
+  flex: 1;
+  background: rgba(17, 24, 39, 0.03);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+.commission-stripe-fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(17, 24, 39, 0.06);
+  font-size: 13px;
+  color: #111827;
+}
+
+.commission-stripe-fee-row:last-of-type {
+  border-bottom: none;
+}
+
+.commission-stripe-fee-row strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.commission-stripe-fee-none {
+  color: #16a34a;
+  font-weight: 600 !important;
+}
+
+.commission-stripe-fee-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(17, 24, 39, 0.5);
+}
+
+@media (max-width: 960px) {
+  .commission-layout { flex-direction: column; }
+  .commission-layout-main { max-width: 100%; }
+}
+
 .commission-step-badge {
   font-size: 10.5px;
   font-weight: 700;

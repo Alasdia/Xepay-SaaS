@@ -1962,21 +1962,70 @@ function mountStripe(on) {
 // l'utilisateur, "c'est à l'ancienne". Seule la commission dégressive par
 // volume (commission_service.py, un mécanisme entièrement à part) est
 // conservée - voir GET /me/commission, backend/routes/users.py. ---
+// 2e colonne (2026-12-22, demande explicite) : la sous-vue n'utilisait
+// que 72% de la largeur (même convention que le reste de Paramètres,
+// voir .params-row-list etc.) - les 25% restants accueillent
+// maintenant un encart "Frais Stripe par produit", une info totalement
+// absente jusqu'ici : "Frais Xepay" ci-dessus ne couvre QUE la
+// commission Xepay, jamais les frais que Stripe lui-même prélève en
+// plus sur Billing/Invoicing (fees_collector="stripe" depuis la
+// configuration SaaS du 2026-12-02 - voir backend/services/
+// stripe_service.py).
+// Taux vérifiés sur stripe.com/billing/pricing et
+// stripe.com/invoicing/pricing (2026-12-22) : Xepay n'a aucun forfait
+// Stripe négocié (confirmé par l'utilisateur), donc tarification par
+// défaut - Invoicing palier "Starter", Billing "pay-as-you-go". Ces
+// taux sont PUBLICS et VALABLES AUJOURD'HUI seulement - Stripe peut les
+// changer sans que ce commentaire ni ce code ne le reflètent
+// automatiquement.
+function commissionStripeFeesAsideHtml() {
+  return `
+    <h6 class="params-subsection-title">Frais Stripe par produit</h6>
+    <p class="params-subsection-sub" style="max-width:100%;">
+      En plus du tarif de traitement carte standard (déjà prélevé par Stripe, jamais inclus dans "Frais Xepay" ci-contre),
+      Stripe applique ses propres frais selon le produit utilisé pour encaisser :
+    </p>
+    <div class="commission-stripe-fee-row">
+      <span>Liens de paiement</span>
+      <strong class="commission-stripe-fee-none">Aucun frais additionnel</strong>
+    </div>
+    <div class="commission-stripe-fee-row">
+      <span>Abonnements</span>
+      <strong>+0,7% du volume facturé</strong>
+    </div>
+    <div class="commission-stripe-fee-row">
+      <span>Factures</span>
+      <strong>+0,4% par facture payée</strong>
+    </div>
+    <p class="commission-stripe-fee-note">
+      Tarification Stripe par défaut (palier Invoicing "Starter", Billing "pay-as-you-go") - Xepay n'a pas de forfait négocié.
+      Taux publics, vérifiés le 22/12/2026 sur stripe.com - Stripe peut les modifier à tout moment.
+    </p>
+  `;
+}
+
 function commissionTemplate() {
   return `
     ${detailHeader("Commission")}
-    <h6 class="params-subsection-title">Frais Xepay</h6>
-    <p class="params-subsection-sub">La commission Xepay baisse automatiquement avec votre volume encaissé dans le mois en cours, et s'accompagne d'une part fixe par transaction : plus vous encaissez, plus votre taux baisse sur ce qui dépasse chaque palier — jamais rétroactivement sur ce qui est déjà encaissé. Elle est déduite automatiquement du montant transféré sur votre compte Stripe Connect, quel que soit le type de paiement (lien, abonnement ou facture) — vous n'avez rien à calculer ni à reverser vous-même. Les montants ci-dessous sont convertis dans la devise choisie dans le sélecteur de la vue Accueil. Les factures/abonnements facturés en EUR ne sont pas encore pris en compte dans ce volume (conversion à venir) — seuls vos paiements en USD, y compris tous vos liens de paiement quelle que soit leur devise d'origine, y comptent pour l'instant.</p>
-    <div class="params-row-list mb-4">
-      <div class="params-info-row"><span>Volume encaissé ce mois</span><strong id="p-commission-volume">—</strong></div>
-      <div class="params-info-row"><span>Votre taux actuel</span><strong id="p-commission-rate">—</strong></div>
-    </div>
-    <div class="commission-bar-wrap" id="p-commission-stairs">
-      ${viewLoadingHtml()}
-    </div>
-    <div class="commission-legend">
-      <i class="fa-solid fa-circle-info"></i>
-      <span>Comme une tranche d'impôt : chaque palier ne s'applique qu'au montant encaissé <strong>au-dessus</strong> de son seuil — jamais à la totalité de votre volume, et jamais rétroactivement sur ce que vous avez déjà encaissé plus tôt dans le mois. Le palier se réinitialise au 1er de chaque mois.</span>
+    <div class="commission-layout">
+      <div class="commission-layout-main">
+        <h6 class="params-subsection-title">Frais Xepay</h6>
+        <p class="params-subsection-sub">La commission Xepay baisse automatiquement avec votre volume encaissé dans le mois en cours, et s'accompagne d'une part fixe par transaction : plus vous encaissez, plus votre taux baisse sur ce qui dépasse chaque palier — jamais rétroactivement sur ce qui est déjà encaissé. Elle est déduite automatiquement du montant transféré sur votre compte Stripe Connect, quel que soit le type de paiement (lien, abonnement ou facture) — vous n'avez rien à calculer ni à reverser vous-même. Les montants ci-dessous sont convertis dans la devise choisie dans le sélecteur de la vue Accueil. Les factures/abonnements facturés en EUR ne sont pas encore pris en compte dans ce volume (conversion à venir) — seuls vos paiements en USD, y compris tous vos liens de paiement quelle que soit leur devise d'origine, y comptent pour l'instant.</p>
+        <div class="params-row-list mb-4">
+          <div class="params-info-row"><span>Volume encaissé ce mois</span><strong id="p-commission-volume">—</strong></div>
+          <div class="params-info-row"><span>Votre taux actuel</span><strong id="p-commission-rate">—</strong></div>
+        </div>
+        <div class="commission-bar-wrap" id="p-commission-stairs">
+          ${viewLoadingHtml()}
+        </div>
+        <div class="commission-legend">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Comme une tranche d'impôt : chaque palier ne s'applique qu'au montant encaissé <strong>au-dessus</strong> de son seuil — jamais à la totalité de votre volume, et jamais rétroactivement sur ce que vous avez déjà encaissé plus tôt dans le mois. Le palier se réinitialise au 1er de chaque mois.</span>
+        </div>
+      </div>
+      <aside class="commission-stripe-fees">
+        ${commissionStripeFeesAsideHtml()}
+      </aside>
     </div>
   `;
 }
