@@ -580,21 +580,36 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
    views/transactions.js où initDetailsDrawer n'est plus appelé dessus).
    Même logo que la sidebar (/assets/xepay-logo-full.png), accent
    #b45309 déjà dominant sur tout le reste du dashboard.
-   2e retour (2026-12-22) :
-   - Le haut du modal démarre à 5vh (pas centré sur toute la fenêtre,
-     modal-dialog-centered retiré dans transactions.js) pour être au
-     même niveau que le haut de #sidebar/son logo, sans chevaucher
-     #top-banner (fixed, 5vh, voir sidebar.css) - même correctif que
-     top:5vh plus haut dans ce fichier. hauteur fixée à 90vh (5vh de
-     marge haute + 5vh de marge basse) pour laisser de la place au
-     contenu Stripe embarqué ; modal-dialog-scrollable reste le filet
-     de sécurité si ce contenu est plus haut.
+   3e retour (2026-12-22) :
+   - Le haut du modal doit être FLEXIBLE : au même niveau que le haut de
+     #sidebar/son logo quand seul #top-banner est affiché (5vh), mais
+     repoussé d'autant plus bas qu'un bandeau d'alerte (.top-stack-banner,
+     ex: llcBanner.js) est aussi actif/visible - sans quoi le modal
+     chevauche ce bandeau exactement comme il chevauchait #top-banner
+     avant ce correctif. Un "5vh" fixe ne capture QUE #top-banner, pas
+     la pile complète. La hauteur réelle de cette pile est déjà mesurée
+     en continu par shared/topBannerStack.js (ResizeObserver, pour
+     positionner #sidebar/#main-content) - exposée en plus ici via la
+     variable --top-stack-offset (posée sur :root par ce même fichier)
+     pour que ce modal s'y cale aussi, au pixel près, sans dupliquer la
+     mesure. Fallback 5vh (valeur de #top-banner seul) si la variable
+     n'est pas encore posée (ex: très tôt au chargement).
+     Hauteur = reste de la fenêtre sous la pile, moins 5vh de marge
+     basse ; modal-dialog-scrollable reste le filet de sécurité si le
+     contenu Stripe embarqué est quand même plus haut.
    - En-tête (.xepay-branded-modal-header et son contenu) réduit à 85%
      de sa hauteur précédente (logo/texte/paddings verticaux scalés
      x0.85, padding horizontal inchangé - "longueur verticale" demandée,
      pas la largeur) : 24/20px -> 20/17px, logo 30px -> 26px, titre
-     1.15rem -> 0.98rem, sous-titre 12.5px -> 11px. */
-#stripeReportModal .modal-dialog { margin-top: 5vh; margin-bottom: 5vh; height: 90vh; }
+     1.15rem -> 0.98rem, sous-titre 12.5px -> 11px. Vérifié par calcul
+     (hauteur de contenu ~84px -> ~72px, soit ~85.5%) : l'écart reste
+     visuellement discret (~12px) car il porte sur un en-tête déjà fin,
+     pas une absence de changement. */
+#stripeReportModal .modal-dialog {
+  margin-top: var(--top-stack-offset, 5vh);
+  margin-bottom: 5vh;
+  height: calc(100vh - var(--top-stack-offset, 5vh) - 5vh);
+}
 .xepay-branded-modal { border: none; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.22); }
 .xepay-branded-modal-header {
   display: flex;
