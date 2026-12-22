@@ -568,12 +568,14 @@
 }
 
 /* Encadré de l'onglet "Onboarding" (Compte Stripe Connect, 2026-12-22) -
-   même habillage que .params-status-box juste au-dessus, pour que le
-   composant Stripe intégré (ConnectAccountOnboarding) paraisse posé
-   dans une section de page Xepay plutôt qu'affiché tel quel, sans
-   aucun contexte autour. */
+   même gabarit que .params-status-box juste au-dessus (coins arrondis,
+   padding), pour que le composant Stripe intégré (ConnectAccountOnboarding)
+   paraisse posé dans une section de page Xepay plutôt qu'affiché tel
+   quel, sans aucun contexte autour. Fond gris retiré (2e retour,
+   2026-12-22) : sur l'écran "Ajoutez des informations pour commencer
+   à accepter des paiements" du composant lui-même, ce fond ne rendait
+   pas bien combiné à l'habillage propre de Stripe. */
 .stripe-onboarding-section {
-  background: rgba(17, 24, 39, 0.04);
   border-radius: 12px;
   padding: 20px 24px;
 }
