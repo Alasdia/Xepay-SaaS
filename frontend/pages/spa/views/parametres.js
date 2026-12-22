@@ -1813,9 +1813,17 @@ async function mountStripeOnboarding() {
       if (!res.ok) throw new Error(data.detail || "Impossible de créer la session Stripe");
       return data.client_secret;
     },
-    // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS les
-    // composants Stripe de l'app) - voir shared/stripeConnectAppearance.js.
-    fonts: STRIPE_CONNECT_FONTS,
+    // appearance gardé (couleur des boutons + référence de police, un
+    // simple objet, aucune requête réseau) - demande explicite du
+    // 2026-12-22 de ne PAS retirer l'identité Xepay sans qu'on le
+    // demande. Seul "fonts" est retiré ici (contrairement aux 4 autres
+    // composants, voir shared/stripeConnectAppearance.js) : lui
+    // déclenche une requête réseau (Google Fonts) PENDANT l'init, cause
+    // probable de la popup d'authentification Stripe apparue le même
+    // jour que son ajout (PR #279) - qui n'apparaissait pas avant.
+    // Conséquence : fontFamily ne s'appliquera pas réellement ici (la
+    // police référencée n'est jamais chargée sans "fonts"), mais la
+    // couleur des boutons reste active.
     appearance: STRIPE_CONNECT_APPEARANCE,
   });
   const component = stripeConnect.create("account-onboarding");
