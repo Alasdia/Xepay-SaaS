@@ -456,8 +456,9 @@ class WalletTransaction(Base):
     refund_id = Column(String, nullable=True)
     fee_id = Column(String, nullable=True)
     fee_amount = Column(Float, nullable=True)
-    transfer_id = Column(String, nullable=True)
-    transfer_amount = Column(Float, nullable=True)
+    # transfer_* (destination charge historique) supprimées le 2026-12-22 -
+    # voir alembic/versions/87b80273b96c_drop_wallettransaction_transfer_columns.py :
+    # jamais renseignées par aucun des trois points de création, jamais lues.
     payment_method_id = Column(String, nullable=True)
     card_brand = Column(String, nullable=True)
     card_last4 = Column(String, nullable=True)
