@@ -2051,10 +2051,10 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
         <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--left" viewBox="0 0 6 6">
-        <path d="M0,0 A6,6 0 0,1 6,6" />
+        <path d="M0,0 A6,6 0 0,0 6,6" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--right" viewBox="0 0 6 6">
-        <path d="M6,0 A6,6 0 0,0 0,6" />
+        <path d="M6,0 A6,6 0 0,1 0,6" />
       </svg>
     </div>
   `;
