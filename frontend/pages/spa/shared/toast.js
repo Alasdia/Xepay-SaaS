@@ -18,6 +18,17 @@ import { applyTopStackOffset, initTopStackResizeListener } from "./topBannerStac
 
 const DISPLAY_MS = 3500;
 
+// Même icône que #llc-required-banner-icon (36px, teintée selon le type,
+// voir sidebar.css) - demande explicite du 2026-12-22 : "les toasts
+// héritent du même style que le bandeau d'alerte en gardant juste les
+// codes couleur". `success` reste le type par défaut de showToast().
+const ICON_BY_TYPE = {
+  success: "fa-circle-check",
+  error: "fa-circle-exclamation",
+  warning: "fa-triangle-exclamation",
+  info: "fa-circle-info",
+};
+
 // Les bandeaux persistants masqués par le message en cours, à ré-afficher
 // à sa disparition. Module-level : un 2e message arrivant pendant le
 // premier ne doit pas écraser cette liste par un tableau vide (ils sont
@@ -58,7 +69,9 @@ export function showToast(message, type = "success") {
   });
 
   el.className = `top-stack-banner transient-alert transient-alert--${type}`;
+  const icon = ICON_BY_TYPE[type] || ICON_BY_TYPE.success;
   el.innerHTML = `
+    <div class="transient-alert-icon"><i class="fa-solid ${icon}"></i></div>
     <div class="transient-alert-body"><span></span></div>
     <button type="button" class="transient-alert-close" aria-label="Fermer">&times;</button>
   `;
