@@ -679,11 +679,17 @@
   padding: 16px 18px;
 }
 
+/* Empilé (libellé au-dessus, valeur en dessous) plutôt que côte à côte
+   (2026-12-22, demande explicite : "il faut que tout le contenu du
+   bloc soit visible") - la colonne de droite ne fait qu'environ 25%
+   de #main-content ; une valeur comme "0,70 $ en plus par 100 $
+   facturés" en white-space:nowrap sur une seule ligne, à côté de son
+   libellé, débordait de cette largeur étroite. */
 .commission-stripe-fee-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   padding: 8px 0;
   border-bottom: 1px solid rgba(17, 24, 39, 0.06);
   font-size: 13px;
@@ -694,9 +700,13 @@
   border-bottom: none;
 }
 
+.commission-stripe-fee-row span {
+  color: rgba(17, 24, 39, 0.55);
+  font-size: 12px;
+}
+
 .commission-stripe-fee-row strong {
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .commission-stripe-fee-none {
