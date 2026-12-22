@@ -697,9 +697,11 @@
    (viewBox étiré sur toute la largeur du segment,
    preserveAspectRatio="none") plutôt qu'en bordures CSS : s'étire
    fidèlement quelle que soit la largeur réelle du segment, un triangle
-   CSS pur n'aurait pas pu s'étirer pareil. */
+   CSS pur n'aurait pas pu s'étirer pareil. Largeur 100% (pas 90%,
+   2026-12-22) : ses 2 extrémités doivent tomber pile sur la limite du
+   segment, pas en retrait. */
 .commission-bar2-bracket {
-  width: 90%;
+  width: 100%;
   height: 8px;
   stroke: rgba(17, 24, 39, 0.35);
   stroke-width: 1.5;
