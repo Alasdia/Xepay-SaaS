@@ -709,6 +709,12 @@
   font-weight: 700;
 }
 
+.commission-stripe-fee-row small {
+  color: rgba(17, 24, 39, 0.5);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .commission-stripe-fee-note {
   margin: 10px 0 0;
   font-size: 11px;
