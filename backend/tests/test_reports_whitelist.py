@@ -63,6 +63,20 @@ Base.metadata.create_all(bind=engine)
 
 _active_user_id = {"value": None}
 
+# Bornes de disponibilité simulées, encadrant largement les périodes
+# demandées par les tests (2026-12-01 -> 2026-12-15) : la route lit
+# data_available_start/end sur ReportType pour borner l'intervalle, un
+# MagicMock nu y renverrait des Mock incomparables.
+FAKE_AVAILABLE_START = 1795564800  # 2026-11-25 00:00 UTC
+FAKE_AVAILABLE_END = 1798156800    # 2026-12-25 00:00 UTC
+
+
+def _mock_report_type(mock_rt):
+    mock_rt.retrieve.return_value.data_available_start = FAKE_AVAILABLE_START
+    mock_rt.retrieve.return_value.data_available_end = FAKE_AVAILABLE_END
+
+
+
 
 def override_get_db():
     db = TestingSessionLocal()
@@ -147,7 +161,9 @@ class TestReportsWhitelist(unittest.TestCase):
         with patch("backend.routes.reports.stripe.api_key", "sk_live_abc123"), \
              patch("backend.routes.reports.rate_limit_service.allow_attempt", side_effect=fake_allow), \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
+             patch("backend.routes.reports.stripe.reporting.ReportType") as mock_rt, \
              patch("backend.routes.reports.requests.get") as mock_requests_get:
+            _mock_report_type(mock_rt)
             mock_run.create.return_value.id = "rr_test"
             mock_run.retrieve.return_value.status = "succeeded"
             mock_run.retrieve.return_value.result.id = "file_test"
@@ -295,7 +311,9 @@ class TestLiveModeShortCircuit(unittest.TestCase):
         with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
              patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=True) as mock_allow, \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
+             patch("backend.routes.reports.stripe.reporting.ReportType") as mock_rt, \
              patch("backend.routes.reports.requests.get") as mock_requests_get:
+            _mock_report_type(mock_rt)
             mock_run.create.return_value.id = "rr_test"
             mock_run.retrieve.return_value.status = "succeeded"
             mock_run.retrieve.return_value.result.id = "file_test"
@@ -318,7 +336,9 @@ class TestLiveModeShortCircuit(unittest.TestCase):
         with patch("backend.routes.reports.stripe.api_key", "sk_test_abc123"), \
              patch("backend.routes.reports.rate_limit_service.allow_attempt", return_value=True), \
              patch("backend.routes.reports.stripe.reporting.ReportRun") as mock_run, \
+             patch("backend.routes.reports.stripe.reporting.ReportType") as mock_rt, \
              patch("backend.routes.reports.requests.get") as mock_requests_get:
+            _mock_report_type(mock_rt)
             mock_run.create.return_value.id = "rr_test"
             mock_run.retrieve.return_value.status = "succeeded"
             mock_run.retrieve.return_value.result.id = "file_test"
