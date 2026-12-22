@@ -174,7 +174,8 @@ class TestBlockingEntryPointsStayIsolated(unittest.TestCase):
 
     def test_converted_routes_are_async(self):
         for label, fn in [
-            ("GET /reports/{report_key}", reports.download_report),
+            ("GET /reports/csv", reports.download_csv),
+            ("GET /reports/pdf", reports.download_pdf),
             ("POST /payments/{id}/refund", payout.refund_payment),
             ("POST /shopify/resync", shopify.resync_shopify_payments),
         ]:
@@ -190,7 +191,8 @@ class TestBlockingEntryPointsStayIsolated(unittest.TestCase):
         en async les ferait tourner SUR la boucle d'événements - le pire
         des deux mondes."""
         for label, fn in [
-            ("reports", reports._download_report_blocking),
+            ("reports_csv", reports._download_csv_blocking),
+            ("reports_pdf", reports._download_pdf_blocking),
             ("payout", payout._refund_payment_blocking),
             ("shopify", shopify._resync_shopify_payments_blocking),
             ("checkout", paiement.process_checkout_session_payment),

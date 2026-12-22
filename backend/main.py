@@ -18,7 +18,6 @@ from backend.routes.webhook.abonnement import router as webhook_router
 from backend.routes.webhook.paiement import router as paiement_webhook_router
 from fastapi.staticfiles import StaticFiles
 import os
-from backend.routes.export import router as export_router
 from backend.routes.api_keys import router as api_keys_router
 from backend.routes.webhooks_api import router as webhooks_api_router
 from backend.middleware.log_middleware import LogMiddleware
@@ -66,7 +65,6 @@ app.include_router(payments_router)
 app.include_router(payout.router)
 app.include_router(webhook_router)
 app.include_router(paiement_webhook_router)
-app.include_router(export_router)
 app.include_router(api_keys_router)
 app.include_router(webhooks_api_router)
 app.include_router(logs_router)

@@ -16,7 +16,6 @@ httpx
 anthropic
 reportlab
 resend
-matplotlib
 pyotp
 qrcode[pil]
 Pillow
