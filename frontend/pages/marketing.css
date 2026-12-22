@@ -786,59 +786,55 @@ footer .logo { font-size: 18px; }
 .calc-foot strong { color:var(--text);}
 
 /* Un bloc par moyen d'encaissement (lien / abonnement / facture).
-   Mise en page demandée le 2026-12-22 : une ligne colorée en haut sur
-   toute la largeur et une colonne à droite sur 30%, toutes deux dans la
-   couleur du site à 70% d'opacité - elles se rejoignent en haut à droite
-   et forment un L inversé. La zone restante en bas à gauche (70% de
-   largeur) porte le texte.
+   Structure demandée le 2026-12-22 : DEUX COLONNES, gauche 70% et
+   droite 30%. Le bloc lui-même porte la couleur du site à 70%
+   d'opacité ; c'est ce fond qui transparaît partout où rien n'est posé
+   dessus.
 
-   La ligne haute est passée de 15% à 5% (3e retour) : à 5% elle ne peut
-   plus contenir de texte du tout (20px pour les 400px de hauteur de
-   référence du bloc), c'est une ligne décorative. Son contenu a donc été
-   déplacé - le montant du tarif dans la colonne de 30% (demandé), et le
-   titre + l'étiquette dans le bloc blanc du corps, faute d'autre endroit
-   où ils tiennent. */
+   Colonne de gauche : une bande en haut (5% de la hauteur) qui laisse
+   voir ce fond et porte le titre + le tarif, puis en dessous un bloc
+   blanc à 92%, les 8% restants laissant voir le fond tout autour.
+   Colonne de droite : le même bloc blanc à 92% sur ce fond.
+
+   NOTE sur les 8% : "92% en blanc" implique 4% de fond de chaque côté
+   (4 + 92 + 4 = 100), pas 2%. À 2% par côté le bloc blanc ferait 96%,
+   pas 92% - les deux chiffres demandés ne peuvent pas coexister, c'est
+   le 92% qui a été retenu. */
 .method-section { max-width:1240px; margin:0 auto; padding:0 48px 90px; display:flex; flex-direction:column; gap:22px;}
 .method-block {
   display:grid;
   grid-template-columns:70% 30%;
-  grid-template-areas:"top top" "body side";
   min-height:400px;
-  border:1px solid var(--border);
   border-radius:var(--radius-lg);
   overflow:hidden;
-  background:#fff;
-  box-shadow:var(--shadow-sm);
+  background:rgba(180,83,9,0.7);
 }
-/* Ligne décorative, sans contenu : 20px = 5% des 400px de hauteur de
-   référence du bloc. Posée en hauteur fixe et non en pourcentage, un
-   pourcentage de hauteur dans une grille ne se résolvant que contre une
-   hauteur DÉFINIE - ces blocs n'en ont pas (leur contenu décide), donc
-   "5%" y serait traité comme "auto", soit 0 pour un bloc vide. */
-.mb-top { grid-area:top; height:20px; background:rgba(180,83,9,0.7);}
+/* Colonne de gauche : bande (5%) au-dessus, corps en dessous. */
+.mb-main { display:flex; flex-direction:column; min-width:0;}
 
-/* Titre et étiquette, désormais dans le bloc blanc du corps (plus dans
-   la ligne haute) : couleurs repassées en texte foncé sur blanc. */
-.mb-tag { font-size:11.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--gold-deep); margin-bottom:8px;}
-.mb-body h2 { font-size:clamp(18px,2vw,22px); font-weight:800; letter-spacing:-0.01em; line-height:1.3; color:var(--text); margin-bottom:14px;}
+/* La bande garde le fond du bloc (rien posé dessus) et porte titre +
+   tarif. Sa hauteur suit son contenu : à 5% stricts (20px pour les
+   400px de hauteur de référence) aucun texte ne tiendrait, et un
+   pourcentage de hauteur ne se résoudrait de toute façon pas dans une
+   colonne flex sans hauteur définie. flex:0 0 auto pour qu'elle ne
+   s'étire jamais au-delà de ce que son texte demande. */
+.mb-top { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 28px; flex-wrap:wrap;}
+.mb-titles { min-width:0; flex:1;}
+.mb-tag { font-size:11.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#fff; opacity:.85; margin-bottom:4px;}
+.mb-top h2 { font-size:clamp(17px,2vw,21px); font-weight:800; letter-spacing:-0.01em; line-height:1.3; color:#fff;}
+.mb-rate { font-size:17px; font-weight:800; color:#fff; text-align:right; white-space:nowrap;}
+.mb-rate span { display:block; font-size:12px; font-weight:600; opacity:.85; white-space:normal;}
 
-/* Tarif, désormais seul contenu du bloc blanc de la colonne de 30% :
-   centré, en couleur de marque sur blanc. */
-.mb-rate { font-size:clamp(17px,1.8vw,21px); font-weight:800; color:var(--gold-deep); text-align:center; line-height:1.25;}
-.mb-rate span { display:block; margin-top:6px; font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:0.01em;}
-
-/* Les DEUX zones (texte à 70% et colonne à 30%) ont le même fond coloré
-   avec un bloc blanc posé dessus à 92% - le fond ne reste donc visible
-   qu'en liseré de 4% tout autour, identique des deux côtés.
+/* Corps (sous la bande) et colonne de droite : même traitement, un bloc
+   blanc à 92% posé sur le fond du bloc.
    overflow:auto sur .mb-inner est un filet de sécurité, pas un choix de
-   mise en page : la hauteur du bloc blanc étant un pourcentage de celle
-   de son conteneur, un texte plus long que prévu (traduction, police
-   plus grande) défilerait au lieu d'être rogné. */
-.mb-body { grid-area:body; background:rgba(180,83,9,0.7); display:flex; align-items:center; justify-content:center;}
-.mb-side { grid-area:side; background:rgba(180,83,9,0.7); display:flex; align-items:center; justify-content:center;}
+   mise en page : sa hauteur étant un pourcentage de celle de son
+   conteneur, un texte plus long que prévu (traduction, police plus
+   grande) défilerait au lieu d'être rogné. */
+.mb-body { flex:1; display:flex; align-items:center; justify-content:center; min-height:0;}
+.mb-side { display:flex; align-items:center; justify-content:center;}
 .mb-inner { width:92%; height:92%; background:#fff; border-radius:12px; overflow:auto;}
 .mb-body .mb-inner { padding:26px 28px;}
-.mb-side .mb-inner { display:flex; align-items:center; justify-content:center; padding:20px;}
 .mb-body p { font-size:14px; color:var(--muted); line-height:1.75; margin-bottom:18px;}
 
 @media (max-width: 860px) {
@@ -848,7 +844,9 @@ footer .logo { font-size: 18px; }
   /* Sous 860px la colonne de droite (30%) n'a plus la place d'exister à
      côté du texte : elle passe sous le corps, en bandeau bas. */
   .method-section { padding:0 24px 70px;}
-  .method-block { grid-template-columns:1fr; grid-template-areas:"top" "body" "side"; min-height:0;}
+  .method-block { grid-template-columns:1fr; min-height:0;}
+  .mb-top { flex-direction:column; align-items:flex-start; gap:8px;}
+  .mb-rate { text-align:left;}
   .mb-side { min-height:90px;}
   /* Le bloc blanc du corps ne peut plus être un % de hauteur une fois la
      grille empilée (plus de hauteur définie à prendre en pourcentage) :
