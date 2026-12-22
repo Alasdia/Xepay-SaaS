@@ -2035,27 +2035,27 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
 
   const opacityOf = (i) => (SEGMENT_OPACITY_PCT[i] ?? 25) / 100;
 
-  // Arcs aux 2 extrémités (2026-12-22) : 2 mini-SVG À PART (PAS
+  // Arcs aux 2 extrémités - 2 mini-SVG À PART (PAS
   // preserveAspectRatio="none", pas étirés) plutôt qu'un coin CSS
   // (border-radius) - sa géométrie est ambiguë à déduire sans rendu
-  // réel (quel point exact du coin arrondi touche quel bord), d'où
-  // l'arc mal placé des versions précédentes.
-  // 2e retour (2026-12-22) : "du bas vers le haut, alors que je
-  // t'avais dit du haut vers le bas" - c'est le point du BAS (côté
-  // barre) qui doit toucher la limite du segment, pas celui du haut
-  // (côté taux) comme implémenté au tour précédent. Points de départ/
-  // arrivée inversés : M au point bas (y=6, à la limite), arrivée au
-  // point haut (y=0, qui dérive vers l'intérieur du segment).
+  // réel, d'où l'arc mal placé des versions précédentes.
+  // 3e retour (2026-12-22) : renversés (points de départ/arrivée
+  // repassés comme en PR #294 : le point du HAUT, y=0, touche la
+  // limite du segment ; celui du BAS, y=6, dérive) ET repositionnés
+  // DANS l'espace entre le crochet et la barre (voir
+  // .commission-bar2-bracket-cap, bottom: -3px, qui déborde du wrap
+  // vers le bas, dans le gap de 3px avant .commission-bar2-track) au
+  // lieu d'être collés contre le trait du crochet lui-même.
   const bracketSvg = `
     <div class="commission-bar2-bracket-wrap">
       <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
         <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--left" viewBox="0 0 6 6">
-        <path d="M0,6 A6,6 0 0,1 6,0" />
+        <path d="M0,0 A6,6 0 0,1 6,6" />
       </svg>
       <svg class="commission-bar2-bracket-cap commission-bar2-bracket-cap--right" viewBox="0 0 6 6">
-        <path d="M6,6 A6,6 0 0,0 0,0" />
+        <path d="M6,0 A6,6 0 0,0 0,6" />
       </svg>
     </div>
   `;
