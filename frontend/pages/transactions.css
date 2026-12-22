@@ -577,22 +577,53 @@ body { font-family: var(--font-d); background: #f3f4f6; color: var(--text); colo
 .export-menu-option:hover { background:#f9fafb; color:#111827; }
 
 /* Modal "Rapport de solde Stripe" : identité Xepay, centré au milieu de
-   la vue (2026-12-22 - n'est plus un tiroir latéral, voir
-   views/transactions.js où initDetailsDrawer n'est plus appelé dessus).
-   Même logo que la sidebar (/assets/xepay-logo-full.png), accent
-   #b45309 déjà dominant sur tout le reste du dashboard. */
-.xepay-branded-modal { border: none; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.22); }
+   la vue (n'est plus un tiroir latéral, voir views/transactions.js où
+   initDetailsDrawer n'est plus appelé dessus). Redessiné le 2026-12-22
+   (retour sur une première version en-tête pleine couleur + logo,
+   jugée pas assez grande et trop chargée) :
+   - .xepay-branded-modal-dialog : dimensions maximisées (jusqu'à
+     1200px de large, 90vh de haut) pour que le composant Stripe
+     intégré tienne sans défilement vertical dans le cas courant.
+     modal-dialog-scrollable reste un filet de sécurité, jamais garanti
+     à 100% : la hauteur réelle du composant est décidée par Stripe
+     (iframe), pas par Xepay.
+   - .xepay-branded-modal-accent : liseré fin tout en haut, 6px,
+     accent #b45309 déjà dominant sur tout le reste du dashboard, à 50%
+     d'opacité. PAS littéralement "5% de la hauteur du modal" (demandé
+     ainsi) : un modal se dimensionne sur son contenu, sans hauteur
+     fixe à prendre un pourcentage de - 5% y vaudrait une épaisseur
+     différente à chaque ouverture selon le contenu chargé, l'inverse
+     d'un liseré "fin" et constant. Valeur fixe choisie pour le même
+     résultat visuel, en stable.
+   - .xepay-branded-modal-icon : cercle BLANC (pas le logo complet, qui
+     ne rentre pas dans un badge rond), icône dans la couleur du site. */
+.xepay-branded-modal-dialog { max-width: min(1200px, 95vw); width: 95vw; height: 90vh; margin: 5vh auto; }
+.xepay-branded-modal-dialog .modal-content { height: 100%; max-height: 100%; }
+.xepay-branded-modal-dialog .modal-body { flex: 1 1 auto; overflow-y: auto; }
+.xepay-branded-modal { position: relative; border: none; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.22); }
+.xepay-branded-modal-accent { height: 6px; flex-shrink: 0; background: rgba(180, 83, 9, 0.5); }
 .xepay-branded-modal-header {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 24px 28px 20px;
-  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+  padding: 20px 28px 16px;
+  background: #ffffff;
 }
-.xepay-branded-modal-logo { height: 30px; width: auto; filter: brightness(0) invert(1); }
+.xepay-branded-modal-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.06);
+}
 .xepay-branded-modal-titles { flex: 1; min-width: 0; }
-.xepay-branded-modal-titles .modal-title { color: #ffffff; font-size: 1.15rem; margin-bottom: 2px; }
-.xepay-branded-modal-sub { color: rgba(255,255,255,0.82); font-size: 12.5px; margin: 0; }
-.xepay-branded-modal .btn-close { filter: brightness(0) invert(1); opacity: .85; }
-.xepay-branded-modal .btn-close:hover { opacity: 1; }
+.xepay-branded-modal-titles .modal-title { color: #111827; font-size: 1.15rem; margin-bottom: 2px; }
+.xepay-branded-modal-sub { color: #6b7280; font-size: 12.5px; margin: 0; }
 .xepay-branded-modal .modal-body { background: #ffffff; }
