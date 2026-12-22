@@ -83,15 +83,11 @@ export function render() {
 
 <section class="method-section reveal">
   <div class="method-block">
-    <div class="mb-top">
-      <div class="mb-titles">
-        <div class="mb-tag">Lien de paiement</div>
-        <h2>Le moins cher, et le plus rapide à mettre en place.</h2>
-      </div>
-      <div class="mb-rate">2,9% + 0,30 $<span>aucun supplément Stripe</span></div>
-    </div>
+    <div class="mb-top"></div>
     <div class="mb-body">
       <div class="mb-inner">
+        <div class="mb-tag">Lien de paiement</div>
+        <h2>Le moins cher, et le plus rapide à mettre en place.</h2>
         <p>Vous créez le lien, vous l'envoyez, le client paie. Il n'a ni compte à créer, ni application à installer. Stripe ne facture ici que son tarif de traitement : rien de plus pour le lien lui-même, parce qu'il n'y a aucune mécanique à faire tourner derrière — pas d'échéancier, pas de relance, pas de document à produire.</p>
         <ul class="fc-list">
           <li>Vente ponctuelle, acompte, commande reçue par WhatsApp ou Instagram</li>
@@ -100,19 +96,19 @@ export function render() {
         </ul>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side">
+      <div class="mb-inner">
+        <div class="mb-rate">2,9% + 0,30 $<span>aucun supplément Stripe</span></div>
+      </div>
+    </div>
   </div>
 
   <div class="method-block">
-    <div class="mb-top">
-      <div class="mb-titles">
-        <div class="mb-tag">Abonnement</div>
-        <h2>0,7% de plus, pour ne plus jamais relancer un client.</h2>
-      </div>
-      <div class="mb-rate">2,9% + 0,30 $<span>+ 0,7%</span></div>
-    </div>
+    <div class="mb-top"></div>
     <div class="mb-body">
       <div class="mb-inner">
+        <div class="mb-tag">Abonnement</div>
+        <h2>0,7% de plus, pour ne plus jamais relancer un client.</h2>
         <p>Stripe facture ce supplément parce qu'il prend en charge toute la récurrence à votre place : prélèvement au bon jour, nouvelle tentative après un échec de carte, relance des cartes qui arrivent à expiration, prorata quand un client change de formule en cours de mois. Sans ça, il faudrait courir après chaque échéance à la main.</p>
         <ul class="fc-list">
           <li>Forfait mensuel ou annuel, maintenance, service récurrent</li>
@@ -121,19 +117,19 @@ export function render() {
         </ul>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side">
+      <div class="mb-inner">
+        <div class="mb-rate">2,9% + 0,30 $<span>+ 0,7%</span></div>
+      </div>
+    </div>
   </div>
 
   <div class="method-block">
-    <div class="mb-top">
-      <div class="mb-titles">
-        <div class="mb-tag">Facture</div>
-        <h2>0,4% de plus, pour un document qui tient devant un comptable.</h2>
-      </div>
-      <div class="mb-rate">2,9% + 0,30 $<span>+ 0,4%</span></div>
-    </div>
+    <div class="mb-top"></div>
     <div class="mb-body">
       <div class="mb-inner">
+        <div class="mb-tag">Facture</div>
+        <h2>0,4% de plus, pour un document qui tient devant un comptable.</h2>
         <p>C'est l'outil du B2B : numérotation séquentielle, PDF conforme, page de paiement hébergée, relances automatiques avant et après l'échéance, statut payée / en retard suivi pour vous. Votre client professionnel reçoit un document opposable et paie à 30 jours — vous, vous savez exactement où en est chaque facture.</p>
         <ul class="fc-list">
           <li>Prestation sur devis, client professionnel, paiement à échéance</li>
@@ -142,7 +138,11 @@ export function render() {
         </ul>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side">
+      <div class="mb-inner">
+        <div class="mb-rate">2,9% + 0,30 $<span>+ 0,4%</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
