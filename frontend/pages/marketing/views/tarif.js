@@ -32,8 +32,9 @@ export function render() {
   <div><strong>Xepay n'est pas une banque et ne détient aucun fonds.</strong>Chaque marchand dispose de son propre compte Stripe Connect, à son nom. Les paiements sont traités, sécurisés et conservés par Stripe. Xepay est la couche de gestion au-dessus : dashboard, liens, facturation, équipe, automatisations.</div>
 </div>
 
+<div class="sec-rule reveal"><span>Commission Xepay</span></div>
+
 <section class="commission-section reveal">
-  <div class="section-tag">Commission Xepay</div>
   <h2 class="sec-title">Votre taux baisse pendant que vous grandissez.</h2>
   <p class="sec-sub">Quatre paliers, franchis automatiquement, sans contrat à renégocier ni palier à demander. Le taux change dans le mois, dès que le volume est atteint.</p>
 
@@ -152,8 +153,9 @@ export function render() {
   </div>
 </section>
 
+<div class="sec-rule reveal"><span>Carte de votre client</span></div>
+
 <section class="commission-section reveal">
-  <div class="section-tag">Carte de votre client</div>
   <h2 class="sec-title">Deux suppléments ne dépendent ni de nous, ni de Stripe.</h2>
   <p class="sec-sub">Le tarif de 2,9% + 0,30 $ vaut pour une carte émise dans le même pays que votre compte. Au-delà, ce sont les réseaux bancaires qui facturent — Stripe ne fait que répercuter.</p>
 
@@ -177,8 +179,9 @@ export function render() {
   <p class="sec-note">Concrètement : une carte américaine sur un compte américain, c'est 2,9% + 0,30 $. La même somme payée par une carte européenne en euros, convertie en dollars, c'est 2,9% + 1,5% + 1% + 0,30 $ — soit 5,4% + 0,30 $ sur ce paiement précis. Un détail qui compte quand une partie de votre clientèle est à l'étranger.</p>
 </section>
 
+<div class="sec-rule reveal"><span>Autres moyens de paiement</span></div>
+
 <section class="commission-section reveal">
-  <div class="section-tag">Autres moyens de paiement</div>
   <h2 class="sec-title">La carte n'est pas le moyen le plus cher. Ni le moins cher.</h2>
   <p class="sec-sub">Vos clients ne paient pas tous par carte. Chaque moyen activé sur votre compte a son propre tarif Stripe, et les écarts sont considérables — du simple forfait de 0,80 $ au paiement fractionné à 6%. Savoir lequel privilégier sur une grosse facture change réellement ce que vous encaissez.</p>
 
@@ -237,8 +240,9 @@ export function render() {
   <p class="sec-note">La même facture de <strong>2 500 $</strong> ne vous coûte pas du tout la même chose selon le moyen utilisé : <strong>0,80 $</strong> en iDEAL, <strong>35,30 $</strong> en Bancontact, <strong>72,80 $</strong> par carte, <strong>150,30 $</strong> en Affirm. Soit un écart de 1 à 188 entre les deux extrêmes, sur un encaissement identique. PayNow (Singapour) et PromptPay (Thaïlande), également activés, n'ont pas de tarif publié par Stripe — il faut le leur demander directement.</p>
 </section>
 
+<div class="sec-rule reveal"><span>Questions fréquentes</span></div>
+
 <section class="faq-section reveal">
-  <div class="section-tag">Questions fréquentes</div>
   <details class="faq-item" open>
     <summary>Pourquoi deux lignes de frais plutôt qu'un seul taux global ?</summary>
     <p>Parce que nous ne prélevons pas les frais Stripe à votre place : Stripe les retient directement sur votre compte connecté, nous n'y touchons pas. Annoncer un taux unique nous obligerait à prendre une marge de sécurité sur des frais que nous ne contrôlons pas (une carte internationale coûte 1,5% de plus, une conversion 1% de plus) — et c'est vous qui paieriez cette marge, sur chaque paiement, y compris ceux qui n'en relèvent pas.</p>
