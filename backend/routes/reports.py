@@ -1,7 +1,7 @@
 import time
 import stripe
 import requests
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -135,16 +135,47 @@ def _download_report_blocking(report_key: str, start_date: str, end_date: str, d
     profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
     if not profile or not profile.stripe_account_id:
         raise HTTPException(400, "Compte Stripe non connecté")
-    end_dt = datetime.fromisoformat(end_date)
-    yesterday_end = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    if end_dt.replace(tzinfo=timezone.utc) >= yesterday_end:
-        end_dt = yesterday_end - timedelta(seconds=1)
+
+    requested_start = int(datetime.fromisoformat(start_date).timestamp())
+    requested_end = int(datetime.fromisoformat(end_date).timestamp())
     try:
+        # Fenêtre réellement disponible pour CE rapport sur CE compte, lue
+        # chez Stripe plutôt que devinée. data_available_start vaut la date
+        # de création du compte connecté (un compte créé le 02/12 n'a
+        # aucune donnée avant), et data_available_end la dernière journée
+        # finalisée. Sortir de cette fenêtre fait échouer le ReportRun avec
+        # un message technique que le marchand ne peut pas interpréter
+        # ("Data for the report type ... is only available starting at...",
+        # constaté le 2026-12-21).
+        #
+        # Remplace un clamp "hier minuit" codé en dur, qui était une
+        # approximation fausse : les deux rapports de la liste blanche ont
+        # des data_available_end DIFFÉRENTS (20:00 et 00:00 le même jour),
+        # qu'aucune heuristique locale ne pouvait deviner.
+        report_type_obj = stripe.reporting.ReportType.retrieve(
+            report_meta["stripe_report_type"],
+            stripe_account=profile.stripe_account_id,
+        )
+        available_start = report_type_obj.data_available_start
+        available_end = report_type_obj.data_available_end
+
+        interval_start = max(requested_start, available_start)
+        interval_end = min(requested_end, available_end)
+        if interval_start >= interval_end:
+            couvre_du = datetime.fromtimestamp(available_start, timezone.utc).strftime("%d/%m/%Y")
+            couvre_au = datetime.fromtimestamp(available_end, timezone.utc).strftime("%d/%m/%Y")
+            raise HTTPException(
+                400,
+                f"Aucune donnée sur cette période. Ce rapport couvre du {couvre_du} au {couvre_au}.",
+            )
+
+        covered_start = datetime.fromtimestamp(interval_start, timezone.utc).strftime("%Y-%m-%d")
+        covered_end = datetime.fromtimestamp(interval_end, timezone.utc).strftime("%Y-%m-%d")
         report_run = stripe.reporting.ReportRun.create(
             report_type=report_meta["stripe_report_type"],
             parameters={
-                "interval_start": int(datetime.fromisoformat(start_date).timestamp()),
-                "interval_end": int(end_dt.timestamp()),
+                "interval_start": interval_start,
+                "interval_end": interval_end,
             },
             stripe_account=profile.stripe_account_id,
         )
@@ -182,7 +213,10 @@ def _download_report_blocking(report_key: str, start_date: str, end_date: str, d
     return StreamingResponse(
         iter([resp.content]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={report_meta['filename_prefix']}_{start_date}_{end_date}.csv"}
+        # Dates EFFECTIVES, pas celles demandées : le clamp sur la fenêtre
+        # disponible est silencieux, un nom reprenant des dates absentes du
+        # fichier induirait en erreur.
+        headers={"Content-Disposition": f"attachment; filename={report_meta['filename_prefix']}_{covered_start}_{covered_end}.csv"}
     )
 
 
