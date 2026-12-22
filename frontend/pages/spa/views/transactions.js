@@ -9,6 +9,7 @@ import { getWorkspaceId } from "../core/state.js";
 import { getCurrency, getRate, formatMoney } from "../core/currency.js";
 import { renderCommerceKpis, ensureCommerceKpiStyles, renderMetadataSection } from "./commerce.js";
 import { initDetailsDrawer } from "../shared/detailsDrawer.js";
+import { STRIPE_CONNECT_APPEARANCE, STRIPE_CONNECT_FONTS } from "../shared/stripeConnectAppearance.js";
 
 const STRIPE_PUBLISHABLE_KEY =
   "pk_test_51ULZVC0I86XW25IrioDmxFoRvLJhP3QC6wJ11Qil9UmVrVtiYxxnY9gyxoM7X6VPxJaKtUGF8K1j9q1dsnUU2uhB0057G12ETb";
@@ -1202,32 +1203,11 @@ export async function mount(container, params = {}) {
           const data = await res.json();
           return data.client_secret;
         },
-        // Identité Xepay sur le composant Stripe embarqué (2026-12-22,
-        // demande explicite) - seul levier possible : l'Appearance API de
-        // Connect embedded components (docs.stripe.com/connect/embedded-
-        // appearance-options), qui ne s'override PAS par du CSS classique
-        // ("These options are the only way to change styles in Connect
-        // embedded components. You can't override their styles with CSS
-        // selectors or other mechanisms.").
-        // - fontFamily: même police que le reste du site (--font-d,
-        //   transactions.css). Il faut aussi lister "fonts" en plus : sans
-        //   ça, Connect.js ne charge jamais la feuille Google Fonts
-        //   elle-même (même URL que le <link> du <head>), fontFamily
-        //   pointerait vers une police jamais chargée dans son propre
-        //   contexte de rendu.
-        // - buttonPrimaryColorBackground: couleur du site (#b45309) à 50%
-        //   d'opacité, demandée explicitement. Remplace l'ancien jaune
-        //   #facc15 (colorPrimary), sans rapport avec l'identité Xepay.
-        fonts: [{
-          cssSrc: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap",
-        }],
-        appearance: {
-          overlays: "dialog",
-          variables: {
-            fontFamily: "'DM Sans', sans-serif",
-            buttonPrimaryColorBackground: "rgba(180, 83, 9, 0.5)",
-          },
-        },
+        // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS
+        // les composants Stripe de l'app) - voir shared/
+        // stripeConnectAppearance.js pour le détail/la justification.
+        fonts: STRIPE_CONNECT_FONTS,
+        appearance: STRIPE_CONNECT_APPEARANCE,
       });
       const balanceReport = stripeConnectInstance.create("balance-report");
       mountEl.innerHTML = "";
@@ -1256,7 +1236,14 @@ export async function mount(container, params = {}) {
       const response = await apiFetch(`/stripe/connect/${accountId}/account-session`, { method: "POST" });
       if (!response.ok) throw new Error(await response.text());
       const data = await response.json();
-      const connectInstance = window.StripeConnect.init({ publishableKey: STRIPE_PUBLISHABLE_KEY, fetchClientSecret: async () => data.client_secret });
+      const connectInstance = window.StripeConnect.init({
+        publishableKey: STRIPE_PUBLISHABLE_KEY,
+        fetchClientSecret: async () => data.client_secret,
+        // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS
+        // les composants Stripe de l'app) - voir shared/stripeConnectAppearance.js.
+        fonts: STRIPE_CONNECT_FONTS,
+        appearance: STRIPE_CONNECT_APPEARANCE,
+      });
       document.getElementById("connect-payments").replaceChildren(connectInstance.create("payments"));
       document.getElementById("connect-payouts").replaceChildren(connectInstance.create("payouts"));
     } catch (error) {

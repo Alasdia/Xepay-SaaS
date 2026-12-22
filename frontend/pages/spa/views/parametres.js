@@ -16,6 +16,7 @@ import { alhuProactiveMessage } from "../shared/alhuWidget.js";
 import { clearSession, getWorkspaceId, setWorkspaceId } from "../core/state.js";
 import { navigate } from "../core/router.js";
 import { getCurrency, getRate, formatMoney } from "../core/currency.js";
+import { STRIPE_CONNECT_APPEARANCE, STRIPE_CONNECT_FONTS } from "../shared/stripeConnectAppearance.js";
 
 // Les routes réelles sont /dash/workspace/:workspaceId/parametres(/:section)
 // (voir app.js) - jamais /parametres/:section seul, qui ne correspond à
@@ -1755,6 +1756,10 @@ async function mountStripeOnboarding() {
       if (!res.ok) throw new Error(data.detail || "Impossible de créer la session Stripe");
       return data.client_secret;
     },
+    // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS les
+    // composants Stripe de l'app) - voir shared/stripeConnectAppearance.js.
+    fonts: STRIPE_CONNECT_FONTS,
+    appearance: STRIPE_CONNECT_APPEARANCE,
   });
   const component = stripeConnect.create("account-onboarding");
   // Ne suppose jamais que l'onboarding est "terminé" juste parce que le
@@ -2489,6 +2494,10 @@ async function loadCompanyWidget() {
     const stripeConnect = window.StripeConnect.init({
       publishableKey: window.STRIPE_PUBLISHABLE_KEY,
       fetchClientSecret: () => Promise.resolve(data.client_secret),
+      // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS
+      // les composants Stripe de l'app) - voir shared/stripeConnectAppearance.js.
+      fonts: STRIPE_CONNECT_FONTS,
+      appearance: STRIPE_CONNECT_APPEARANCE,
     });
     const component = stripeConnect.create("account-management");
     container.appendChild(component);
@@ -2519,6 +2528,10 @@ async function loadNotificationBanner() {
     const stripeConnect = window.StripeConnect.init({
       publishableKey: window.STRIPE_PUBLISHABLE_KEY,
       fetchClientSecret: () => Promise.resolve(data.client_secret),
+      // Identité Xepay (2026-12-22, demande explicite, étendue à TOUS
+      // les composants Stripe de l'app) - voir shared/stripeConnectAppearance.js.
+      fonts: STRIPE_CONNECT_FONTS,
+      appearance: STRIPE_CONNECT_APPEARANCE,
     });
     const component = stripeConnect.create("notification-banner");
     container.appendChild(component);
