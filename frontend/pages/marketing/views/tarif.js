@@ -23,7 +23,7 @@ export function render() {
   <div class="pm-card pm-card-alt">
     <div class="pm-label">Ce que Stripe prélève</div>
     <div class="pm-rate">2,9%<span class="pm-plus">+ 0,30 $</span></div>
-    <p class="pm-desc">Retenu par Stripe directement sur votre compte connecté — nous ne l'encaissons pas et nous ne le margeons pas. S'ajoutent selon les cas : la carte de votre client, et l'outil que vous utilisez pour encaisser (détail plus bas).</p>
+    <p class="pm-desc">Tarif d'un paiement par <strong>carte</strong>, retenu par Stripe directement sur votre compte connecté — nous ne l'encaissons pas et nous ne le margeons pas. Il change selon le moyen de paiement utilisé par votre client, la provenance de sa carte et l'outil d'encaissement : tout est détaillé plus bas.</p>
   </div>
 </section>
 
@@ -177,6 +177,66 @@ export function render() {
   <p class="sec-note">Concrètement : une carte américaine sur un compte américain, c'est 2,9% + 0,30 $. La même somme payée par une carte européenne en euros, convertie en dollars, c'est 2,9% + 1,5% + 1% + 0,30 $ — soit 5,4% + 0,30 $ sur ce paiement précis. Un détail qui compte quand une partie de votre clientèle est à l'étranger.</p>
 </section>
 
+<section class="commission-section reveal">
+  <div class="section-tag">Autres moyens de paiement</div>
+  <h2 class="sec-title">La carte n'est pas le moyen le plus cher. Ni le moins cher.</h2>
+  <p class="sec-sub">Vos clients ne paient pas tous par carte. Chaque moyen activé sur votre compte a son propre tarif Stripe, et les écarts sont considérables — du simple forfait de 0,80 $ au paiement fractionné à 6%. Savoir lequel privilégier sur une grosse facture change réellement ce que vous encaissez.</p>
+
+  <div class="tier-list">
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">0,80 $</div>
+        <div class="tier-range">iDEAL / Wero — Pays-Bas</div>
+      </div>
+      <p class="tier-story">Un forfait fixe, sans aucun pourcentage : le tarif ne bouge pas, que la facture soit de 50 $ ou de 50 000 $. De loin le moyen le plus avantageux sur les gros montants — à proposer en priorité à un client néerlandais.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,4% + 0,30 $</div>
+        <div class="tier-range">Bancontact — Belgique</div>
+      </div>
+      <p class="tier-story">Moitié moins cher que la carte. C'est le moyen de paiement dominant en Belgique : le proposer n'est pas seulement une question de confort client, c'est aussi une économie sur chaque encaissement.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,6% + 0,30 $</div>
+        <div class="tier-range">EPS — Autriche</div>
+      </div>
+      <p class="tier-story">Virement bancaire instantané autrichien, également moins cher que la carte. Paiement confirmé immédiatement, sans risque d'impayé ultérieur comme sur un prélèvement.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,9% + 0,30 $</div>
+        <div class="tier-range">BLIK — Pologne</div>
+      </div>
+      <p class="tier-story">Paiement par code à usage unique généré dans l'application bancaire du client. Toujours en dessous du tarif carte, et très largement utilisé en Pologne.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">2,9% + 0,30 $</div>
+        <div class="tier-range">Carte, Link, Cash App Pay</div>
+      </div>
+      <p class="tier-story">Le tarif de référence. Link réutilise une carte déjà enregistrée chez Stripe et Cash App Pay s'adresse au marché américain : dans les deux cas, le coût reste celui d'un paiement par carte.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">5,99% + 0,30 $</div>
+        <div class="tier-range">Klarna — paiement en plusieurs fois</div>
+      </div>
+      <p class="tier-story">Le client règle en trois ou quatre fois, vous êtes payé immédiatement et en totalité : Stripe et Klarna portent le risque d'impayé à votre place, et c'est ce que ce tarif achète. À noter, il tombe à 2,99% + 0,45 $ pour un compte en zone euro.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">6% + 0,30 $</div>
+        <div class="tier-range">Affirm — paiement fractionné</div>
+      </div>
+      <p class="tier-story">Même principe que Klarna, sur le marché américain, pour des paniers généralement plus élevés. C'est le moyen le plus cher de la liste : à réserver aux ventes qui ne se feraient pas sans facilité de paiement.</p>
+    </div>
+  </div>
+
+  <p class="sec-note">La même facture de <strong>2 500 $</strong> ne vous coûte pas du tout la même chose selon le moyen utilisé : <strong>0,80 $</strong> en iDEAL, <strong>35,30 $</strong> en Bancontact, <strong>72,80 $</strong> par carte, <strong>150,30 $</strong> en Affirm. Soit un écart de 1 à 188 entre les deux extrêmes, sur un encaissement identique. PayNow (Singapour) et PromptPay (Thaïlande), également activés, n'ont pas de tarif publié par Stripe — il faut le leur demander directement.</p>
+</section>
+
 <section class="faq-section reveal">
   <div class="section-tag">Questions fréquentes</div>
   <details class="faq-item" open>
@@ -197,7 +257,7 @@ export function render() {
   </details>
   <details class="faq-item">
     <summary>Les frais Stripe sont-ils identiques pour tous les moyens de paiement ?</summary>
-    <p>Non. Le tarif de 2,9% + 0,30 $ concerne les paiements par carte en ligne. Les autres moyens — virement bancaire, portefeuilles électroniques, paiement fractionné — ont chacun leur propre tarification chez Stripe, parfois nettement plus basse (un virement bancaire américain est à 0,8%, plafonné à 5 $), parfois plus élevée. Le détail s'affiche dans votre dashboard, sur chaque transaction encaissée.</p>
+    <p>Non, et les écarts sont importants : de 0,80 $ forfaitaires en iDEAL à 6% + 0,30 $ en Affirm, en passant par 1,4% + 0,30 $ en Bancontact. Le détail de chaque moyen activé sur votre compte est listé plus haut. Un virement bancaire américain (ACH) est par ailleurs à 0,8%, plafonné à 5 $. Le montant exact prélevé apparaît de toute façon sur chaque transaction dans votre dashboard.</p>
   </details>
   <details class="faq-item">
     <summary>Qu'est-ce qu'un compte Stripe Connect ?</summary>
