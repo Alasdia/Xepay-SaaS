@@ -1971,7 +1971,7 @@ function commissionTemplate() {
       <div class="params-info-row"><span>Volume encaissé ce mois</span><strong id="p-commission-volume">—</strong></div>
       <div class="params-info-row"><span>Votre taux actuel</span><strong id="p-commission-rate">—</strong></div>
     </div>
-    <div class="commission-stairs" id="p-commission-stairs">
+    <div class="commission-bar-wrap" id="p-commission-stairs">
       ${viewLoadingHtml()}
     </div>
     <div class="commission-legend">
@@ -1993,51 +1993,69 @@ function formatAmountUsd(usdValue) {
 
 // Même correctif que mountCommissionData() (Math.round arrondissait
 // 2,5% -> 3% et 1,5% -> 2%, deux des quatre paliers du barème actuel -
-// voir backend/services/commission_service.py) - manquait encore ici,
-// dans l'escalier des paliers (commissionStairsHtml), qui affichait
-// donc les mêmes taux faux pour les paliers 2 et 4 malgré ce correctif
-// posé ailleurs (retour explicite du 2026-12-22).
+// voir backend/services/commission_service.py) - manquait encore dans
+// la visualisation des paliers (ex-commissionStairsHtml, devenue
+// commissionProgressBarHtml plus bas), qui affichait donc les mêmes
+// taux faux pour les paliers 2 et 4 malgré ce correctif posé ailleurs
+// (retour explicite du 2026-12-22).
 function formatRatePct(rate) {
   return (rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
-// Visualisation "escalier" du barème renvoyé par /me/commission (tiers)
-// - jamais dupliqué en dur ici, pour ne jamais pouvoir afficher un
-// taux différent de celui réellement appliqué (voir backend/services/
-// commission_service.py). Chaque palier affiche sa plage et son taux ;
-// celui déjà dépassé ce mois-ci est rempli en entier, le palier actuel
-// affiche sa progression réelle vers le suivant (jamais 0% ni 100% sauf
-// vraiment atteint), les paliers à venir restent vides. volumeUsd et les
-// seuils des paliers sont tous en USD (même base, voir la limite de devise
-// documentée côté backend) - seule la conversion d'affichage change.
-function commissionStairsHtml(tiers, currentRate, volumeUsd) {
+// Visualisation en barre horizontale segmentée du barème renvoyé par
+// /me/commission (tiers) - remplace l'ancien "escalier" (4 cartes
+// empilées, PR précédente), jugé peu lisible (retour explicite du
+// 2026-12-22, "ne me plaît pas du tout"). Jamais dupliqué en dur ici,
+// pour ne jamais pouvoir afficher un taux différent de celui réellement
+// appliqué (voir backend/services/commission_service.py).
+//
+// Segments à largeur ÉGALE (25% chacun), pas proportionnelle aux seuils
+// réels : les plages vont de 5 000$ à un 4e palier sans borne haute -
+// une largeur proportionnelle rendrait le 1er segment quasi invisible
+// à côté du 3e (55 000$ de large). C'est le même choix que les jauges
+// "paliers" usuelles (programmes de fidélité, utilisation d'un forfait) :
+// chaque palier compte comme UNE étape, peu importe sa largeur réelle en
+// dollars - seule la progression À L'INTÉRIEUR du palier courant suit le
+// volume réel. volumeUsd et les seuils des paliers sont tous en USD
+// (même base, voir la limite de devise documentée côté backend) - seule
+// la conversion d'affichage change.
+function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   if (!tiers || !tiers.length) return `<p class="text-muted">Indisponible</p>`;
   const currentIndex = tiers.findIndex((t) => t.rate === currentRate);
-  return tiers.map((t, i) => {
-    const next = tiers[i + 1];
-    const rangeLabel = next ? `${formatAmountUsd(t.from)} – ${formatAmountUsd(next.from)}` : `${formatAmountUsd(t.from)}+`;
+  const next = tiers[currentIndex + 1];
+
+  const rateLabels = tiers.map((t, i) => `
+    <div class="commission-bar-label${i === currentIndex ? " is-current" : ""}">
+      <span>${formatRatePct(t.rate)}%</span>
+      ${i === currentIndex ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
+    </div>
+  `).join("");
+
+  const segments = tiers.map((t, i) => {
+    const n = tiers[i + 1];
     const state = i < currentIndex ? "is-passed" : i === currentIndex ? "is-current" : "is-upcoming";
     let fillPct = 0;
     if (state === "is-passed") fillPct = 100;
-    else if (state === "is-current") fillPct = next ? Math.min(100, Math.max(0, ((volumeUsd - t.from) / (next.from - t.from)) * 100)) : 100;
-    let caption = "";
-    if (state === "is-current") {
-      caption = next
-        ? `<div class="commission-step-caption">Encore ${formatAmountUsd(Math.max(0, next.from - volumeUsd))} avant de passer à ${formatRatePct(next.rate)}%</div>`
-        : `<div class="commission-step-caption">Palier le plus bas déjà atteint ce mois-ci</div>`;
-    }
-    return `
-      <div class="commission-step ${state}">
-        <div class="commission-step-top">
-          <span class="commission-step-rate">${formatRatePct(t.rate)}%</span>
-          ${state === "is-current" ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
-        </div>
-        <div class="commission-step-range">${rangeLabel}</div>
-        <div class="commission-step-track"><div class="commission-step-fill" style="width:${fillPct}%"></div></div>
-        ${caption}
-      </div>
-    `;
+    else if (state === "is-current") fillPct = n ? Math.min(100, Math.max(0, ((volumeUsd - t.from) / (n.from - t.from)) * 100)) : 100;
+    return `<div class="commission-bar-segment ${state}"><div class="commission-bar-fill" style="width:${fillPct}%"></div></div>`;
   }).join("");
+
+  const rangeLabels = tiers.map((t, i) => {
+    const n = tiers[i + 1];
+    const rangeLabel = n ? `${formatAmountUsd(t.from)} – ${formatAmountUsd(n.from)}` : `${formatAmountUsd(t.from)}+`;
+    return `<div class="commission-bar-range${i === currentIndex ? " is-current" : ""}">${rangeLabel}</div>`;
+  }).join("");
+
+  const caption = next
+    ? `Encore ${formatAmountUsd(Math.max(0, next.from - volumeUsd))} avant de passer à ${formatRatePct(next.rate)}%`
+    : "Palier le plus bas déjà atteint ce mois-ci";
+
+  return `
+    <div class="commission-bar-labels">${rateLabels}</div>
+    <div class="commission-bar-track">${segments}</div>
+    <div class="commission-bar-ranges">${rangeLabels}</div>
+    <div class="commission-bar-caption">${caption}</div>
+  `;
 }
 
 async function mountCommissionData() {
@@ -2054,7 +2072,7 @@ async function mountCommissionData() {
     const fixed = (commission.fixed_fee_cents ?? 0) / 100;
     document.getElementById("p-commission-rate").innerText =
       fixed > 0 ? `${ratePct} % + ${fixed.toFixed(2)} $` : `${ratePct} %`;
-    document.getElementById("p-commission-stairs").innerHTML = commissionStairsHtml(commission.tiers, commission.current_rate, commission.volume_this_month);
+    document.getElementById("p-commission-stairs").innerHTML = commissionProgressBarHtml(commission.tiers, commission.current_rate, commission.volume_this_month);
   } catch (err) {
     console.error("Erreur chargement commission:", err);
   }

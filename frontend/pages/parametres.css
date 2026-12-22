@@ -636,78 +636,36 @@
   margin-bottom: 4px;
 }
 
-/* Frais Xepay (Plans et frais) : visualisation "escalier" des paliers de
-   commission dégressive - voir commissionStairsHtml, views/parametres.js.
-   Même palette que les blocs État du compte (.params-status-box) pour
-   rester cohérent (fond gris clair, accent vert = "feature-ok"). */
-.commission-stairs {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
+/* Frais Xepay (Plans et frais) : visualisation en barre horizontale
+   segmentée des paliers de commission dégressive - voir
+   commissionProgressBarHtml, views/parametres.js. Remplace l'ancien
+   "escalier" (4 cartes empilées) jugé peu lisible (retour explicite du
+   2026-12-22). Même accent vert que les listes de fonctionnalités
+   (params-feature-ok) pour rester cohérent avec le reste de l'app. */
+.commission-bar-wrap {
   max-width: 72%;
+  margin-bottom: 14px;
 }
 
-@media (max-width: 760px) {
-  .commission-stairs {
-    flex-direction: column;
-  }
-}
-
-.commission-step {
-  flex: 1;
-  position: relative;
-  background: rgba(17, 24, 39, 0.04);
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 14px 16px;
-}
-
-.commission-step.is-current {
-  background: rgba(22, 163, 74, 0.07);
-  border-color: rgba(22, 163, 74, 0.35);
-}
-
-.commission-step.is-upcoming {
-  opacity: .6;
-}
-
-/* Flèche entre paliers, pour suggérer la progression gauche -> droite -
-   purement décorative, retirée sur mobile où les paliers s'empilent. */
-.commission-step:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -14px;
-  transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-left: 6px solid rgba(17, 24, 39, 0.2);
-  z-index: 1;
-}
-
-@media (max-width: 760px) {
-  .commission-step:not(:last-child)::after {
-    display: none;
-  }
-}
-
-.commission-step-top {
+.commission-bar-labels {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
-.commission-step-rate {
-  font-size: 22px;
+.commission-bar-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 18px;
   font-weight: 800;
   color: #111827;
+  text-align: center;
 }
 
-.commission-step.is-current .commission-step-rate {
+.commission-bar-label.is-current {
   color: #16a34a;
 }
 
@@ -723,34 +681,62 @@
   white-space: nowrap;
 }
 
-.commission-step-range {
-  font-size: 12.5px;
-  color: rgba(17, 24, 39, 0.55);
-  margin-bottom: 10px;
+/* Segments à largeur ÉGALE (flex:1 chacun) - pas proportionnelle aux
+   seuils réels, voir le commentaire détaillé dans
+   commissionProgressBarHtml. Petit espace entre segments pour que la
+   frontière entre paliers reste visible malgré les coins arrondis. */
+.commission-bar-track {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
 }
 
-.commission-step-track {
-  height: 6px;
+.commission-bar-segment {
+  flex: 1;
+  height: 10px;
   border-radius: 999px;
   background: rgba(17, 24, 39, 0.08);
   overflow: hidden;
 }
 
-.commission-step-fill {
+.commission-bar-fill {
   height: 100%;
   border-radius: 999px;
   background: #9ca3af;
   transition: width .4s ease;
 }
 
-.commission-step.is-current .commission-step-fill {
+.commission-bar-segment.is-passed .commission-bar-fill,
+.commission-bar-segment.is-current .commission-bar-fill {
   background: #16a34a;
 }
 
-.commission-step-caption {
-  margin-top: 8px;
+.commission-bar-ranges {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.commission-bar-range {
+  flex: 1;
+  font-size: 11.5px;
+  color: rgba(17, 24, 39, 0.55);
+  text-align: center;
+}
+
+.commission-bar-range.is-current {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.commission-bar-caption {
   font-size: 11.5px;
   color: rgba(17, 24, 39, 0.6);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .commission-bar-label { font-size: 15px; }
 }
 
 .commission-legend {
