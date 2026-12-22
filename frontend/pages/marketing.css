@@ -785,14 +785,70 @@ footer .logo { font-size: 18px; }
 .calc-foot { padding:16px 24px; font-size:12.5px; color:var(--muted); line-height:1.7; border-top:1px solid var(--border);}
 .calc-foot strong { color:var(--text);}
 
-/* Tarif mis en avant dans un .feature-block (un par moyen d'encaissement) */
-.rate-badge { display:inline-flex; align-items:baseline; gap:10px; flex-wrap:wrap; justify-content:center; padding:10px 18px; border-radius:999px; background:var(--gold-wash); color:var(--gold-deep); font-size:16px; font-weight:800; margin-bottom:18px;}
-.rate-badge span { font-size:12px; font-weight:700; color:var(--gold-deep); opacity:.75;}
+/* Un bloc par moyen d'encaissement (lien / abonnement / facture).
+   Mise en page demandée le 2026-12-22 : une bande haute sur toute la
+   largeur et une colonne à droite sur 30%, toutes deux dans la couleur
+   du site à 70% d'opacité - elles se rejoignent en haut à droite et
+   forment un L inversé. La zone restante en bas à gauche (70% de
+   largeur) porte le texte, sur fond blanc.
+
+   Hauteur de la bande : 15% de la hauteur du bloc a été demandé, posé
+   ici en valeur plancher équivalente (60px = 15% des 400px de hauteur
+   de référence du bloc) plutôt qu'en pourcentage réel. Un pourcentage
+   de hauteur dans une grille ne se résout que contre une hauteur
+   DÉFINIE ; ces blocs n'en ont pas (leur contenu décide), donc "15%"
+   y serait traité comme "auto" par le navigateur - la bande vaudrait
+   la hauteur de son texte, pas 15%. Le plancher fixe donne la
+   proportion voulue à la hauteur de référence, sans risque de rogner
+   le texte si une traduction ou une police le fait grandir. */
+.method-section { max-width:1000px; margin:0 auto; padding:0 48px 90px; display:flex; flex-direction:column; gap:22px;}
+.method-block {
+  display:grid;
+  grid-template-columns:70% 30%;
+  grid-template-areas:"top top" "body side";
+  min-height:400px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  background:#fff;
+  box-shadow:var(--shadow-sm);
+}
+.mb-top {
+  grid-area:top;
+  min-height:60px;
+  background:rgba(180,83,9,0.7);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  padding:16px 28px;
+  flex-wrap:wrap;
+}
+/* min-width:0 obligatoire : sans ça un titre long ne s'enroule pas et
+   pousse .mb-rate hors de la bande (un élément flex ne descend pas sous
+   la largeur de son contenu par défaut). */
+.mb-titles { min-width:0; flex:1;}
+.mb-tag { font-size:11.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#fff; opacity:.85; margin-bottom:4px;}
+.mb-top h2 { font-size:clamp(17px,2vw,21px); font-weight:800; letter-spacing:-0.01em; line-height:1.3; color:#fff;}
+.mb-rate { font-size:17px; font-weight:800; color:#fff; text-align:right; white-space:nowrap;}
+.mb-rate span { display:block; font-size:12px; font-weight:600; opacity:.85; white-space:normal;}
+.mb-body { grid-area:body; padding:28px 30px;}
+.mb-body p { font-size:14px; color:var(--muted); line-height:1.75; margin-bottom:18px;}
+.mb-side { grid-area:side; background:rgba(180,83,9,0.7); display:flex; align-items:center; justify-content:center;}
+.mb-side span { font-size:52px; opacity:.9;}
 
 @media (max-width: 860px) {
   .pricing-model { grid-template-columns:1fr; padding:0 24px 48px;}
   .tier-row { grid-template-columns:1fr; gap:10px;}
   .calc-section { padding:0 24px 70px;}
+  /* Sous 860px la colonne de droite (30%) n'a plus la place d'exister à
+     côté du texte : elle passe sous le corps, en bandeau bas. */
+  .method-section { padding:0 24px 70px;}
+  .method-block { grid-template-columns:1fr; grid-template-areas:"top" "body" "side"; min-height:0;}
+  .mb-top { flex-direction:column; align-items:flex-start; gap:10px;}
+  .mb-rate { text-align:left;}
+  .mb-side { min-height:90px;}
+  .mb-side span { font-size:40px;}
 }
 .faq-section { max-width:760px; margin:0 auto; padding:0 48px 100px;}
 .faq-item { border-bottom:1px solid var(--border); padding:18px 0;}
