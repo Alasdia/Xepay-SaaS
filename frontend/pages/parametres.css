@@ -669,7 +669,7 @@
    commissionProgressBarHtml, SEGMENT_OPACITY_PCT), jamais sa largeur. */
 .commission-bar2-brackets-row {
   display: flex;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
 }
 
 .commission-bar2-segment {
@@ -708,12 +708,18 @@
   fill: none;
 }
 
-/* Demi-cercles aux 2 extrémités (2026-12-22, demande explicite) - en
-   CSS pur, PAS dans le SVG : preserveAspectRatio="none" étire X bien
-   plus que Y, un cercle dessiné dans ce viewBox ressortirait ovale,
-   pas rond. Un demi-disque (2 coins arrondis sur 4) centré exactement
-   sur chaque extrémité du crochet (x=0 et x=100 du viewBox, les bords
-   du segment - voir .commission-bar2-bracket ci-dessus). */
+/* Arcs de cercle aux 2 extrémités (2026-12-22, 2e retour - PAS des
+   demi-disques pleins comme la version précédente : juste un arc,
+   contour seulement) - en CSS pur, PAS dans le SVG :
+   preserveAspectRatio="none" étire X bien plus que Y, un cercle
+   dessiné dans ce viewBox ressortirait ovale, pas rond. Chaque arc
+   prolonge l'extrémité du trait horizontal du crochet (x=0 et x=100 du
+   viewBox, les bords du segment - voir .commission-bar2-bracket
+   ci-dessus) en courbant vers le bas, dans le segment : le crochet
+   "pointe" ainsi clairement son segment plutôt que de s'arrêter net
+   sur une ligne droite ambiguë. Technique du coin arrondi : 2 côtés
+   d'une bordure (bas + un côté) avec un seul coin arrondi entre eux =
+   un quart de cercle en contour, pas une forme pleine. */
 .commission-bar2-bracket-wrap {
   position: relative;
   width: 100%;
@@ -724,14 +730,24 @@
   content: "";
   position: absolute;
   bottom: 0;
-  width: 6px;
-  height: 3px;
-  border-radius: 0 0 6px 6px;
-  background: rgba(17, 24, 39, 0.35);
+  width: 5px;
+  height: 5px;
+  border: 1.5px solid transparent;
 }
 
-.commission-bar2-bracket-wrap::before { left: -3px; }
-.commission-bar2-bracket-wrap::after { right: -3px; }
+.commission-bar2-bracket-wrap::before {
+  left: 0;
+  border-bottom-color: rgba(17, 24, 39, 0.35);
+  border-left-color: rgba(17, 24, 39, 0.35);
+  border-bottom-left-radius: 5px;
+}
+
+.commission-bar2-bracket-wrap::after {
+  right: 0;
+  border-bottom-color: rgba(17, 24, 39, 0.35);
+  border-right-color: rgba(17, 24, 39, 0.35);
+  border-bottom-right-radius: 5px;
+}
 
 .commission-bar2-track {
   display: flex;
