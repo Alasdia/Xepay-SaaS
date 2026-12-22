@@ -82,7 +82,9 @@ mark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  mark { animation: none; }
+  mark,
+  .page-rails::before, .page-rails::after,
+  .sec-rule::before, .sec-rule::after { animation: none; }
 }
 
 /* ── NAV ── */
@@ -402,7 +404,56 @@ body.nav-dropdown-open footer {
    globe-section, feature-section, highlights-section) : calc(50% - 620px), qui retombe
    sur 0 (bord du viewport) dès que ces sections ne sont plus limitées par leur max-width. ── */
 .page-rails { position: relative; }
-.page-rails::before, .page-rails::after { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); pointer-events: none; z-index: 1; }
+/* Fond animé des marges (canvas dans marketing.html, animation dans
+   marketing/globe-bg.js). Largeur = exactement la marge laissée par le
+   conteneur 1240px, soit la même expression que la position des traits
+   verticaux ci-dessous : les deux coïncident donc toujours, à n'importe
+   quelle largeur d'écran. Sous 1240px cette largeur tombe à 0 et il n'y
+   a plus rien à dessiner. z-index 0 et pointer-events:none : le fond ne
+   passe jamais devant le contenu et n'intercepte aucun clic. */
+.page-gutter-bg {
+  position: fixed;
+  top: 0;
+  height: 100vh;
+  width: max(0px, calc(50% - 620px));
+  z-index: 0;
+  pointer-events: none;
+}
+.page-gutter-bg--left { left: 0; }
+.page-gutter-bg--right { right: 0; }
+/* Sous 1240px il n'y a plus de marge : on retire les canvas du rendu
+   plutôt que de les laisser à 0 de large. L'IntersectionObserver de
+   globe-bg.js voit alors un élément non visible et met l'animation en
+   pause - aucune boucle d'animation ne tourne pour rien sur mobile. */
+@media (max-width: 1240px) {
+  .page-gutter-bg { display: none; }
+}
+
+/* Traits latéraux : plus un gris plat mais un dégradé de la couleur du
+   site qui défile verticalement, de 10% à 80% d'opacité (demande du
+   2026-12-22). Premier et dernier arrêt identiques (0,1) pour que la
+   boucle n'ait pas de saut. */
+.page-rails::before, .page-rails::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-image: linear-gradient(180deg,
+    rgba(180, 83, 9, 0.1) 0%,
+    rgba(180, 83, 9, 0.45) 30%,
+    rgba(180, 83, 9, 0.8) 50%,
+    rgba(180, 83, 9, 0.45) 70%,
+    rgba(180, 83, 9, 0.1) 100%);
+  background-size: 100% 220%;
+  animation: rail-sweep 6s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes rail-sweep {
+  from { background-position: center 0%; }
+  to { background-position: center 220%; }
+}
 .page-rails::before { left: max(0px, calc(50% - 620px)); }
 .page-rails::after { right: max(0px, calc(50% - 620px)); }
 
@@ -836,9 +887,26 @@ footer .logo { font-size: 18px; }
    fait tomber les deux extrémités pile sur les rails. */
 .sec-rule { max-width:1240px; margin:0 auto 26px; display:flex; align-items:center; gap:16px;}
 .sec-rule span { flex:0 0 auto; font-size:12px; font-weight:700; letter-spacing:0.02em; color:var(--gold-deep);}
-.sec-rule::before, .sec-rule::after { content:''; height:1px; background:var(--border);}
-.sec-rule::before { flex:0 0 56px;}
-.sec-rule::after { flex:1;}
+/* Les deux traits en flex:1 : l'intitulé se retrouve centré (demandé le
+   2026-12-22 - il était calé à gauche par un trait de 56px fixe).
+   Même dégradé animé que les traits verticaux, en horizontal. */
+.sec-rule::before, .sec-rule::after {
+  content:'';
+  flex:1;
+  height:1px;
+  background-image: linear-gradient(90deg,
+    rgba(180, 83, 9, 0.1) 0%,
+    rgba(180, 83, 9, 0.45) 30%,
+    rgba(180, 83, 9, 0.8) 50%,
+    rgba(180, 83, 9, 0.45) 70%,
+    rgba(180, 83, 9, 0.1) 100%);
+  background-size: 220% 100%;
+  animation: sec-rule-sweep 6s linear infinite;
+}
+@keyframes sec-rule-sweep {
+  from { background-position: 0% center; }
+  to { background-position: 220% center; }
+}
 
 .pm-card { border-radius:var(--radius-lg); padding:30px 32px 30px 0; background:none;}
 .pm-card-alt { padding-left:32px; padding-right:0;}

@@ -9,9 +9,19 @@ const GRID_CELL = 60;
 const POINT_COUNT = 70;
 const LINK_DIST = 100;
 
-export function mountGlobeBg(root) {
-  const canvas = root.querySelector("[data-globe-bg-canvas]");
-  const section = root.querySelector(".globe-section");
+// Généralisé le 2026-12-22 : la même animation est aussi demandée dans
+// les marges latérales de toutes les vues marketing (de part et d'autre
+// des traits verticaux) - voir mountGutterBg plus bas. D'où les
+// sélecteurs passés en paramètres plutôt qu'écrits en dur, pour ne pas
+// dupliquer les ~150 lignes de rendu.
+export function mountGlobeBg(root, options = {}) {
+  const canvasSelector = options.canvasSelector || "[data-globe-bg-canvas]";
+  const sectionSelector = options.sectionSelector || ".globe-section";
+  const canvas = root.querySelector(canvasSelector);
+  // L'élément observé pour savoir s'il faut animer : la section pour le
+  // fond du globe, le canvas lui-même pour les marges (qui n'ont pas de
+  // section à surveiller).
+  const section = sectionSelector ? root.querySelector(sectionSelector) : canvas;
   if (!canvas || !section) return () => {};
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -173,5 +183,22 @@ export function mountGlobeBg(root) {
     if (flashTimeoutId !== null) clearTimeout(flashTimeoutId);
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
+  };
+}
+
+// Marges latérales des vues marketing : même animation que le fond de la
+// section "Le monde paie...", de part et d'autre des traits verticaux
+// (demande du 2026-12-22). Les deux canvas vivent dans marketing.html,
+// pas dans une vue : montés une fois au chargement, ils survivent donc
+// aux changements de route sans être remontés à chaque navigation.
+export function mountGutterBg(root = document) {
+  const cleanups = ["left", "right"].map((side) =>
+    mountGlobeBg(root, {
+      canvasSelector: `[data-gutter-bg="${side}"]`,
+      sectionSelector: null,
+    })
+  );
+  return function cleanup() {
+    cleanups.forEach((fn) => fn());
   };
 }

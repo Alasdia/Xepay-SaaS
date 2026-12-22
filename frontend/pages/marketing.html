@@ -138,6 +138,15 @@
  </div>
 </nav>
 
+<!-- ─── FOND ANIMÉ DES MARGES : même animation que le fond de la section
+     "Le monde paie..." (marketing/globe-bg.js), de part et d'autre des
+     traits verticaux. Placés ici, dans le shell, et non dans une vue :
+     ils survivent ainsi aux changements de route sans être remontés à
+     chaque navigation. Masqués sous 1240px, où il n'y a plus de marge
+     (voir .page-gutter-bg dans marketing.css). ─── -->
+<canvas class="page-gutter-bg page-gutter-bg--left" data-gutter-bg="left" aria-hidden="true"></canvas>
+<canvas class="page-gutter-bg page-gutter-bg--right" data-gutter-bg="right" aria-hidden="true"></canvas>
+
 <!-- ─── VUE COURANTE (remplie par le routeur SPA) ─── -->
 <main id="marketing-view">
 <!-- ─── HERO ─── -->
