@@ -911,8 +911,16 @@ body { background: #f3f4f6; }
   align-items: center;
   gap: 16px;
   padding: 14px 24px;
-  border-bottom: 1px solid transparent;
 }
+/* Défaut déplacé ici (classe, pas l'ID #transient-alert-banner ci-dessus) :
+   un sélecteur ID a une spécificité plus forte qu'une classe et gagne
+   TOUJOURS, peu importe l'ordre des règles dans ce fichier - posé sur
+   l'ID, "border-bottom: ... transparent" écrasait silencieusement le
+   border-bottom-color des 4 variantes ci-dessous (elles, de simples
+   classes), qui ne s'affichait donc jamais. Ici, même spécificité que
+   les variantes (une classe) : l'ordre dans le fichier décide, et les
+   variantes arrivent après, donc elles gagnent. */
+.transient-alert { border-bottom: 1px solid transparent; }
 /* Même gabarit que #llc-required-banner-icon (36px, coins 10px, teinte à
    12% d'opacité de la couleur du type) - seule la couleur change par
    variante ci-dessous. */
