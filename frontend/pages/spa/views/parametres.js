@@ -1997,6 +1997,10 @@ function mountStripe(on) {
 // plutôt que seulement le supplément par rapport à cette base - le
 // marchand voit directement le taux total appliqué, pas besoin de
 // recomposer lui-même "base + supplément".
+// Réécrit le 2026-12-22 (4e retour) : une courte phrase d'usage
+// ajoutée sous chaque taux (à quoi sert ce moyen de paiement, pas
+// juste son prix) - et la note sur la relation Xepay/Stripe (forfait,
+// date de vérification) retirée, hors sujet pour le marchand.
 function commissionStripeFeesAsideHtml() {
   return `
     <h6 class="params-subsection-title">Ce que Stripe prend selon comment vous vous faites payer</h6>
@@ -2006,21 +2010,21 @@ function commissionStripeFeesAsideHtml() {
     <div class="commission-stripe-fee-row">
       <span>Un lien de paiement</span>
       <strong>2,9% + 0,30 $</strong>
+      <small>Pour un achat ponctuel, à partager en un clic (réseaux sociaux, message, e-mail).</small>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Un abonnement</span>
       <strong>2,9% + 0,30 $ + 0,7%</strong>
+      <small>Pour facturer le même client à intervalle régulier, automatiquement (mensuel, annuel...).</small>
     </div>
     <div class="commission-stripe-fee-row">
       <span>Une facture</span>
       <strong>2,9% + 0,30 $ + 0,4%</strong>
+      <small>Pour un client précis qui doit payer un montant donné avant une date donnée (ex: prestation B2B).</small>
     </div>
     <p class="commission-stripe-fee-note">
       Exemple : sur un abonnement de 100 $, Stripe retient 3,90 $ au total (2,90 $ + 0,30 $ + 0,70 $) - contre 3,20 $ avec un simple lien de paiement.
       Pour payer le moins de frais possible, privilégiez un lien de paiement quand c'est possible.
-    </p>
-    <p class="commission-stripe-fee-note">
-      Ces montants viennent du tarif public de Stripe (vérifié le 22/12/2026) - Xepay n'a pas de forfait spécial avec Stripe, et ces chiffres peuvent changer de leur côté sans préavis.
     </p>
   `;
 }
