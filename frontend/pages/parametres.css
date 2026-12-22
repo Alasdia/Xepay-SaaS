@@ -669,7 +669,7 @@
    commissionProgressBarHtml, SEGMENT_OPACITY_PCT), jamais sa largeur. */
 .commission-bar2-brackets-row {
   display: flex;
-  margin-bottom: 2px;
+  margin-bottom: 18px;
 }
 
 .commission-bar2-segment {
@@ -707,6 +707,31 @@
   stroke-width: 1.5;
   fill: none;
 }
+
+/* Demi-cercles aux 2 extrémités (2026-12-22, demande explicite) - en
+   CSS pur, PAS dans le SVG : preserveAspectRatio="none" étire X bien
+   plus que Y, un cercle dessiné dans ce viewBox ressortirait ovale,
+   pas rond. Un demi-disque (2 coins arrondis sur 4) centré exactement
+   sur chaque extrémité du crochet (x=0 et x=100 du viewBox, les bords
+   du segment - voir .commission-bar2-bracket ci-dessus). */
+.commission-bar2-bracket-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.commission-bar2-bracket-wrap::before,
+.commission-bar2-bracket-wrap::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 6px;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: rgba(17, 24, 39, 0.35);
+}
+
+.commission-bar2-bracket-wrap::before { left: -3px; }
+.commission-bar2-bracket-wrap::after { right: -3px; }
 
 .commission-bar2-track {
   display: flex;
