@@ -2002,48 +2002,53 @@ function formatRatePct(rate) {
   return (rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
-// Visualisation en barre horizontale segmentée du barème renvoyé par
-// /me/commission (tiers) - remplace l'ancien "escalier" (4 cartes
-// empilées, PR précédente), jugé peu lisible (retour explicite du
-// 2026-12-22, "ne me plaît pas du tout"). Jamais dupliqué en dur ici,
-// pour ne jamais pouvoir afficher un taux différent de celui réellement
-// appliqué (voir backend/services/commission_service.py).
-//
-// Segments à largeur ÉGALE (25% chacun), pas proportionnelle aux seuils
-// réels : les plages vont de 5 000$ à un 4e palier sans borne haute -
-// une largeur proportionnelle rendrait le 1er segment quasi invisible
-// à côté du 3e (55 000$ de large). C'est le même choix que les jauges
-// "paliers" usuelles (programmes de fidélité, utilisation d'un forfait) :
-// chaque palier compte comme UNE étape, peu importe sa largeur réelle en
-// dollars - seule la progression À L'INTÉRIEUR du palier courant suit le
-// volume réel. volumeUsd et les seuils des paliers sont tous en USD
-// (même base, voir la limite de devise documentée côté backend) - seule
-// la conversion d'affichage change.
+// Visualisation en barre UNIQUE (pas de cartes/segments séparés par des
+// espaces) du barème renvoyé par /me/commission (tiers) - 2e retour
+// explicite du 2026-12-22 : "une barre directe (pas de segments)", des
+// crochets horizontaux au-dessus pour délimiter chaque palier (le taux
+// juste au-dessus de la pointe du crochet), une barre fine (3px), et un
+// code couleur par palier = à la fois sa largeur ET son opacité de la
+// couleur Xepay (#b45309) : 3%->10%, 2,5%->20%, 2%->30%, 1,5%->40% -
+// ces 4 nombres totalisent 100%, donc servent les deux à la fois (pas
+// une coïncidence : plus le taux baisse/palier avance, plus large ET
+// plus opaque). Jamais dupliqué en dur : SEGMENT_WIDTH_PCT suppose
+// exactement 4 paliers dans cet ordre (3%/2,5%/2%/1,5%, voir
+// backend/services/commission_service.py) - si leur nombre changeait,
+// ce tableau redeviendrait faux (pas de calcul dynamique possible à
+// partir du taux seul, qui ne porte aucune notion de largeur/opacité).
+const SEGMENT_WIDTH_PCT = [10, 20, 30, 40];
+
 function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   if (!tiers || !tiers.length) return `<p class="text-muted">Indisponible</p>`;
   const currentIndex = tiers.findIndex((t) => t.rate === currentRate);
   const next = tiers[currentIndex + 1];
 
-  const rateLabels = tiers.map((t, i) => `
-    <div class="commission-bar-label${i === currentIndex ? " is-current" : ""}">
-      <span>${formatRatePct(t.rate)}%</span>
-      ${i === currentIndex ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
-    </div>
-  `).join("");
+  const widthOf = (i) => SEGMENT_WIDTH_PCT[i] ?? 100 / tiers.length;
 
   const segments = tiers.map((t, i) => {
-    const n = tiers[i + 1];
-    const state = i < currentIndex ? "is-passed" : i === currentIndex ? "is-current" : "is-upcoming";
-    let fillPct = 0;
-    if (state === "is-passed") fillPct = 100;
-    else if (state === "is-current") fillPct = n ? Math.min(100, Math.max(0, ((volumeUsd - t.from) / (n.from - t.from)) * 100)) : 100;
-    return `<div class="commission-bar-segment ${state}"><div class="commission-bar-fill" style="width:${fillPct}%"></div></div>`;
+    const w = widthOf(i);
+    const isCurrent = i === currentIndex;
+    return `
+      <div class="commission-bar2-segment" style="flex:0 0 ${w}%;">
+        <div class="commission-bar2-label${isCurrent ? " is-current" : ""}">
+          ${formatRatePct(t.rate)}%
+          ${isCurrent ? '<span class="commission-step-badge">Vous êtes ici</span>' : ""}
+        </div>
+        <div class="commission-bar2-bracket"></div>
+      </div>
+    `;
+  }).join("");
+
+  const track = tiers.map((t, i) => {
+    const w = widthOf(i);
+    return `<div class="commission-bar2-fill" style="flex:0 0 ${w}%; background: rgba(180, 83, 9, ${w / 100});"></div>`;
   }).join("");
 
   const rangeLabels = tiers.map((t, i) => {
+    const w = widthOf(i);
     const n = tiers[i + 1];
     const rangeLabel = n ? `${formatAmountUsd(t.from)} – ${formatAmountUsd(n.from)}` : `${formatAmountUsd(t.from)}+`;
-    return `<div class="commission-bar-range${i === currentIndex ? " is-current" : ""}">${rangeLabel}</div>`;
+    return `<div class="commission-bar2-range${i === currentIndex ? " is-current" : ""}" style="flex:0 0 ${w}%;">${rangeLabel}</div>`;
   }).join("");
 
   const caption = next
@@ -2051,9 +2056,9 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
     : "Palier le plus bas déjà atteint ce mois-ci";
 
   return `
-    <div class="commission-bar-labels">${rateLabels}</div>
-    <div class="commission-bar-track">${segments}</div>
-    <div class="commission-bar-ranges">${rangeLabels}</div>
+    <div class="commission-bar2-brackets-row">${segments}</div>
+    <div class="commission-bar2-track">${track}</div>
+    <div class="commission-bar2-ranges-row">${rangeLabels}</div>
     <div class="commission-bar-caption">${caption}</div>
   `;
 }

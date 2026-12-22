@@ -647,28 +647,6 @@
   margin-bottom: 14px;
 }
 
-.commission-bar-labels {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-
-.commission-bar-label {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 18px;
-  font-weight: 800;
-  color: #111827;
-  text-align: center;
-}
-
-.commission-bar-label.is-current {
-  color: #16a34a;
-}
-
 .commission-step-badge {
   font-size: 10.5px;
   font-weight: 700;
@@ -681,50 +659,86 @@
   white-space: nowrap;
 }
 
-/* Segments à largeur ÉGALE (flex:1 chacun) - pas proportionnelle aux
-   seuils réels, voir le commentaire détaillé dans
-   commissionProgressBarHtml. Petit espace entre segments pour que la
-   frontière entre paliers reste visible malgré les coins arrondis. */
-.commission-bar-track {
+/* 2e version (2026-12-22, retour explicite) : UNE seule barre continue
+   (pas de cartes/segments séparés par des espaces), des crochets
+   horizontaux au-dessus pour délimiter chaque palier (taux juste
+   au-dessus de la pointe du crochet), barre fine (3px). Largeur de
+   chaque tronçon = son opacité de couleur Xepay (voir
+   commissionProgressBarHtml, SEGMENT_WIDTH_PCT) : 10/20/30/40%, qui
+   totalisent 100% - donc servent à la fois de largeur ET d'opacité. */
+.commission-bar2-brackets-row {
   display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 
-.commission-bar-segment {
-  flex: 1;
-  height: 10px;
+.commission-bar2-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.commission-bar2-label {
+  font-size: 15px;
+  font-weight: 800;
+  color: #111827;
+  text-align: center;
+  white-space: nowrap;
+  margin-bottom: 3px;
+}
+
+.commission-bar2-label.is-current {
+  color: #16a34a;
+}
+
+/* Crochet horizontal (accolade couchée) : un trait fin avec une petite
+   pointe à chaque extrémité (bordure du bas + deux petits traits
+   verticaux ::before/::after) - le taux juste au-dessus reste donc
+   bien au-dessus de ce crochet. */
+.commission-bar2-bracket {
+  width: 90%;
+  height: 6px;
+  border-bottom: 1.5px solid rgba(17, 24, 39, 0.3);
+  position: relative;
+}
+
+.commission-bar2-bracket::before,
+.commission-bar2-bracket::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 1.5px;
+  height: 6px;
+  background: rgba(17, 24, 39, 0.3);
+}
+
+.commission-bar2-bracket::before { left: 0; }
+.commission-bar2-bracket::after { right: 0; }
+
+.commission-bar2-track {
+  display: flex;
+  height: 3px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.08);
   overflow: hidden;
-}
-
-.commission-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #9ca3af;
-  transition: width .4s ease;
-}
-
-.commission-bar-segment.is-passed .commission-bar-fill,
-.commission-bar-segment.is-current .commission-bar-fill {
-  background: #16a34a;
-}
-
-.commission-bar-ranges {
-  display: flex;
-  gap: 4px;
   margin-bottom: 8px;
 }
 
-.commission-bar-range {
-  flex: 1;
+.commission-bar2-fill {
+  height: 100%;
+}
+
+.commission-bar2-ranges-row {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.commission-bar2-range {
   font-size: 11.5px;
   color: rgba(17, 24, 39, 0.55);
   text-align: center;
+  padding: 0 2px;
 }
 
-.commission-bar-range.is-current {
+.commission-bar2-range.is-current {
   color: #16a34a;
   font-weight: 700;
 }
@@ -736,7 +750,8 @@
 }
 
 @media (max-width: 760px) {
-  .commission-bar-label { font-size: 15px; }
+  .commission-bar2-label { font-size: 12.5px; }
+  .commission-bar2-range { font-size: 10px; }
 }
 
 .commission-legend {
