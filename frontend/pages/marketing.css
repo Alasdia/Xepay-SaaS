@@ -733,7 +733,7 @@ footer .logo { font-size: 18px; }
 .arch-arrow { color:var(--muted2); font-size:18px;}
 .disclaimer-strip { max-width:800px; margin:0 auto 70px; padding:16px 22px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border); display:flex; gap:12px; font-size:13px; color:var(--muted); line-height:1.6;}
 .disclaimer-strip strong { color:var(--text); display:block; margin-bottom:2px;}
-.commission-section { max-width:1000px; margin:0 auto; padding:0 48px 90px;}
+.commission-section { max-width:1240px; margin:0 auto; padding:0 48px 90px;}
 
 /* ── Page Tarifs (marketing/views/tarif.js) ──────────────────────────
    Réécrite le 2026-12-22 : l'ancienne version (cartes Free/Pro/Business +
@@ -746,7 +746,7 @@ footer .logo { font-size: 18px; }
    sont posées côte à côte dès le haut de page : c'est le point le plus
    important à faire comprendre avant tout chiffre, Xepay ne prélevant
    jamais les frais Stripe à la place de Stripe. */
-.pricing-model { max-width:1000px; margin:0 auto; padding:0 48px 60px; display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
+.pricing-model { max-width:1240px; margin:0 auto; padding:0 48px 60px; display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
 .pm-card { border:1px solid var(--border); border-radius:var(--radius-lg); padding:30px 32px; background:#fff; box-shadow:var(--shadow-sm);}
 .pm-card-alt { background:var(--bg-soft); box-shadow:none;}
 .pm-label { font-size:11.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted2); margin-bottom:12px;}
@@ -774,7 +774,7 @@ footer .logo { font-size: 18px; }
 
 /* Décomposition chiffrée d'un paiement réel - le seul endroit de la page
    où le marchand voit ce qu'il reçoit vraiment, en dollars. */
-.calc-section { max-width:1000px; margin:0 auto; padding:0 48px 90px;}
+.calc-section { max-width:1240px; margin:0 auto; padding:0 48px 90px;}
 .calc-card { border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; background:#fff; box-shadow:var(--shadow-md); max-width:560px;}
 .calc-head { padding:18px 24px; background:var(--bg-soft); border-bottom:1px solid var(--border); font-size:13px; font-weight:700; color:var(--text); line-height:1.5;}
 .calc-line { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:14px 24px; border-bottom:1px solid var(--border); font-size:14px; color:var(--muted);}
@@ -801,7 +801,7 @@ footer .logo { font-size: 18px; }
    la hauteur de son texte, pas 15%. Le plancher fixe donne la
    proportion voulue à la hauteur de référence, sans risque de rogner
    le texte si une traduction ou une police le fait grandir. */
-.method-section { max-width:1000px; margin:0 auto; padding:0 48px 90px; display:flex; flex-direction:column; gap:22px;}
+.method-section { max-width:1240px; margin:0 auto; padding:0 48px 90px; display:flex; flex-direction:column; gap:22px;}
 .method-block {
   display:grid;
   grid-template-columns:70% 30%;
@@ -832,10 +832,20 @@ footer .logo { font-size: 18px; }
 .mb-top h2 { font-size:clamp(17px,2vw,21px); font-weight:800; letter-spacing:-0.01em; line-height:1.3; color:#fff;}
 .mb-rate { font-size:17px; font-weight:800; color:#fff; text-align:right; white-space:nowrap;}
 .mb-rate span { display:block; font-size:12px; font-weight:600; opacity:.85; white-space:normal;}
-.mb-body { grid-area:body; padding:28px 30px;}
-.mb-body p { font-size:14px; color:var(--muted); line-height:1.75; margin-bottom:18px;}
+/* Les DEUX zones (texte à 70% et colonne à 30%) ont le même fond coloré
+   avec un bloc blanc posé dessus à 92% - le fond ne reste donc visible
+   qu'en liseré de 4% tout autour, identique des deux côtés (demande du
+   2026-12-22 : "un bloc blanc dessus qui utilise 92% de ce bloc. Comme
+   pour la colonne de 30%").
+   overflow:auto sur .mb-inner est un filet de sécurité, pas un choix de
+   mise en page : la hauteur du bloc blanc étant un pourcentage de celle
+   de son conteneur, un texte plus long que prévu (traduction, police
+   plus grande) défilerait au lieu d'être rogné. */
+.mb-body { grid-area:body; background:rgba(180,83,9,0.7); display:flex; align-items:center; justify-content:center;}
 .mb-side { grid-area:side; background:rgba(180,83,9,0.7); display:flex; align-items:center; justify-content:center;}
-.mb-side span { font-size:52px; opacity:.9;}
+.mb-inner { width:92%; height:92%; background:#fff; border-radius:12px; overflow:auto;}
+.mb-body .mb-inner { padding:26px 28px;}
+.mb-body p { font-size:14px; color:var(--muted); line-height:1.75; margin-bottom:18px;}
 
 @media (max-width: 860px) {
   .pricing-model { grid-template-columns:1fr; padding:0 24px 48px;}
@@ -848,7 +858,12 @@ footer .logo { font-size: 18px; }
   .mb-top { flex-direction:column; align-items:flex-start; gap:10px;}
   .mb-rate { text-align:left;}
   .mb-side { min-height:90px;}
-  .mb-side span { font-size:40px;}
+  /* Le bloc blanc du corps ne peut plus être un % de hauteur une fois la
+     grille empilée (plus de hauteur définie à prendre en pourcentage) :
+     il passe en auto, avec une marge de 4% qui reproduit le même liseré
+     coloré autour. */
+  .mb-inner { height:auto; width:auto; margin:4%;}
+  .mb-side .mb-inner { min-height:58px;}
 }
 .faq-section { max-width:760px; margin:0 auto; padding:0 48px 100px;}
 .faq-item { border-bottom:1px solid var(--border); padding:18px 0;}
