@@ -30,6 +30,14 @@ body { font-family: var(--font-body); background: var(--bg); color: var(--text);
    2026-12-22) : l'effet ne tient plus qu'à la couleur du texte, en
    70 / 80 / 90% d'opacité de la couleur du site, en dégradé qui défile
    horizontalement sur ces mots-là uniquement.
+   Forme du dégradé (revue le 2026-12-22, l'effet passant inaperçu) :
+   une ONDE NETTE, pas un lavis - 0,7 sur les deux tiers de la largeur,
+   un pic à 0,9 resserré sur quelques pour cent au centre. Un lavis
+   réparti régulièrement sur toute la largeur fait varier l'opacité
+   trop lentement pour que l'oeil perçoive un mouvement ; un pic étroit
+   qui traverse le texte, lui, se voit. Même plage d'opacité et même
+   couleur qu'avant - seules la forme et la vitesse changent (2,6s au
+   lieu de 7s).
    Le dégradé est découpé sur les lettres (background-clip:text) : ce
    n'est donc jamais un fond visible, il ne sert qu'à les colorer. Le
    padding disparaît avec le fond - il ne servait qu'à lui donner de
@@ -51,16 +59,18 @@ mark {
   mark {
     background-image: linear-gradient(90deg,
       rgba(180, 83, 9, 0.7) 0%,
-      rgba(180, 83, 9, 0.9) 25%,
-      rgba(180, 83, 9, 0.8) 50%,
-      rgba(180, 83, 9, 0.9) 75%,
+      rgba(180, 83, 9, 0.7) 34%,
+      rgba(180, 83, 9, 0.8) 44%,
+      rgba(180, 83, 9, 0.9) 50%,
+      rgba(180, 83, 9, 0.8) 56%,
+      rgba(180, 83, 9, 0.7) 66%,
       rgba(180, 83, 9, 0.7) 100%);
-    background-size: 200% auto;
+    background-size: 180% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    animation: mark-opacity-sweep 7s linear infinite;
+    animation: mark-opacity-sweep 2.6s linear infinite;
   }
 }
 
@@ -68,7 +78,7 @@ mark {
    boucle sans saut visible. */
 @keyframes mark-opacity-sweep {
   from { background-position: 0% center; }
-  to { background-position: 200% center; }
+  to { background-position: 180% center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -644,11 +654,13 @@ body.nav-dropdown-open footer {
   .cta-inner h2 mark {
     background-image: linear-gradient(90deg,
       rgba(251, 191, 36, 0.7) 0%,
-      rgba(251, 191, 36, 0.9) 25%,
-      rgba(251, 191, 36, 0.8) 50%,
-      rgba(251, 191, 36, 0.9) 75%,
+      rgba(251, 191, 36, 0.7) 34%,
+      rgba(251, 191, 36, 0.8) 44%,
+      rgba(251, 191, 36, 0.9) 50%,
+      rgba(251, 191, 36, 0.8) 56%,
+      rgba(251, 191, 36, 0.7) 66%,
       rgba(251, 191, 36, 0.7) 100%);
-    background-size: 200% auto;
+    background-size: 180% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
