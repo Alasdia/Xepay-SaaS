@@ -23,8 +23,6 @@ const TEMPLATE = `
     <div id="export-actions" class="d-flex gap-2">
       <button id="exportFinancialReportBtn" class="btn btn-export"><i class="bi bi-bank me-1"></i>Rapport financier Stripe</button>
       <button id="showStripeActivityBtn" class="btn btn-export"><i class="bi bi-stripe me-1"></i>Activité Stripe Connect</button>
-      <button id="exportBtn" class="btn btn-export"><i class="bi bi-download me-1"></i>Exporter CSV</button>
-      <button id="exportPdfBtn" class="btn btn-export"><i class="bi bi-file-earmark-pdf me-1"></i>Exporter PDF</button>
     </div>
   </div>
   <div class="dashboard-layout">
@@ -114,7 +112,13 @@ const TEMPLATE = `
       <div class="table-wrap mt-3">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <span class="table-title">Toutes les transactions</span>
-          <span id="nb-transactions" class="count-badge">0 transactions</span>
+          <div id="export-menu-wrap" style="position:relative;">
+            <button id="exportMenuBtn" class="btn btn-export"><i class="bi bi-download me-1"></i>Export</button>
+            <div id="exportMenuRow" class="filter-dropdown export-menu-dropdown" style="display:none;">
+              <button type="button" id="exportCsvOption" class="export-menu-option"><i class="bi bi-filetype-csv me-1"></i>CSV</button>
+              <button type="button" id="exportPdfOption" class="export-menu-option"><i class="bi bi-filetype-pdf me-1"></i>PDF</button>
+            </div>
+          </div>
         </div>
         <div id="transactions-scroll-box">
           <table class="table table-hover align-middle">
@@ -155,8 +159,8 @@ const TEMPLATE = `
     <div><h4 class="page-title text-muted"><i class="bi bi-stripe"></i> Activité Stripe Connect</h4><div class="page-subtitle">Consultez vos paiements et versements Stripe</div></div>
     <button id="backToTransactionsBtn" class="btn btn-export"><i class="bi bi-arrow-left me-1"></i>Retour aux transactions</button>
   </div>
-  <div class="card-epay p-4 mb-4"><h5 class="fw-bold mb-3">Paiements Stripe</h5><div id="connect-payments"></div></div>
-  <div class="card-epay p-4 mb-4"><h5 class="fw-bold mb-3">Virements Stripe</h5><div id="connect-payouts"></div></div>
+  <div class="stripe-activity-section p-4 mb-4"><h5 class="fw-bold mb-3">Paiements Stripe</h5><div id="connect-payments"></div></div>
+  <div class="stripe-activity-section p-4 mb-4"><h5 class="fw-bold mb-3">Virements Stripe</h5><div id="connect-payouts"></div></div>
 </div>
 <div class="modal fade" id="detailModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -626,12 +630,10 @@ export async function mount(container, params = {}) {
       if (offset === 0) {
         tbody.innerHTML = "";
         vide.classList.remove("d-none");
-        document.getElementById("nb-transactions").textContent = "0 transactions";
       }
       return;
     }
     vide.classList.add("d-none");
-    document.getElementById("nb-transactions").textContent = `${transactions.length} transaction${transactions.length > 1 ? "s" : ""}`;
     const html = data
       .map((t, i) =>
         currentType === "payment"
@@ -1197,12 +1199,17 @@ export async function mount(container, params = {}) {
     }
   }
 
+  // "exportMenuBtn" (le bouton visible, pas les options du menu qui se
+  // referment avant l'appel) : c'est lui qui doit afficher "Génération en
+  // cours..." et rester désactivé pendant les ~60s possibles - les
+  // options cliquées sont déjà masquées à cet instant, un état posé
+  // dessus ne serait vu par personne.
   function exportCSV() {
-    return downloadReport("csv", "exportBtn");
+    return downloadReport("csv", "exportMenuBtn");
   }
 
   function exportPDF() {
-    return downloadReport("pdf", "exportPdfBtn");
+    return downloadReport("pdf", "exportMenuBtn");
   }
 
   async function loadConnectWidgets(accountId) {
@@ -1265,8 +1272,18 @@ export async function mount(container, params = {}) {
     row.style.display = row.style.display === "none" ? "flex" : "none";
   });
   on(document.getElementById("exportFinancialReportBtn"), "click", initStripeBalanceReport);
-  on(document.getElementById("exportBtn"), "click", exportCSV);
-  on(document.getElementById("exportPdfBtn"), "click", exportPDF);
+  on(document.getElementById("exportMenuBtn"), "click", () => {
+    const row = document.getElementById("exportMenuRow");
+    row.style.display = row.style.display === "none" ? "flex" : "none";
+  });
+  on(document.getElementById("exportCsvOption"), "click", () => {
+    document.getElementById("exportMenuRow").style.display = "none";
+    exportCSV();
+  });
+  on(document.getElementById("exportPdfOption"), "click", () => {
+    document.getElementById("exportMenuRow").style.display = "none";
+    exportPDF();
+  });
 
   const successCard = document.getElementById("successCard");
   const chartTooltip = document.getElementById("chartTooltip");
