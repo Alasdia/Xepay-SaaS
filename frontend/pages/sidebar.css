@@ -921,19 +921,6 @@ body { background: #f3f4f6; }
    les variantes (une classe) : l'ordre dans le fichier décide, et les
    variantes arrivent après, donc elles gagnent. */
 .transient-alert { border-bottom: 1px solid transparent; }
-/* Même gabarit que #llc-required-banner-icon (36px, coins 10px, teinte à
-   12% d'opacité de la couleur du type) - seule la couleur change par
-   variante ci-dessous. */
-.transient-alert-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
-}
 /* Calé sur #llc-required-banner-sub (le sous-titre, pas le titre) :
    demande explicite du 2026-12-22, "la police du bandeau est plus fine"
    - le toast ne porte qu'une seule ligne (un message, pas un titre +
@@ -947,16 +934,12 @@ body { background: #f3f4f6; }
   color: #4b5563;
 }
 .transient-alert--success { background: #f0fdf4; border-bottom-color: rgba(21, 128, 61, 0.2); }
-.transient-alert--success .transient-alert-icon { background: rgba(21, 128, 61, 0.12); color: #15803d; }
 .transient-alert--success .transient-alert-close { color: #15803d; }
 .transient-alert--error   { background: #fef2f2; border-bottom-color: rgba(185, 28, 28, 0.2); }
-.transient-alert--error   .transient-alert-icon { background: rgba(185, 28, 28, 0.12); color: #b91c1c; }
 .transient-alert--error   .transient-alert-close { color: #b91c1c; }
 .transient-alert--warning { background: #fff7ed; border-bottom-color: rgba(180, 83, 9, 0.2); }
-.transient-alert--warning .transient-alert-icon { background: rgba(180, 83, 9, 0.12); color: #b45309; }
 .transient-alert--warning .transient-alert-close { color: #b45309; }
 .transient-alert--info    { background: #eff6ff; border-bottom-color: rgba(29, 78, 216, 0.2); }
-.transient-alert--info    .transient-alert-icon { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; }
 .transient-alert--info    .transient-alert-close { color: #1d4ed8; }
 /* Croix de fermeture : présente sur CE bandeau uniquement. Les bandeaux
    persistants (coordonnées Verto) restent non fermables - ils signalent
