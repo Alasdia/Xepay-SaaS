@@ -2015,12 +2015,18 @@ function formatRatePct(rate) {
 //   étiré sur 100% de la largeur, preserveAspectRatio="none") plutôt
 //   qu'en CSS bordures : fiable quelle que soit la largeur réelle du
 //   segment, un triangle CSS pur n'aurait pas pu s'étirer pareil.
+// 4e retour (2026-12-22) : accolade renversée (pointe vers le HAUT,
+// vers le taux juste au-dessus, au lieu de vers le bas) - path
+// retourné verticalement (y=2 <-> y=9). Et ses 2 extrémités touchent
+// maintenant exactement 0 et 100 du viewBox (plus d'inset à 2/98,
+// largeur CSS passée de 90% à 100%) pour que la limite de chaque
+// segment tombe pile avec le bout de son accolade, pas en retrait.
 // Jamais dupliqué en dur : SEGMENT_OPACITY_PCT suppose exactement 4
 // paliers dans cet ordre (3%/2,5%/2%/1,5%, voir backend/services/
 // commission_service.py) - si leur nombre changeait, ce tableau
 // redeviendrait faux (pas de calcul dynamique possible à partir du
 // taux seul, qui ne porte aucune notion d'opacité).
-const SEGMENT_OPACITY_PCT = [10, 20, 30, 40];
+const SEGMENT_OPACITY_PCT = [20, 40, 60, 80];
 
 function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
   if (!tiers || !tiers.length) return `<p class="text-muted">Indisponible</p>`;
@@ -2031,7 +2037,7 @@ function commissionProgressBarHtml(tiers, currentRate, volumeUsd) {
 
   const bracketSvg = `
     <svg class="commission-bar2-bracket" viewBox="0 0 100 10" preserveAspectRatio="none">
-      <path d="M2,2 L44,2 L50,9 L56,2 L98,2" />
+      <path d="M0,9 L44,9 L50,2 L56,9 L100,9" />
     </svg>
   `;
 
