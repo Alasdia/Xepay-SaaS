@@ -1202,7 +1202,32 @@ export async function mount(container, params = {}) {
           const data = await res.json();
           return data.client_secret;
         },
-        appearance: { overlays: "dialog", variables: { colorPrimary: "#facc15" } },
+        // Identité Xepay sur le composant Stripe embarqué (2026-12-22,
+        // demande explicite) - seul levier possible : l'Appearance API de
+        // Connect embedded components (docs.stripe.com/connect/embedded-
+        // appearance-options), qui ne s'override PAS par du CSS classique
+        // ("These options are the only way to change styles in Connect
+        // embedded components. You can't override their styles with CSS
+        // selectors or other mechanisms.").
+        // - fontFamily: même police que le reste du site (--font-d,
+        //   transactions.css). Il faut aussi lister "fonts" en plus : sans
+        //   ça, Connect.js ne charge jamais la feuille Google Fonts
+        //   elle-même (même URL que le <link> du <head>), fontFamily
+        //   pointerait vers une police jamais chargée dans son propre
+        //   contexte de rendu.
+        // - buttonPrimaryColorBackground: couleur du site (#b45309) à 50%
+        //   d'opacité, demandée explicitement. Remplace l'ancien jaune
+        //   #facc15 (colorPrimary), sans rapport avec l'identité Xepay.
+        fonts: [{
+          cssSrc: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap",
+        }],
+        appearance: {
+          overlays: "dialog",
+          variables: {
+            fontFamily: "'DM Sans', sans-serif",
+            buttonPrimaryColorBackground: "rgba(180, 83, 9, 0.5)",
+          },
+        },
       });
       const balanceReport = stripeConnectInstance.create("balance-report");
       mountEl.innerHTML = "";
