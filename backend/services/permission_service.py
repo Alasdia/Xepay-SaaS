@@ -64,7 +64,7 @@ CAPABILITY_DEFAULTS = {
     "view_commission_rate": "manager",        # GET /me/commission
     "manage_team": "admin",                   # /invites, /users (POST/PUT/DELETE/toggle)
     "withdraw_funds": "owner",                # /withdraw, /withdraw/{id}/process, /withdrawals
-    "export_reports": "manager",              # /reports/financial, /reports/connect-session
+    "export_reports": "manager",              # /reports/csv, /reports/pdf, /reports/connect-session
     "manage_shopify_integration": "owner",    # GET /shopify/install, /shopify/status (routes/shopify.py)
     "view_shopify_data": "manager",           # GET /shopify/products, /orders, /customers, /draft-orders (routes/shopify.py)
     "manage_shopify_data": "manager",         # POST/PATCH /shopify/customers, /products, /orders/{id}/cancel (routes/shopify.py)

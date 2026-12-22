@@ -24,7 +24,6 @@ const TEMPLATE = `
       <button id="exportFinancialReportBtn" class="btn btn-export"><i class="bi bi-bank me-1"></i>Rapport financier Stripe</button>
       <button id="showStripeActivityBtn" class="btn btn-export"><i class="bi bi-stripe me-1"></i>Activité Stripe Connect</button>
       <button id="exportBtn" class="btn btn-export"><i class="bi bi-download me-1"></i>Exporter CSV</button>
-      <button id="exportFeesReportBtn" class="btn btn-export"><i class="bi bi-receipt me-1"></i>Frais détaillés</button>
       <button id="exportPdfBtn" class="btn btn-export"><i class="bi bi-file-earmark-pdf me-1"></i>Exporter PDF</button>
     </div>
   </div>
@@ -1116,25 +1115,33 @@ export async function mount(container, params = {}) {
     }
   }
 
-  // Généralisée le 2026-12-21 : remplace downloadFinancialReport(), qui
-  // ne servait QUE /reports/financial et n'était câblée à aucun bouton
-  // (le bouton "Rapport financier Stripe" ouvre le composant Stripe
-  // intégré, voir initStripeBalanceReport). reportKey est validé par la
-  // liste blanche côté serveur (ALLOWED_REPORTS, backend/routes/reports.py)
-  // - jamais un report_type Stripe brut.
-  async function downloadReport(reportKey, filenamePrefix, btnId) {
+  // Reconstruit le 2026-12-22 (repartant de zéro, voir l'historique des
+  // PR #259 à #264 pour la version précédente à liste blanche). Les deux
+  // endpoints lancent désormais TOUJOURS un ReportRun Stripe (jusqu'à
+  // ~60s) - /reports/csv pour se réconcilier avec Stripe avant de servir
+  // le CSV base (ou le CSV Stripe en repli SILENCIEUX si ça diverge,
+  // jamais signalé ici : c'est voulu, voir backend/routes/reports.py),
+  // /reports/pdf pour reconstruire le récap Stripe en PDF. D'où le
+  // même état "génération en cours" que l'ancien téléchargement du
+  // rapport financier.
+  async function downloadReport(path, btnId) {
     const startDate = document.getElementById("startDate").value;
     const endDate = document.getElementById("endDate").value;
     if (!startDate || !endDate) {
       showToast("Sélectionne une période (du / au) avant de générer le rapport", "warning");
       return;
     }
+    const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+    if (path === "csv") {
+      const status = document.getElementById("filter-statut")?.value;
+      if (status) params.append("status", status);
+    }
     const btn = document.getElementById(btnId);
     const originalText = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = `<i class="bi bi-hourglass-split me-1"></i> Génération en cours...`;
     try {
-      const res = await apiFetch(`/reports/${reportKey}?start_date=${startDate}&end_date=${endDate}`);
+      const res = await apiFetch(`/reports/${path}?${params}`);
       if (!res.ok) {
         let message = "Erreur lors de la génération du rapport";
         try {
@@ -1145,10 +1152,13 @@ export async function mount(container, params = {}) {
         return;
       }
       const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") || "";
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      const filename = match ? match[1] : `rapport_${startDate}_${endDate}.${path}`;
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${filenamePrefix}_${startDate}_${endDate}.csv`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1187,42 +1197,12 @@ export async function mount(container, params = {}) {
     }
   }
 
-  async function exportCSV() {
-    const startDate = document.getElementById("startDate").value;
-    const endDate = document.getElementById("endDate").value;
-    const status = document.getElementById("filter-statut")?.value;
-    const params = new URLSearchParams();
-    if (status) params.append("status", status);
-    if (startDate) params.append("start_date", startDate);
-    if (endDate) params.append("end_date", endDate);
-    const res = await apiFetch(`/export/csv?${params}`);
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "transactions.csv";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  function exportCSV() {
+    return downloadReport("csv", "exportBtn");
   }
 
-  async function exportPDF() {
-    const startDate = document.getElementById("startDate").value;
-    const endDate = document.getElementById("endDate").value;
-    const status = document.getElementById("filter-statut").value;
-    const params = new URLSearchParams();
-    if (status) params.append("status", status);
-    if (startDate) params.append("start_date", startDate);
-    if (endDate) params.append("end_date", endDate);
-    const res = await apiFetch(`/export/pdf?${params}`);
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "rapport_xepay.pdf";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  function exportPDF() {
+    return downloadReport("pdf", "exportPdfBtn");
   }
 
   async function loadConnectWidgets(accountId) {
@@ -1287,7 +1267,6 @@ export async function mount(container, params = {}) {
   on(document.getElementById("exportFinancialReportBtn"), "click", initStripeBalanceReport);
   on(document.getElementById("exportBtn"), "click", exportCSV);
   on(document.getElementById("exportPdfBtn"), "click", exportPDF);
-  on(document.getElementById("exportFeesReportBtn"), "click", () => downloadReport("fees", "frais_stripe", "exportFeesReportBtn"));
 
   const successCard = document.getElementById("successCard");
   const chartTooltip = document.getElementById("chartTooltip");
