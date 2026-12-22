@@ -131,8 +131,23 @@ class TestCreateCheckoutSessionPayment(unittest.TestCase):
 
 
 class TestCreateCheckoutSessionSubscription(unittest.TestCase):
+    """Abonnement Xepay (facturation SaaS du marchand), pas le mécanisme
+    de plans free/pro/business retiré en #57 - celui-ci gating l'accès
+    aux fonctionnalités, celui-ci facture le marchand via SON PROPRE
+    compte Stripe v2 (customer_account, redesign du 2026-10-25, voir
+    create_checkout_session). Toujours actif."""
+
     def setUp(self):
         self.db = TestingSessionLocal()
+        merchant = UserDB(email=f"merchant-sub-{uuid.uuid4().hex}@example.com", password="x")
+        self.db.add(merchant)
+        self.db.flush()
+        # stripe_account_id requis depuis le passage à customer_account :
+        # la session de facturation Xepay est désormais créée sur CE
+        # compte, jamais sur un Customer v1 séparé.
+        self.db.add(Profile(user_id=merchant.id, stripe_account_id="acct_sub_123"))
+        self.db.commit()
+        self.merchant_id = merchant.id
 
     def tearDown(self):
         self.db.close()
@@ -145,7 +160,7 @@ class TestCreateCheckoutSessionSubscription(unittest.TestCase):
             db=self.db,
             mode="subscription",
             email="client@example.com",
-            user_id="user_x",
+            user_id=self.merchant_id,
             plan="pro",
         )
 
@@ -153,6 +168,7 @@ class TestCreateCheckoutSessionSubscription(unittest.TestCase):
         mock_create.assert_called_once()
         _, kwargs = mock_create.call_args
         self.assertNotIn("payment_method_types", kwargs)
+        self.assertEqual(kwargs["customer_account"], "acct_sub_123")
         self.assertEqual(kwargs["mode"], "subscription")
         self.assertEqual(kwargs["line_items"][0]["price"], "price_1ULaX80I86XW25IrFJBTIif0")
 

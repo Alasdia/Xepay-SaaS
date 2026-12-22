@@ -128,15 +128,6 @@ def seed():
         active=True, deleted=False, archived=False,
     )
 
-    free_payment = Payment(
-        user_id=free_owner.id, client_email="client2@example.com",
-        amount=100, currency="USD", amount_local=57000, currency_local="XOF",
-        status="paid", created_at=now,
-    )
-    free_withdrawal = Withdrawal(
-        user_id=free_owner.id, wallet_id="wa_test_free", amount=1000,
-        reference="ref-free-1", status="pending",
-    )
     free_link = Link(
         user_id=free_owner.id, token="tok-free-1", amount=2000, currency="XOF",
         name="Lien free", url="https://api.alasdia.com/pay/tok-free-1",
@@ -144,7 +135,7 @@ def seed():
         active=True, deleted=False, archived=False,
     )
 
-    db.add_all([payment, withdrawal, link, free_payment, free_withdrawal, free_link])
+    db.add_all([payment, withdrawal, link, free_link])
     db.commit()
 
     ids = {
@@ -154,8 +145,6 @@ def seed():
         "payment_id": payment.id,
         "withdrawal_id": withdrawal.id,
         "link_id": link.id,
-        "free_payment_id": free_payment.id,
-        "free_withdrawal_id": free_withdrawal.id,
         "free_link_id": free_link.id,
     }
     db.close()
@@ -203,11 +192,6 @@ class TestDetailEndpointsAuthorization(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 403)
 
-    def test_payment_detail_requires_pro_or_business(self):
-        self.as_user(self.ids["free_owner_id"])
-        res = self.client.get(f"/payments/{self.ids['free_payment_id']}")
-        self.assertEqual(res.status_code, 403)
-
     def test_payment_detail_not_found(self):
         self.as_user(self.ids["owner_id"])
         res = self.client.get("/payments/py_does_not_exist")
@@ -234,10 +218,7 @@ class TestDetailEndpointsAuthorization(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 403)
 
-    def test_withdrawal_detail_requires_pro_or_business(self):
-        self.as_user(self.ids["free_owner_id"])
-        res = self.client.get(f"/withdrawals/{self.ids['free_withdrawal_id']}")
-        self.assertEqual(res.status_code, 403)
+
 
     def test_withdrawal_detail_not_found(self):
         self.as_user(self.ids["owner_id"])
@@ -266,8 +247,10 @@ class TestDetailEndpointsAuthorization(unittest.TestCase):
         self.assertEqual(res.status_code, 403)
 
     def test_link_detail_no_plan_restriction(self):
-        # Contrairement aux paiements/retraits, le détail d'un lien suit le
-        # même accès que GET /links : aucun gating de plan.
+        # Mécanisme de plans free/pro/business retiré en #57 : ce test ne
+        # vérifie plus une exception par rapport aux paiements/retraits
+        # (eux non plus ne gatent plus par plan), juste l'absence de
+        # restriction ici, conservé comme garde-fou de non-régression.
         self.as_user(self.ids["free_owner_id"])
         res = self.client.get(f"/links/{self.ids['free_link_id']}")
         self.assertEqual(res.status_code, 200)
