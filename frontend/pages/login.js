@@ -5,15 +5,17 @@
 const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
 function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
 resize();window.addEventListener('resize',resize);
-// Points plus gros (rayon 1,1 à 2,5px au lieu de 0,35 à 1,65) et opacités
-// relevées : les valeurs d'origine étaient calibrées pour du néon sur fond
-// #020408 et ne se voient pas sur le fond clair de la nouvelle identité.
-const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.4+1.1,o:Math.random()*.5+.45}));
+// Mêmes réglages que les marges des vues marketing (voir mountGutterBg
+// dans marketing/globe-bg.js) : un décor que l'on ne remarque qu'en s'y
+// attardant. Opacités faibles (0,12 à 0,32, soit un contraste effectif de
+// 1,16:1 à 1,58:1 sur blanc) et petits points, mais dérive accélérée à 1,0
+// au lieu de 0,3 - à l'ancienne vitesse les points avançaient de 9 px/s au
+// plus, ce qui se lit comme une image fixe.
+const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5),vy:(Math.random()-.5),r:Math.random()*.9+.5,o:Math.random()*.2+.12}));
 // Doré PROFOND (#b45309) dans les DEUX modes, contrairement au reste du
 // chrome qui distingue login et signup : sur blanc, le doré clair #f59e0b
-// ne contraste qu'à 2,15:1 contre 5,02:1 pour le profond - à l'opacité de
-// ces points il n'en resterait rien. C'est exactement ce qui s'était passé
-// dans les marges des vues marketing.
+// ne contraste qu'à 2,15:1 contre 5,02:1 pour le profond, et c'est la
+// couleur de base qui décide de ce qu'il reste à ces opacités-là.
 // La grille et ses cellules qui flashaient ont été retirées le 2026-12-23,
 // comme dans ces marges : seuls les points reliés qui bougent sont voulus.
 const PARTICLE_RGB = '180,83,9';
@@ -27,7 +29,7 @@ const PARTICLE_RGB = '180,83,9';
   });
   for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
     const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
-    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${PARTICLE_RGB},${(1-d/100)*.6})`;ctx.lineWidth=1;ctx.stroke()}
+    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${PARTICLE_RGB},${(1-d/100)*.16})`;ctx.lineWidth=.6;ctx.stroke()}
   }
   requestAnimationFrame(draw);
 })();

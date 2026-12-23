@@ -54,6 +54,18 @@ export function mountGlobeBg(root, options = {}) {
   const pointRadiusSpread = options.pointRadiusSpread || 1.3;
   const linkWidth = options.linkWidth || 0.5;
   const linkAlpha = options.linkAlpha || 0.4;
+  // Vitesse de dérive. La valeur d'origine (0,3) donne au plus 9 px par
+  // seconde : dans une bande étroite, c'est sous le seuil de perception,
+  // l'animation paraît figée. Réglable pour pouvoir la rendre lisible
+  // là où elle doit l'être sans toucher au fond de la section.
+  const speed = options.speed || 0.3;
+  // Dérive horizontale dissociable de la verticale. Dans une bande de
+  // 20px de large, un point à 0,5 px/image la traverse en 0,7 s et se
+  // téléporte au bord opposé : à cette fréquence le rebouclage se lit
+  // comme un scintillement, pas comme une dérive. On ralentit donc l'axe
+  // X sans toucher à l'axe Y, le seul où une bande verticale laisse
+  // vraiment de la place pour avancer.
+  const speedX = options.speedX || speed;
   const canvas = root.querySelector(canvasSelector);
   // L'élément observé pour savoir s'il faut animer : la section pour le
   // fond du globe, le canvas lui-même pour les marges (qui n'ont pas de
@@ -132,8 +144,8 @@ export function mountGlobeBg(root, options = {}) {
   points = Array.from({ length: pointCount }, () => ({
     x: Math.random() * cw,
     y: Math.random() * ch,
-    vx: (Math.random() - 0.5) * 0.3,
-    vy: (Math.random() - 0.5) * 0.3,
+    vx: (Math.random() - 0.5) * speedX,
+    vy: (Math.random() - 0.5) * speed,
     r: Math.random() * pointRadiusSpread + pointRadiusMin,
     o: Math.random() * pointAlphaSpread + pointAlphaBase,
   }));
@@ -267,18 +279,31 @@ export function mountGutterBg(root = document) {
       // (2026-12-23). gridCell/gridAlpha n'ont donc plus d'objet.
       grid: false,
       // Doré PROFOND (#b45309, --gold-deep) et non le doré clair de la
-      // section : sur fond blanc, #f59e0b à 40% d'opacité ne se voit
-      // pratiquement pas - c'est la grille qui portait tout, et une fois
-      // retirée il ne restait rien à l'écran. Points plus gros et
-      // liaisons plus franches pour la même raison : dans une bande de
-      // 20px, ces points sont le seul contenu.
+      // section : #f59e0b ne contraste qu'à 2,15:1 sur blanc contre
+      // 5,02:1 pour le profond, et c'est la couleur de base qui décide
+      // de ce qu'il reste une fois l'opacité appliquée.
       pointRgb: "180,83,9",
-      pointRadiusMin: 1.1,
-      pointRadiusSpread: 1.4,
-      pointAlphaBase: 0.45,
-      pointAlphaSpread: 0.5,
-      linkWidth: 1,
-      linkAlpha: 0.6,
+      // Réglé pour un décor que l'on ne remarque QU'EN s'y attardant
+      // (demande du 2026-12-23 : "je veux pas que cette animation soit
+      // au centre de l'attention"). Aux opacités retenues, #b45309 sur
+      // blanc donne un contraste effectif de 1,16:1 à 1,58:1 pour les
+      // points et d'au plus 1,25:1 pour les liaisons - présent, mais
+      // sous le seuil de ce qui attire l'oeil. Un premier essai à
+      // 45-95% d'opacité avec des points de 2,5px était trop frappant.
+      pointRadiusMin: 0.5,
+      pointRadiusSpread: 0.9,
+      pointAlphaBase: 0.12,
+      pointAlphaSpread: 0.2,
+      linkWidth: 0.6,
+      linkAlpha: 0.16,
+      // En revanche la dérive est franchement accélérée : à 0,3 les
+      // points avançaient de 9 px/s au plus, ce qui se lit comme une
+      // image fixe. À 1,0 ils parcourent jusqu'à 60 px en deux secondes
+      // d'observation - donc une animation bien vivante POUR QUI la
+      // regarde, sans rien gagner en présence puisque l'opacité, elle,
+      // a baissé.
+      speed: 1,
+      speedX: 0.12,
       // Portée de liaison et densité calibrées pour que le maillage reste
       // continu dans une bande d'une vingtaine de pixels de large (la
       // marge vaut (largeur fenêtre - 1240) / 2 : 20px sur un écran de
