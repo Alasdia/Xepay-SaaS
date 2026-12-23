@@ -1,27 +1,22 @@
-const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
-let mx=0,my=0,rx=0,ry=0;
-document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
-(function anim(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx+=(mx-rx)*.14;ry+=(my-ry)*.14;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(anim)})();
-document.querySelectorAll('a,button,input,.terms-row,.custom-check,.pw-eye').forEach(el=>{
-  el.addEventListener('mouseenter',()=>{cursor.style.width='18px';cursor.style.height='18px';ring.style.width='48px';ring.style.height='48px'});
-  el.addEventListener('mouseleave',()=>{cursor.style.width='9px';cursor.style.height='9px';ring.style.width='32px';ring.style.height='32px'});
-});
+// Le curseur personnalisé (point + anneau qui suivait la souris) est parti
+// avec l'ancienne identité néon le 2026-12-23 : plus aucune page Xepay ne
+// masque le curseur système. #cursor/#cursor-ring restent dans le DOM mais
+// login.css les masque, donc plus rien à animer ici.
 const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
 function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
 resize();window.addEventListener('resize',resize);
-const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.3+.35,o:Math.random()*.26+.07}));
-const GC=22,GR=13;let gf=Array.from({length:GC*GR},()=>0);
-(function tf(){gf[Math.floor(Math.random()*gf.length)]=1;setTimeout(tf,Math.random()*700+150)})();
-// Couleur des particules du canvas de fond - suit le mode actif (cyan en
-// login, violet en signup), mise à jour par switchMode() plus bas.
-let particleRGB = currentMode() === 'signup' ? '168,85,247' : '0,229,255';
+// Opacités relevées (.26+.07 -> .2+.5 pour les points, .075 -> .35 pour les
+// liaisons) : les valeurs d'origine étaient calibrées pour du néon sur fond
+// #020408 et seraient invisibles sur le fond clair de la nouvelle identité.
+const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.3+.35,o:Math.random()*.2+.5}));
+// Couleur des particules - suit le mode actif (doré profond en login, doré
+// clair en signup), mise à jour par switchMode() plus bas.
+// La grille et ses cellules qui flashaient ont été retirées le 2026-12-23,
+// comme dans les marges des vues marketing : seuls les points reliés qui
+// bougent sont voulus.
+let particleRGB = currentMode() === 'signup' ? '245,158,11' : '180,83,9';
 (function draw(){
   ctx.clearRect(0,0,cv.width,cv.height);
-  const cw=cv.width/GC,ch=cv.height/GR;
-  ctx.strokeStyle='rgba(255,255,255,.016)';ctx.lineWidth=.5;
-  for(let c=0;c<=GC;c++){ctx.beginPath();ctx.moveTo(c*cw,0);ctx.lineTo(c*cw,cv.height);ctx.stroke()}
-  for(let r=0;r<=GR;r++){ctx.beginPath();ctx.moveTo(0,r*ch);ctx.lineTo(cv.width,r*ch);ctx.stroke()}
-  for(let i=0;i<gf.length;i++){gf[i]=Math.max(0,gf[i]-.016);if(gf[i]>0){ctx.fillStyle=`rgba(${particleRGB},${gf[i]*.028})`;ctx.fillRect((i%GC)*cw,Math.floor(i/GC)*ch,cw,ch)}}
   pts.forEach(p=>{
     p.x+=p.vx;p.y+=p.vy;
     if(p.x<0)p.x=cv.width;if(p.x>cv.width)p.x=0;
@@ -30,7 +25,7 @@ let particleRGB = currentMode() === 'signup' ? '168,85,247' : '0,229,255';
   });
   for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
     const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
-    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${particleRGB},${(1-d/100)*.075})`;ctx.lineWidth=.4;ctx.stroke()}
+    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${particleRGB},${(1-d/100)*.35})`;ctx.lineWidth=.5;ctx.stroke()}
   }
   requestAnimationFrame(draw);
 })();
@@ -102,7 +97,7 @@ function checkStrength(val) {
   const configs = [
     { cls: 's1', label: 'FAIBLE', color: 'var(--red)' },
     { cls: 's2', label: 'MOYEN', color: 'var(--gold)' },
-    { cls: 's3', label: 'BON', color: 'var(--cyan)' },
+    { cls: 's3', label: 'BON', color: 'var(--gold-deep)' },
     { cls: 's4', label: 'FORT', color: 'var(--green)' },
   ];
   bars.forEach((b, i) => {
@@ -140,12 +135,12 @@ function applyModeChrome(mode) {
     btn.innerHTML = 'Créer mon compte →';
     pwd.placeholder = 'Min. 8 caractères';
     pwd.autocomplete = 'new-password';
-    particleRGB = '168,85,247';
+    particleRGB = '245,158,11';
   } else {
     btn.innerHTML = 'Se connecter →';
     pwd.placeholder = '••••••••••';
     pwd.autocomplete = 'current-password';
-    particleRGB = '0,229,255';
+    particleRGB = '180,83,9';
   }
 }
 function switchMode(e, mode) {
@@ -473,7 +468,7 @@ function loginWithGoogle() {
   }
   btn.classList.add('loading');
   const verb = currentMode() === 'signup' ? 'Inscription' : 'Connexion';
-  btn.innerHTML = `<span class="spin" style="border-color:rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.7)"></span>${verb} avec Google...`;
+  btn.innerHTML = `<span class="spin" style="border-color:rgba(15,17,21,.15);border-top-color:rgba(15,17,21,.7)"></span>${verb} avec Google...`;
   client.requestCode();
 }
 
