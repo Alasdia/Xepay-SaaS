@@ -29,7 +29,7 @@ from backend.services.rate_limit import allow_attempt, reset as reset_rate_limit
 from backend.services.security_log_service import log_security_event, resolve_log_workspace_id
 from backend.services import commission_service
 from backend.services import permission_service
-from backend.services.stripe_service import ensure_merchant_stripe_account, create_merchant_account, finalize_merchant_account_setup
+from backend.services.stripe_service import create_merchant_account, finalize_merchant_account_setup
 from backend.security import hash_password, verify_password, decrypt_secret
 from math import ceil
 import requests
@@ -494,44 +494,15 @@ def unlink_google_account(
     return {"ok": True}
 
 
-@router.post("/onboarding")
-def create_onboarding_link(
-    membership: WorkspaceUser = Depends(require_capability("manage_stripe_account_config")),
-    db: Session = Depends(get_db),
-):
-    owner_id = membership.workspace_id
-
-    profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
-
-    if not profile:
-        profile = Profile(user_id=owner_id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    workspace_user = db.query(UserDB).filter(
-        UserDB.id == owner_id
-    ).first()
-    account = ensure_merchant_stripe_account(db, profile, workspace_user)
-
-    # profil.html, l'ancien tableau de bord pré-SPA, a été supprimé le
-    # 2026-12-23 : le marchand y atterrissait sur une page morte (et,
-    # depuis le port vers la SPA, sur une page dont les scripts étaient
-    # déjà en 404). On le ramène sur la sous-vue qui traite le sujet,
-    # "Compte Stripe Connect" - le slug "stripe" de SECTIONS dans
-    # spa/views/parametres.js, sur le schéma d'URL applicatif
-    # /dash/workspace/{id}/...
-    dashboard_url = (
-        f"https://app.xepay.finance/dash/workspace/{owner_id}/parametres/stripe"
-    )
-    account_link = stripe.AccountLink.create(
-        account=account.id,
-        refresh_url=dashboard_url,
-        return_url=dashboard_url,
-        type="account_onboarding",
-    )
-
-    return {"url": account_link.url}
+# L'endpoint POST /onboarding (AccountLink type=account_onboarding) a été
+# supprimé le 2026-12-23. Il redirigeait le marchand hors de Xepay vers
+# l'onboarding hébergé par Stripe ; son unique appelant, le handler du
+# bouton "Configurer Stripe" dans spa/views/parametres.js, avait été
+# remplacé un mois plus tôt par le commit 9b842c3 (2026-11-22) au profit
+# du composant embarqué ConnectAccountOnboarding, qui garde le marchand
+# dans l'UI Xepay. Le flux actuel : POST /stripe/onboarding-session
+# (routes/webhook/stripe.py) crée l'AccountSession que monte l'onglet
+# Onboarding de la sous-vue Compte Stripe Connect.
 
 @router.get("/stripe/login-link")
 def get_login_link(
