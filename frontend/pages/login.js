@@ -5,27 +5,29 @@
 const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
 function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
 resize();window.addEventListener('resize',resize);
-// Opacités relevées (.26+.07 -> .2+.5 pour les points, .075 -> .35 pour les
-// liaisons) : les valeurs d'origine étaient calibrées pour du néon sur fond
-// #020408 et seraient invisibles sur le fond clair de la nouvelle identité.
-const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.3+.35,o:Math.random()*.2+.5}));
-// Couleur des particules - suit le mode actif (doré profond en login, doré
-// clair en signup), mise à jour par switchMode() plus bas.
+// Points plus gros (rayon 1,1 à 2,5px au lieu de 0,35 à 1,65) et opacités
+// relevées : les valeurs d'origine étaient calibrées pour du néon sur fond
+// #020408 et ne se voient pas sur le fond clair de la nouvelle identité.
+const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.4+1.1,o:Math.random()*.5+.45}));
+// Doré PROFOND (#b45309) dans les DEUX modes, contrairement au reste du
+// chrome qui distingue login et signup : sur blanc, le doré clair #f59e0b
+// ne contraste qu'à 2,15:1 contre 5,02:1 pour le profond - à l'opacité de
+// ces points il n'en resterait rien. C'est exactement ce qui s'était passé
+// dans les marges des vues marketing.
 // La grille et ses cellules qui flashaient ont été retirées le 2026-12-23,
-// comme dans les marges des vues marketing : seuls les points reliés qui
-// bougent sont voulus.
-let particleRGB = currentMode() === 'signup' ? '245,158,11' : '180,83,9';
+// comme dans ces marges : seuls les points reliés qui bougent sont voulus.
+const PARTICLE_RGB = '180,83,9';
 (function draw(){
   ctx.clearRect(0,0,cv.width,cv.height);
   pts.forEach(p=>{
     p.x+=p.vx;p.y+=p.vy;
     if(p.x<0)p.x=cv.width;if(p.x>cv.width)p.x=0;
     if(p.y<0)p.y=cv.height;if(p.y>cv.height)p.y=0;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${particleRGB},${p.o})`;ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${PARTICLE_RGB},${p.o})`;ctx.fill();
   });
   for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
     const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
-    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${particleRGB},${(1-d/100)*.35})`;ctx.lineWidth=.5;ctx.stroke()}
+    if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(${PARTICLE_RGB},${(1-d/100)*.6})`;ctx.lineWidth=1;ctx.stroke()}
   }
   requestAnimationFrame(draw);
 })();
@@ -135,12 +137,10 @@ function applyModeChrome(mode) {
     btn.innerHTML = 'Créer mon compte →';
     pwd.placeholder = 'Min. 8 caractères';
     pwd.autocomplete = 'new-password';
-    particleRGB = '245,158,11';
   } else {
     btn.innerHTML = 'Se connecter →';
     pwd.placeholder = '••••••••••';
     pwd.autocomplete = 'current-password';
-    particleRGB = '180,83,9';
   }
 }
 function switchMode(e, mode) {
