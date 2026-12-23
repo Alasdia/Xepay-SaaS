@@ -30,7 +30,7 @@ export function render() {
   <div class="section-tag" style="margin-top:32px;">Paiements & retraits</div>
   <details class="faq-item">
     <summary>Dans quelles devises puis-je encaisser ?</summary>
-    <p>XOF, USD et EUR, selon le besoin de votre client — voir la page Fonctionnalités pour le détail par pays.</p>
+    <p>Vos clients paient en euros ou en dollars, par carte. Le franc CFA intervient à l'autre bout de la chaîne : c'est la devise dans laquelle vous retirez vers votre banque locale, dans les huit pays de l'UEMOA.</p>
   </details>
   <details class="faq-item">
     <summary>Comment retirer mes fonds ?</summary>

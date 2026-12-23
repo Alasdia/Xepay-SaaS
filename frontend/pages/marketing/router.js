@@ -33,8 +33,8 @@ const ROUTES = {
 };
 
 const SEO = {
-  "/accueil": { title: "Xepay — Paiements fintech, de l'Afrique de l'Ouest au monde", description: "Xepay aide les entreprises et marchands d'Afrique de l'Ouest à encaisser des paiements en ligne, créer des liens de paiement et suivre leurs flux en XOF, EUR et USD." },
-  "/fonctionnalite": { title: "Fonctionnalités — Paiement en ligne, liens et factures | Xepay", description: "Découvrez les fonctionnalités Xepay : paiements en ligne, liens de paiement, multi-devises XOF/EUR/USD, factures, rapports et gestion des équipes." },
+  "/accueil": { title: "Xepay — Paiements fintech, de l'Afrique de l'Ouest au monde", description: "Encaissez vos clients du monde entier par carte, en euros ou en dollars, puis retirez en francs CFA vers votre banque locale dans les huit pays de l'UEMOA." },
+  "/fonctionnalite": { title: "Fonctionnalités — Paiement en ligne, liens et factures | Xepay", description: "Liens de paiement, encaissement par carte en euros et en dollars, abonnements, factures et retrait en francs CFA vers votre banque locale UEMOA." },
   "/tarif": { title: "Tarifs — Commission de 3% à 1,5% | Xepay", description: "Commission Xepay dégressive de 3% à 1,5% selon votre volume mensuel, plus 0,05 $ par transaction. Frais Stripe détaillés par moyen d'encaissement." },
   "/api": { title: "API de paiement et webhooks | Xepay", description: "Connectez Xepay à votre site ou application avec des clés API et des webhooks pour intégrer vos flux de paiement." },
   "/a-propos": { title: "À propos de Xepay | Paiements fintech en Afrique de l'Ouest", description: "Découvrez Xepay et sa mission : simplifier l'encaissement des paiements internationaux pour les entrepreneurs et entreprises de la zone UEMOA." },

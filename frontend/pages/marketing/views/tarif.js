@@ -265,7 +265,7 @@ export function render() {
   </details>
   <details class="faq-item">
     <summary>Qu'est-ce qu'un compte Stripe Connect ?</summary>
-    <p>C'est l'infrastructure de paiement que Stripe réserve aux plateformes. Chaque marchand Xepay possède son propre compte individuel, certifié PCI DSS, capable d'encaisser dans 140+ pays en USD, EUR et XOF. C'est ce qui permet à Xepay de gérer vos opérations sans jamais devenir l'intermédiaire financier de vos fonds.</p>
+    <p>C'est l'infrastructure de paiement que Stripe réserve aux plateformes. Chaque marchand Xepay possède son propre compte individuel, certifié PCI DSS, capable d'encaisser par carte en euros et en dollars partout où Stripe accepte les paiements. C'est ce qui permet à Xepay de gérer vos opérations sans jamais devenir l'intermédiaire financier de vos fonds.</p>
   </details>
 </section>
 
