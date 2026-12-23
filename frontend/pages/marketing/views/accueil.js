@@ -49,9 +49,6 @@ export function render() {
       </div>
     </div>
 
-    <div class="hero-visual reveal" style="transition-delay:0.15s">
-      <div class="hero-halo"></div>
-    </div>
   </div>
 </section>
 

@@ -75,7 +75,6 @@
     padding: 0 var(--rsp-gutter) !important;
     gap: 48px;
   }
-  .hero-visual { order: -1; }
 
   .feature-section {
     grid-template-columns: 1fr !important;

@@ -353,11 +353,11 @@ body.nav-dropdown-open footer {
 
 /* ── HERO ── */
 .hero { position: relative; padding: 96px 0 90px; overflow: hidden;}
-.hero::before { content:''; position:absolute; top:-120px; right:-180px; width:620px; height:620px; border-radius:50%; background: radial-gradient(circle, rgba(245,158,11,0.16) 0%, rgba(245,158,11,0) 70%); pointer-events:none;}
 /* Colonne unique centrée (2026-12-23), même principe que .page-hero des
-   autres vues : la 2e colonne de la grille ne portait que .hero-visual,
-   dont l'unique enfant est un halo décoratif en position:absolute - la
-   moitié droite du hero était donc vide. */
+   autres vues : la 2e colonne de la grille ne portait qu'un halo doré
+   décoratif, la moitié droite du hero était donc vide. Le halo lui-même
+   a été retiré depuis - une fois le hero centré, il colorait le dessous
+   du titre au lieu d'éclairer une colonne vide. */
 .hero-inner { position: relative; max-width: 900px; margin: 0 auto; padding: 0 48px; text-align: center;}
 .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-soft); font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 24px;}
 .hero-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gold);}
@@ -373,8 +373,6 @@ body.nav-dropdown-open footer {
 .hero-actions .btn-primary, .hero-actions .btn-ghost { padding: 13px 24px; border-radius: 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em;}
 .hero-stats { display: flex; gap: 28px; justify-content: center; padding-top: 28px; border-top: 1px solid var(--border);}
 .hero-stat .label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: -0.005em;}
-.hero-visual { position: absolute; inset: 0; pointer-events: none; }
-.hero-halo { position: absolute; width: 420px; height: 420px; background: radial-gradient(circle, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0) 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: -1; pointer-events: none;}
 .hero-card { width: 100%; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg);}
 .hcard-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--bg-soft);}
 .hcard-dots { display: flex; gap: 6px; }
