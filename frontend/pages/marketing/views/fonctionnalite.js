@@ -15,6 +15,15 @@ export function render() {
   </div>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil et Tarif
+     (page-rails, tracées au bord du conteneur 1240px du site). Les
+     intitulés encadrés ci-dessous (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Avant de commencer</span></div>
+
 <section id="entreprise" class="feature-block reveal">
   <div class="feature-inner">
     <div class="feature-icon">🏛️</div>
@@ -28,6 +37,8 @@ export function render() {
     </ul>
   </div>
 </section>
+
+<div class="sec-rule reveal"><span>Encaisser</span></div>
 
 <section id="liens-de-paiement" class="feature-block alt reveal">
   <div class="feature-inner">
@@ -101,6 +112,8 @@ export function render() {
   </div>
 </section>
 
+<div class="sec-rule reveal"><span>Gérer vos clients</span></div>
+
 <section id="commerce" class="feature-block reveal">
   <div class="feature-inner">
     <div class="feature-icon">🧾</div>
@@ -129,6 +142,8 @@ export function render() {
     </ul>
   </div>
 </section>
+
+<div class="sec-rule reveal"><span>Recevoir votre argent</span></div>
 
 <section id="multi-devises" class="feature-block reveal">
   <div class="feature-inner">
@@ -162,6 +177,8 @@ export function render() {
     </ul>
   </div>
 </section>
+
+<div class="sec-rule reveal"><span>Suivre votre activité</span></div>
 
 <section id="transactions-en-direct" class="feature-block reveal">
   <div class="feature-inner">
@@ -201,6 +218,8 @@ export function render() {
     </ul>
   </div>
 </section>
+
+<div class="sec-rule reveal"><span>Votre compte</span></div>
 
 <section id="equipe-roles" class="feature-block alt reveal">
   <div class="feature-inner">
@@ -266,5 +285,6 @@ export function render() {
     </div>
   </div>
 </section>
+</div>
 `;
 }
