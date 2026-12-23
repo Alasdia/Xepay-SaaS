@@ -202,6 +202,20 @@ body.nav-dropdown-open footer {
 .btn-nav-primary { font-weight: 700; }
 nav:hover .btn-nav-outline,
 nav:hover .btn-nav-primary { color: #ffffff; }
+/* Soulignement au survol : posé sur a:hover et non sur nav:hover, donc
+   il ne marque QUE le lien visé, là où le blanc touche toute la barre.
+   Même décalage que .active-link juste au-dessus, mais plus fin (1,5px
+   contre 2px) pour que l'état actif reste le plus affirmé des deux.
+   Les trois cibles sont les liens de la BARRE elle-même. Pas de
+   `.nav-left a` : ça viserait aussi le lockup du logo et tous les items
+   des menus déroulants, qui ont leur propre traitement. */
+.nav-links a:hover,
+.nav-plain-link:hover,
+.nav-dropdown-trigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
 .nav-hamburger { display: none; }
 /* Surcharge locale de responsive.css (partagé avec login/signup/pages
    légales, pensé pour un fond sombre) : couleurs ET gabarit du panneau
@@ -393,16 +407,17 @@ nav:hover .btn-nav-primary { color: #ffffff; }
    fond ne peint pas (impression, image désactivée). */
 .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background-color: rgba(180,83,9,0.35); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm);}
 .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md);}
+/* Rampe continue, sans palier (2026-12-23 : "à partir de 40% c'est
+   41-42...50% et non 40%-50%"). Un dégradé CSS interpole déjà toutes les
+   valeurs intermédiaires entre deux arrêts - ce qui donnait un rendu par
+   marches, c'étaient les PLATEAUX : les arrêts allaient de 0 à 28% puis
+   de 72 à 100% à opacité constante, et les paliers intermédiaires
+   étaient resserrés sur une bande étroite. Trois arrêts suffisent donc,
+   et l'opacité passe réellement par 41, 42, ... 49 et 50%. */
 .btn-primary {
   background-image: linear-gradient(90deg,
     rgba(180, 83, 9, 0.2) 0%,
-    rgba(180, 83, 9, 0.2) 28%,
-    rgba(180, 83, 9, 0.3) 38%,
-    rgba(180, 83, 9, 0.4) 44%,
     rgba(180, 83, 9, 0.5) 50%,
-    rgba(180, 83, 9, 0.4) 56%,
-    rgba(180, 83, 9, 0.3) 62%,
-    rgba(180, 83, 9, 0.2) 72%,
     rgba(180, 83, 9, 0.2) 100%);
   background-size: 180% auto;
   animation: mark-opacity-sweep 2.6s linear infinite;
