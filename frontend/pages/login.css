@@ -191,7 +191,12 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 [data-login-only] .card-tag::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold-deep);animation:pulseDot 2s ease-in-out infinite}
 [data-signup-only] .card-tag{color:var(--gold-deep)}
 [data-signup-only] .card-tag::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold-deep);animation:pulseDot 2s ease-in-out infinite}
-.card-title { font-family:var(--font-d);font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--text); }
+/* Graisse 400 et non 800 (2026-12-23, "les titres CONNEXION et CRÉER UN
+   COMPTE je les veux fins") - même graisse que le mot du logo juste
+   au-dessus, le bloc entier gagne en cohérence. L'interlettrage repasse
+   à 0 : le resserrement négatif était là pour tenir une graisse lourde,
+   il épaissit le rendu d'un texte fin en capitales. */
+.card-title { font-family:var(--font-d);font-size:28px;font-weight:400;letter-spacing:0;line-height:1.15;color:var(--text); }
 .card-sub { font-family:var(--font-m);font-size:12px;color:var(--muted2);letter-spacing:.02em;margin-top:5px; }
 [data-signup-only] .card-sub{margin-bottom:22px}
 .steps { display:flex;align-items:center;gap:6px; margin-bottom:22px;}
@@ -200,7 +205,7 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 .step-dot.done{background:var(--green)}
 .step-label{font-family:var(--font-m);font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.04em;margin-left:4px}
 
-.btn-google { width:100%;display:flex;align-items:center;justify-content:center;gap:10px; padding:13px 18px;border-radius:12px; background:var(--bg); border:1px solid var(--border); color:var(--text);font-size:13px;font-weight:700;font-family:var(--font-b); cursor:pointer;transition:all .25s;margin-bottom:20px;box-shadow:var(--shadow-sm);}
+.btn-google { width:100%;display:flex;align-items:center;justify-content:center;gap:10px; padding:8px 18px;border-radius:10px; background:var(--bg); border:1px solid var(--border); color:var(--text);font-size:13px;font-weight:700;font-family:var(--font-b); cursor:pointer;transition:all .25s;margin-bottom:20px;box-shadow:var(--shadow-sm);}
 .btn-google:hover{border-color:#c7cbd3;transform:translateY(-2px);box-shadow:var(--shadow-md)}
 .btn-google:active{transform:scale(.98)}
 .btn-google.loading{opacity:.6;pointer-events:none}
@@ -209,14 +214,14 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 .sep { display:flex;align-items:center;gap:12px;margin:20px 0; }
 .sep-line { flex:1;height:1px;background:var(--border); }
 .sep-label { font-family:var(--font-m);font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.08em; }
-.field { margin-bottom:14px; }
+.field { margin-bottom:12px; }
 .field-label { font-family:var(--font-m);font-size:11px;font-weight:600;color:var(--muted); letter-spacing:.04em;text-transform:none; display:flex;align-items:center;gap:6px;margin-bottom:7px;}
 .field-label svg { opacity:.55; }
-.input-wrap { display:flex;align-items:center;gap:10px; padding:0 14px;border-radius:11px;height:46px; background:var(--bg); border:1px solid var(--border); transition:border-color .25s,box-shadow .25s,background .25s; position:relative;}
+.input-wrap { display:flex;align-items:center;gap:10px; padding:0 13px;border-radius:10px;height:38px; background:var(--bg); border:1px solid var(--border); transition:border-color .25s,box-shadow .25s,background .25s; position:relative;}
 .input-wrap:focus-within { border-color:rgba(var(--mode-accent-rgb),.5); box-shadow:0 0 0 3px rgba(var(--mode-accent-rgb),.1);}
 .input-icon { flex-shrink:0;opacity:.45;transition:opacity .25s; }
 .input-wrap:focus-within .input-icon { opacity:1; }
-.input-wrap input { flex:1;background:transparent;border:none;outline:none; font-family:var(--font-b);font-size:14px;color:var(--text);height:100%;}
+.input-wrap input { flex:1;background:transparent;border:none;outline:none; font-family:var(--font-b);font-size:13.5px;color:var(--text);height:100%;}
 .input-wrap input::placeholder { color:var(--muted2);opacity:.75;font-size:13px; }
 .pw-strength{margin-top:7px;display:none}
 .pw-strength.visible{display:block}
@@ -245,7 +250,7 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 
 /* Bouton principal : même gabarit et mêmes couleurs que .btn-primary du
    marketing (fond --gold, texte #171310, survol --gold-light). */
-.btn-submit { width:100%;padding:13px;border-radius:12px;border:none; background:var(--gold-deep); color:#ffffff;font-family:var(--font-b);font-weight:800; font-size:13px;letter-spacing:.02em;cursor:pointer; transition:all .25s;margin-top:8px; box-shadow:var(--shadow-sm); position:relative;overflow:hidden;}
+.btn-submit { width:100%;padding:10px;border-radius:10px;border:none; background:var(--gold-deep); color:#ffffff;font-family:var(--font-b);font-weight:800; font-size:13px;letter-spacing:.02em;cursor:pointer; transition:all .25s;margin-top:8px; box-shadow:var(--shadow-sm); position:relative;overflow:hidden;}
 .btn-submit::before { content:'';position:absolute;inset:0; background:linear-gradient(135deg,rgba(255,255,255,.22),transparent 60%); opacity:0;transition:opacity .3s;}
 .btn-submit:hover{ background:var(--gold-deep-hover); box-shadow:var(--shadow-md); transform:translateY(-2px);}
 .btn-submit:hover::before{opacity:1}
