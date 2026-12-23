@@ -1101,8 +1101,9 @@ footer .logo { font-size: 18px; }
    d'opacité) : le texte d'intro reste sur les couleurs par défaut
    (var(--text)/var(--muted)), toujours lisibles à cette opacité.
    Sélecteur "section.arch-section" (pas juste ".arch-section") : cette
-   classe est RÉUTILISÉE par un schéma sans rapport sur tarif.html, mais
-   celui-là vit dans un <div>, jamais un <section> — ça ne le touche pas.
+   classe était RÉUTILISÉE par un schéma sans rapport sur l'ancienne
+   pages/tarif.html, supprimée le 2026-12-23 — le sélecteur est conservé
+   tel quel, il reste le plus explicite.
    La section est centrée (max-width:1100px, cf. règle .arch-section plus
    bas), donc son fond n'atteindrait pas les bords de la page sur un écran
    large : box-shadow 100vw + clip-path étendent la teinte sur toute la
@@ -1128,8 +1129,9 @@ section.arch-section .arch-intro h2 {
 }
 
 /* Schéma en 4 niveaux (Stripe / types de traitement / Xepay / Marchand).
-   Préfixe xp-arch- (pas arch-node/arch-pill/arch-flow, déjà utilisés par
-   le schéma sans rapport de tarif.html) pour ne rien casser là-bas. Une
+   Préfixe xp-arch- (pas arch-node/arch-pill/arch-flow, qui étaient déjà
+   pris par le schéma sans rapport de l'ancienne pages/tarif.html,
+   supprimée le 2026-12-23) — préfixe gardé, il reste le plus lisible. Une
    seule couleur — --gold-deep, la "2nd couleur" du site — sert à tout ;
    seule l'opacité varie pour différencier les éléments entre eux. Boîtes
    et cadres : rectangles francs (border-radius:0), fond blanc, ombre —

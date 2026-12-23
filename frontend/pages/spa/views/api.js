@@ -1,4 +1,5 @@
-// Vue "API Access" — port fidèle de API.html + API.js.
+// Vue "API Access" — port fidèle des anciens API.html + API.js,
+// supprimés le 2026-12-23 une fois le port terminé et vérifié.
 import { apiFetch } from "../core/apiClient.js";
 import { setViewStyles } from "../core/styleLoader.js";
 import { showToast } from "../shared/toast.js";

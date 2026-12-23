@@ -1,4 +1,5 @@
-// Vue "Transactions" — port fidèle de transactions.html + transactions.js
+// Vue "Transactions" — port fidèle des anciens transactions.html +
+// transactions.js, supprimés le 2026-12-23 une fois le port terminé
 // (la plus volumineuse des 7 vues : KPI, graphique Chart.js, activité
 // paginée, wallet + historique, widgets Stripe Connect, exports CSV/PDF).
 import { apiFetch } from "../core/apiClient.js";

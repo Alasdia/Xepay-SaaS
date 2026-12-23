@@ -2,16 +2,10 @@ User-agent: *
 Allow: /
 Disallow: /dash/
 Disallow: /dashboard.html
-Disallow: /profil.html
-Disallow: /transactions.html
-Disallow: /liens.html
-Disallow: /report.html
-# Anciennes pages marketing pré-SPA, sans lien entrant mais toujours
-# servies à leur chemin : elles annoncent un barème 6%-3% et des
-# abonnements Free/Pro/Business retirés depuis. Le contenu à jour est
-# en /tarif et /fonctionnalite (réécrits vers seo/).
-Disallow: /tarif.html
-Disallow: /fonctionnalite.html
-Disallow: /API.html
+# Pages d'issue du Checkout, vues par le client final du marchand : sans
+# contexte hors de son parcours de paiement, et sans valeur en recherche.
+Disallow: /success.html
+Disallow: /cancel.html
+Disallow: /pay-flexible.html
 
 Sitemap: https://www.xepay.finance/sitemap.xml
