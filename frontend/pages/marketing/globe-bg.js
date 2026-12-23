@@ -41,6 +41,19 @@ export function mountGlobeBg(root, options = {}) {
   // 2026-12-23 : "retire les truc carré, je veux voir les truc de points
   // reliés traits fin bougé"). Seuls les points reliés subsistent alors.
   const showGrid = options.grid !== false;
+  // Rendu des points et des liaisons, réglable par instance. Les valeurs
+  // d'origine (doré clair --gold, rayon ~1px, liaisons à 0,5px et 40%
+  // d'opacité max) sont calibrées pour une LARGE section où la grille
+  // porte l'essentiel de la présence visuelle. Seules, sur fond blanc,
+  // elles ne se voient pas : #f59e0b est une couleur claire, à 40%
+  // d'opacité sur du blanc il n'en reste presque rien. D'où un doré
+  // profond (#b45309, le --gold-deep du site) et des traits plus francs
+  // pour les marges, où il n'y a plus que ça à regarder.
+  const pointRgb = options.pointRgb || GOLD_RGB;
+  const pointRadiusMin = options.pointRadiusMin || 0.35;
+  const pointRadiusSpread = options.pointRadiusSpread || 1.3;
+  const linkWidth = options.linkWidth || 0.5;
+  const linkAlpha = options.linkAlpha || 0.4;
   const canvas = root.querySelector(canvasSelector);
   // L'élément observé pour savoir s'il faut animer : la section pour le
   // fond du globe, le canvas lui-même pour les marges (qui n'ont pas de
@@ -56,6 +69,10 @@ export function mountGlobeBg(root, options = {}) {
   let gridCols = 1;
   let gridRows = 1;
   let flashes = [];
+  // Déclaré avant resize(), qui le replace à chaque changement de taille :
+  // un const déclaré plus bas serait dans sa zone morte temporelle au
+  // premier appel, et même `typeof` y lève une ReferenceError.
+  let points = [];
 
   function rebuildGrid() {
     const cols = Math.round(cw / gridCell);
@@ -66,6 +83,8 @@ export function mountGlobeBg(root, options = {}) {
   }
 
   function resize() {
+    const prevW = cw;
+    const prevH = ch;
     const rect = canvas.getBoundingClientRect();
     // Math.max(1, NaN) === NaN (Math.max propage NaN au lieu de l'ignorer) :
     // on garde une valeur finie et positive quoi qu'il arrive, plutôt que
@@ -79,7 +98,20 @@ export function mountGlobeBg(root, options = {}) {
     canvas.height = Math.round(ch * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     rebuildGrid();
+    rescalePoints(prevW, prevH);
     if (reduceMotion) renderStatic();
+  }
+
+  // Replace les points proportionnellement quand le canvas change de
+  // taille. points n'existe pas encore au premier appel de resize()
+  // (déclaré plus bas) : le garde-fou sur `points` couvre ce cas.
+  function rescalePoints(prevW, prevH) {
+    if (!points.length || !prevW || !prevH) return;
+    if (prevW === cw && prevH === ch) return;
+    points.forEach((p) => {
+      p.x = (p.x / prevW) * cw;
+      p.y = (p.y / prevH) * ch;
+    });
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -89,15 +121,20 @@ export function mountGlobeBg(root, options = {}) {
   // pointArea : un point pour N pixels carrés, avec un plancher de 12 -
   // une bande étroite doit rester peuplée. Sans cette option, on garde
   // le compte fixe d'origine.
+  // pointMax : plafond indispensable, car la recherche de liaisons est en
+  // O(n²). Sur un écran de 1920 la marge fait 340px de large, soit 510
+  // points à raison d'un pour 600 px² - donc 130 000 calculs de distance
+  // par image et par marge, les deux marges tournant en parallèle. Le
+  // plafond ramène ça à 24 000.
   const pointCount = pointArea
-    ? Math.max(12, Math.round((cw * ch) / pointArea))
+    ? Math.min(options.pointMax || Infinity, Math.max(12, Math.round((cw * ch) / pointArea)))
     : POINT_COUNT;
-  const points = Array.from({ length: pointCount }, () => ({
+  points = Array.from({ length: pointCount }, () => ({
     x: Math.random() * cw,
     y: Math.random() * ch,
     vx: (Math.random() - 0.5) * 0.3,
     vy: (Math.random() - 0.5) * 0.3,
-    r: Math.random() * 1.3 + 0.35,
+    r: Math.random() * pointRadiusSpread + pointRadiusMin,
     o: Math.random() * pointAlphaSpread + pointAlphaBase,
   }));
 
@@ -130,7 +167,7 @@ export function mountGlobeBg(root, options = {}) {
   function drawPoint(p) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${GOLD_RGB},${p.o})`;
+    ctx.fillStyle = `rgba(${pointRgb},${p.o})`;
     ctx.fill();
   }
 
@@ -161,8 +198,8 @@ export function mountGlobeBg(root, options = {}) {
           ctx.beginPath();
           ctx.moveTo(points[i].x, points[i].y);
           ctx.lineTo(points[j].x, points[j].y);
-          ctx.strokeStyle = `rgba(${GOLD_RGB},${(1 - d / linkDist) * 0.4})`;
-          ctx.lineWidth = 0.5;
+          ctx.strokeStyle = `rgba(${pointRgb},${(1 - d / linkDist) * linkAlpha})`;
+          ctx.lineWidth = linkWidth;
           ctx.stroke();
         }
       }
@@ -229,15 +266,26 @@ export function mountGutterBg(root = document) {
       // Pas de grille ici : seulement les points reliés qui bougent
       // (2026-12-23). gridCell/gridAlpha n'ont donc plus d'objet.
       grid: false,
-      // Calibré pour une bande étroite, et redensifié depuis que la
-      // grille ne porte plus une partie de la présence visuelle : un
-      // point pour 700 px² (au lieu de 900) et une portée de liaison
-      // plus longue, pour que le maillage reste continu dans une bande
-      // d'une vingtaine de pixels de large.
-      linkDist: 70,
-      pointAlphaBase: 0.4,
-      pointAlphaSpread: 0.45,
-      pointArea: 700,
+      // Doré PROFOND (#b45309, --gold-deep) et non le doré clair de la
+      // section : sur fond blanc, #f59e0b à 40% d'opacité ne se voit
+      // pratiquement pas - c'est la grille qui portait tout, et une fois
+      // retirée il ne restait rien à l'écran. Points plus gros et
+      // liaisons plus franches pour la même raison : dans une bande de
+      // 20px, ces points sont le seul contenu.
+      pointRgb: "180,83,9",
+      pointRadiusMin: 1.1,
+      pointRadiusSpread: 1.4,
+      pointAlphaBase: 0.45,
+      pointAlphaSpread: 0.5,
+      linkWidth: 1,
+      linkAlpha: 0.6,
+      // Portée de liaison et densité calibrées pour que le maillage reste
+      // continu dans une bande d'une vingtaine de pixels de large (la
+      // marge vaut (largeur fenêtre - 1240) / 2 : 20px sur un écran de
+      // 1280, 100px sur 1440).
+      linkDist: 80,
+      pointArea: 600,
+      pointMax: 220,
     })
   );
   return function cleanup() {
