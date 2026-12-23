@@ -514,10 +514,20 @@ def create_onboarding_link(
     ).first()
     account = ensure_merchant_stripe_account(db, profile, workspace_user)
 
+    # profil.html, l'ancien tableau de bord pré-SPA, a été supprimé le
+    # 2026-12-23 : le marchand y atterrissait sur une page morte (et,
+    # depuis le port vers la SPA, sur une page dont les scripts étaient
+    # déjà en 404). On le ramène sur la sous-vue qui traite le sujet,
+    # "Compte Stripe Connect" - le slug "stripe" de SECTIONS dans
+    # spa/views/parametres.js, sur le schéma d'URL applicatif
+    # /dash/workspace/{id}/...
+    dashboard_url = (
+        f"https://app.xepay.finance/dash/workspace/{owner_id}/parametres/stripe"
+    )
     account_link = stripe.AccountLink.create(
         account=account.id,
-        refresh_url="https://app.xepay.finance/profil.html",
-        return_url="https://app.xepay.finance/profil.html",
+        refresh_url=dashboard_url,
+        return_url=dashboard_url,
         type="account_onboarding",
     )
 
