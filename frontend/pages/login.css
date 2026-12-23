@@ -201,11 +201,6 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
    inutilement un texte passé en minuscules (2026-12-23). */
 .card-sub { font-family:var(--font-m);font-size:12px;color:var(--muted2);letter-spacing:0;margin-top:5px; }
 [data-signup-only] .card-sub{margin-bottom:22px}
-.steps { display:flex;align-items:center;gap:6px; margin-bottom:22px;}
-.step-dot { width:6px;height:6px;border-radius:50%; background:var(--border);transition:all .3s;}
-.step-dot.active{background:var(--gold-deep);width:18px;border-radius:3px}
-.step-dot.done{background:var(--green)}
-.step-label{font-family:var(--font-m);font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.04em;margin-left:4px}
 
 .btn-google { width:100%;display:flex;align-items:center;justify-content:center;gap:10px; padding:8px 18px;border-radius:10px; background:var(--bg); border:1px solid var(--border); color:var(--text);font-size:13px;font-weight:700;font-family:var(--font-b); cursor:pointer;transition:all .25s;margin-bottom:20px;box-shadow:var(--shadow-sm);}
 .btn-google:hover{border-color:#c7cbd3;transform:translateY(-2px);box-shadow:var(--shadow-md)}
