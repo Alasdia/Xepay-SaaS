@@ -85,7 +85,7 @@ mark {
   mark,
   .page-rails::before, .page-rails::after,
   .sec-rule::before, .sec-rule::after,
-  .btn-primary, .btn-nav-primary { animation: none; }
+  .btn-primary { animation: none; }
 }
 
 /* ── NAV ── */
@@ -183,13 +183,25 @@ body.nav-dropdown-open footer {
   pointer-events: none;
   transition: filter 0.2s ease;
 }
-/* Même hauteur que les vrais boutons de l'app (.create-client-btn,
-   parametres.css) : 32px, radius 8px, padding horizontal 12px. */
-.btn-nav-outline { margin-left: 6px; height: 50%; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; border: none; background: rgba(255,255,255,0.6); color: #171310; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.2s;}
-.btn-nav-outline:hover { background: #ffffff; }
-.btn-nav-primary { height: 50%; margin-left: 14px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; background-color: rgba(180,83,9,0.55); border: none; color: #171310; font-size: 13px; font-weight: 700; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;}
-.btn-nav-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm);}
-nav:hover .btn-nav-primary { background-image: none; background-color: #ffffff; color: #171310; }
+/* Plus de boutons à droite de la barre, seulement des liens (demande du
+   2026-12-23). Les deux classes subsistent parce qu'elles sont écrites
+   dans les 18 coquilles HTML, mais elles ne portent plus ni fond, ni
+   bordure, ni arrondi, ni hauteur imposée - uniquement la couleur du
+   site au repos.
+   Au survol ils passent au blanc, comme les autres liens de la barre :
+   c'est `nav:hover` et non `a:hover` qui le déclenche, parce que le
+   survol repeint .nav-inner en rgba(180,83,9,0.7) - sur cette teinte, du
+   texte à la couleur du site serait illisible. Le lien survolé devient
+   donc blanc en même temps que ses voisins, ce qui est aussi le seul
+   rendu cohérent une fois la barre colorée. */
+.btn-nav-outline,
+.btn-nav-primary { margin-left: 14px; padding: 6px 4px; display: inline-flex; align-items: center; height: auto; background: none; background-image: none; border: none; border-radius: 0; color: var(--gold-deep); font-size: 13px; text-decoration: none; transition: color 0.2s ease; animation: none;}
+.btn-nav-outline { font-weight: 600; }
+/* "Créer un compte" reste l'action la plus engageante : une graisse de
+   plus la distingue, sans réintroduire de bouton. */
+.btn-nav-primary { font-weight: 700; }
+nav:hover .btn-nav-outline,
+nav:hover .btn-nav-primary { color: #ffffff; }
 .nav-hamburger { display: none; }
 /* Surcharge locale de responsive.css (partagé avec login/signup/pages
    légales, pensé pour un fond sombre) : couleurs ET gabarit du panneau
@@ -221,19 +233,16 @@ nav:hover .btn-nav-primary { background-image: none; background-color: #ffffff; 
   .nav-links .btn-nav-outline,
   .nav-links .btn-nav-primary { height: auto; margin-left: 0; }
 
-  .nav-links .btn-nav-outline { background-color: #ffffff; border: none; }
-  /* background-color et non le raccourci `background` : celui-ci
-     remettrait background-image à none et effacerait le balayage posé
-     plus haut sur .btn-nav-primary. Texte sombre, comme sur desktop :
-     sur ce fond clair le blanc tomberait sous 3:1. */
-  .nav-links .btn-nav-primary { background-color: rgba(180,83,9,0.55); border: none; color: #171310 !important; }
+  /* Mêmes liens que sur desktop : ni fond ni bordure, couleur du site.
+     Le tiroir est blanc, le survol y est traité par la règle générique
+     .nav-links a:hover juste en dessous. */
+  .nav-links .btn-nav-outline,
+  .nav-links .btn-nav-primary { background: none; border: none; color: var(--gold-deep) !important; }
 
   /* Teinte cyan de responsive.css (#00e5ff, hérité du thème sombre)
      remplacée par l'ambre de marque, avec un texte lisible dessus. */
   .nav-links a:hover,
   .nav-links a.active { background: var(--gold-wash) !important; color: var(--gold-deep) !important; }
-  .nav-links .btn-nav-outline:hover { background-color: var(--gold-wash) !important; color: var(--gold-deep) !important; }
-  .nav-links .btn-nav-primary:hover { background-color: rgba(180,83,9,0.7) !important; color: #171310 !important; }
 
   /* ======================================================================
      TIROIR DE NAVIGATION MOBILE
@@ -382,19 +391,19 @@ nav:hover .btn-nav-primary { background-image: none; background-color: #ffffff; 
    le parcours du balayage, creux comme pic.
    background-color sous le dégradé : filet de sécurité si l'image de
    fond ne peint pas (impression, image désactivée). */
-.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background-color: rgba(180,83,9,0.55); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm);}
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background-color: rgba(180,83,9,0.35); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm);}
 .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md);}
-.btn-primary, .btn-nav-primary {
+.btn-primary {
   background-image: linear-gradient(90deg,
-    rgba(180, 83, 9, 0.4) 0%,
-    rgba(180, 83, 9, 0.4) 28%,
-    rgba(180, 83, 9, 0.5) 38%,
-    rgba(180, 83, 9, 0.6) 44%,
-    rgba(180, 83, 9, 0.7) 50%,
-    rgba(180, 83, 9, 0.6) 56%,
-    rgba(180, 83, 9, 0.5) 62%,
-    rgba(180, 83, 9, 0.4) 72%,
-    rgba(180, 83, 9, 0.4) 100%);
+    rgba(180, 83, 9, 0.2) 0%,
+    rgba(180, 83, 9, 0.2) 28%,
+    rgba(180, 83, 9, 0.3) 38%,
+    rgba(180, 83, 9, 0.4) 44%,
+    rgba(180, 83, 9, 0.5) 50%,
+    rgba(180, 83, 9, 0.4) 56%,
+    rgba(180, 83, 9, 0.3) 62%,
+    rgba(180, 83, 9, 0.2) 72%,
+    rgba(180, 83, 9, 0.2) 100%);
   background-size: 180% auto;
   animation: mark-opacity-sweep 2.6s linear infinite;
 }
@@ -787,7 +796,7 @@ footer .logo { font-size: 18px; }
 .sf-brand .logo-lockup { margin-bottom: 10px; }
 .sf-brand .logo { font-size: 21px; font-weight: 400; letter-spacing: -0.03em; color: var(--gold-deep); }
 .sf-brand .logo span { color: var(--gold-deep); }
-.sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--muted); max-width: 220px; }
+.sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--gold-deep); max-width: 220px; }
 .sf-col { display: flex; flex-direction: column; gap: 11px; }
 .sf-col-title { font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 .sf-col a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
