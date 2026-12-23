@@ -8,6 +8,9 @@ const GRID_RGB = "15,17,21"; // --text, très atténué : fond clair ici, pas so
 const GRID_CELL = 60;
 const POINT_COUNT = 70;
 const LINK_DIST = 100;
+const GRID_ALPHA = 0.09;
+const POINT_ALPHA_BASE = 0.3;
+const POINT_ALPHA_SPREAD = 0.45;
 
 // Généralisé le 2026-12-22 : la même animation est aussi demandée dans
 // les marges latérales de toutes les vues marketing (de part et d'autre
@@ -17,6 +20,19 @@ const LINK_DIST = 100;
 export function mountGlobeBg(root, options = {}) {
   const canvasSelector = options.canvasSelector || "[data-globe-bg-canvas]";
   const sectionSelector = options.sectionSelector || ".globe-section";
+  // Réglages de densité par instance : les valeurs d'origine sont
+  // calibrées pour une large section. Dans une bande étroite (les marges
+  // font (largeur fenêtre - 1240) / 2, soit une vingtaine de pixels sur
+  // un écran de 1280), une maille de 60px ne produit qu'UNE colonne de
+  // grille à 9% d'opacité - donc rien de visible. D'où une maille, une
+  // portée de liaison et des opacités réglables, et un nombre de points
+  // déduit de l'aire réelle plutôt que fixé à 70.
+  const gridCell = options.gridCell || GRID_CELL;
+  const linkDist = options.linkDist || LINK_DIST;
+  const gridAlpha = options.gridAlpha || GRID_ALPHA;
+  const pointAlphaBase = options.pointAlphaBase || POINT_ALPHA_BASE;
+  const pointAlphaSpread = options.pointAlphaSpread || POINT_ALPHA_SPREAD;
+  const pointArea = options.pointArea || 0;
   const canvas = root.querySelector(canvasSelector);
   // L'élément observé pour savoir s'il faut animer : la section pour le
   // fond du globe, le canvas lui-même pour les marges (qui n'ont pas de
@@ -34,8 +50,8 @@ export function mountGlobeBg(root, options = {}) {
   let flashes = [];
 
   function rebuildGrid() {
-    const cols = Math.round(cw / GRID_CELL);
-    const rows = Math.round(ch / GRID_CELL);
+    const cols = Math.round(cw / gridCell);
+    const rows = Math.round(ch / gridCell);
     gridCols = Number.isFinite(cols) && cols > 0 ? cols : 1;
     gridRows = Number.isFinite(rows) && rows > 0 ? rows : 1;
     flashes = Array.from({ length: gridCols * gridRows }, () => 0);
@@ -62,19 +78,25 @@ export function mountGlobeBg(root, options = {}) {
   resizeObserver.observe(canvas);
   resize();
 
-  const points = Array.from({ length: POINT_COUNT }, () => ({
+  // pointArea : un point pour N pixels carrés, avec un plancher de 12 -
+  // une bande étroite doit rester peuplée. Sans cette option, on garde
+  // le compte fixe d'origine.
+  const pointCount = pointArea
+    ? Math.max(12, Math.round((cw * ch) / pointArea))
+    : POINT_COUNT;
+  const points = Array.from({ length: pointCount }, () => ({
     x: Math.random() * cw,
     y: Math.random() * ch,
     vx: (Math.random() - 0.5) * 0.3,
     vy: (Math.random() - 0.5) * 0.3,
     r: Math.random() * 1.3 + 0.35,
-    o: Math.random() * 0.45 + 0.3,
+    o: Math.random() * pointAlphaSpread + pointAlphaBase,
   }));
 
   function drawGrid() {
     const cellW = cw / gridCols;
     const cellH = ch / gridRows;
-    ctx.strokeStyle = `rgba(${GRID_RGB},0.09)`;
+    ctx.strokeStyle = `rgba(${GRID_RGB},${gridAlpha})`;
     ctx.lineWidth = 0.5;
     for (let c = 0; c <= gridCols; c++) {
       ctx.beginPath();
@@ -127,11 +149,11 @@ export function mountGlobeBg(root, options = {}) {
         const dx = points[i].x - points[j].x;
         const dy = points[i].y - points[j].y;
         const d = Math.sqrt(dx * dx + dy * dy);
-        if (d < LINK_DIST) {
+        if (d < linkDist) {
           ctx.beginPath();
           ctx.moveTo(points[i].x, points[i].y);
           ctx.lineTo(points[j].x, points[j].y);
-          ctx.strokeStyle = `rgba(${GOLD_RGB},${(1 - d / LINK_DIST) * 0.4})`;
+          ctx.strokeStyle = `rgba(${GOLD_RGB},${(1 - d / linkDist) * 0.4})`;
           ctx.lineWidth = 0.5;
           ctx.stroke();
         }
@@ -196,6 +218,15 @@ export function mountGutterBg(root = document) {
     mountGlobeBg(root, {
       canvasSelector: `[data-gutter-bg="${side}"]`,
       sectionSelector: null,
+      // Calibré pour une bande étroite : maille et portée de liaison
+      // resserrées, densité déduite de l'aire, opacités relevées pour
+      // rester lisible sur fond blanc.
+      gridCell: 22,
+      linkDist: 58,
+      gridAlpha: 0.16,
+      pointAlphaBase: 0.4,
+      pointAlphaSpread: 0.45,
+      pointArea: 900,
     })
   );
   return function cleanup() {
