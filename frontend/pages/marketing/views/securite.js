@@ -8,6 +8,15 @@ export function render() {
   <p>La sécurité n'est pas une option chez Xepay — c'est la base sur laquelle tout le reste est construit.</p>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil, Tarif et
+     Fonctionnalités (page-rails, tracées au bord du conteneur 1240px du
+     site). Les intitulés encadrés (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Nos garanties</span></div>
+
 <div class="feat-grid">
   <div class="feat-card reveal">
     <div class="section-tag">Paiements</div>
@@ -44,6 +53,7 @@ export function render() {
 <div class="disclaimer-strip reveal">
   <div>🔒</div>
   <div><strong>Une faille à signaler ?</strong> Écrivez-nous directement à <a href="mailto:support@alasdia.com">support@alasdia.com</a> — nous traitons chaque signalement avec sérieux et rapidité.</div>
+</div>
 </div>
 `;
 }

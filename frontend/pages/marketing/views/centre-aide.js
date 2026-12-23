@@ -8,6 +8,15 @@ export function render() {
   <p>Les réponses aux questions les plus courantes — et un contact direct si vous n'y trouvez pas la vôtre.</p>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil, Tarif et
+     Fonctionnalités (page-rails, tracées au bord du conteneur 1240px du
+     site). Les intitulés encadrés (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Questions fréquentes</span></div>
+
 <section class="faq-section reveal">
   <div class="section-tag">Démarrage</div>
   <details class="faq-item" open>
@@ -55,6 +64,7 @@ export function render() {
 <div class="disclaimer-strip reveal">
   <div>💬</div>
   <div><strong>Votre question n'est pas listée ?</strong> Écrivez-nous à <a href="mailto:support@alasdia.com">support@alasdia.com</a>, nous répondons personnellement.</div>
+</div>
 </div>
 `;
 }
