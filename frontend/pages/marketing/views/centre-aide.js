@@ -38,13 +38,13 @@ export function render() {
   </details>
   <details class="faq-item">
     <summary>Quelle commission Xepay applique-t-elle ?</summary>
-    <p>Une commission dégressive de 6% à 3% selon votre volume mensuel encaissé — voir la page Tarifs pour le barème complet.</p>
+    <p>Une commission dégressive de 3% à 1,5% selon votre volume mensuel encaissé, plus 0,05 $ par transaction — voir la page Tarifs pour le barème complet et les frais Stripe qui s'y ajoutent.</p>
   </details>
 
   <div class="section-tag" style="margin-top:32px;">Compte & sécurité</div>
   <details class="faq-item">
     <summary>Puis-je ajouter des membres à mon équipe ?</summary>
-    <p>Oui, à partir du plan Business, avec des rôles et permissions configurables depuis vos paramètres.</p>
+    <p>Oui, sur tout compte Xepay, sans condition : invitez vos collaborateurs depuis Paramètres → Équipe et sécurité, avec des rôles (Propriétaire, Admin, Manager, Membre, Lecteur) et des permissions configurables capacité par capacité.</p>
   </details>
   <details class="faq-item">
     <summary>Comment activer la double authentification (2FA) ?</summary>

@@ -37,7 +37,7 @@ export function render() {
   <div class="feat-card reveal">
     <div class="section-tag">Équipe & rôles</div>
     <h3>Permissions granulaires</h3>
-    <p class="fc-sub">Sur le plan Business, définissez précisément qui, dans votre équipe, peut voir les paiements, déclencher un retrait ou gérer la configuration — rien par défaut, tout est explicite.</p>
+    <p class="fc-sub">Définissez précisément qui, dans votre équipe, peut voir les paiements, déclencher un retrait ou gérer la configuration — le propriétaire du compte règle chaque capacité rôle par rôle, rien n'est implicite.</p>
   </div>
 </div>
 

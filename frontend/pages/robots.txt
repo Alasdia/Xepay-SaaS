@@ -6,5 +6,12 @@ Disallow: /profil.html
 Disallow: /transactions.html
 Disallow: /liens.html
 Disallow: /report.html
+# Anciennes pages marketing pré-SPA, sans lien entrant mais toujours
+# servies à leur chemin : elles annoncent un barème 6%-3% et des
+# abonnements Free/Pro/Business retirés depuis. Le contenu à jour est
+# en /tarif et /fonctionnalite (réécrits vers seo/).
+Disallow: /tarif.html
+Disallow: /fonctionnalite.html
+Disallow: /API.html
 
 Sitemap: https://www.xepay.finance/sitemap.xml

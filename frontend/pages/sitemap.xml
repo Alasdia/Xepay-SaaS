@@ -9,6 +9,9 @@
   <url><loc>https://www.xepay.finance/centre-aide</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.xepay.finance/securite</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.xepay.finance/presse</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://www.xepay.finance/carrieres</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://www.xepay.finance/blog</loc><changefreq>weekly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://www.xepay.finance/statut</loc><changefreq>daily</changefreq><priority>0.4</priority></url>
   <url><loc>https://www.xepay.finance/mentions-legales</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url>
     <loc>https://www.xepay.finance/politique-confidentialite</loc>
