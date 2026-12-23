@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tarifs et offres | Xepay</title>
-<meta name="description" content="Consultez les offres Xepay et choisissez les outils de paiement et de gestion adaptés à votre activité.">
+<title>Tarifs — Commission de 3% à 1,5% | Xepay</title>
+<meta name="description" content="Commission Xepay dégressive de 3% à 1,5% selon votre volume mensuel, plus 0,05 $ par transaction. Frais Stripe détaillés par moyen d'encaissement.">
 <link rel="canonical" href="https://www.xepay.finance/tarif">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
@@ -141,146 +141,283 @@
 <!-- ─── VUE COURANTE (remplie par le routeur SPA) ─── -->
 <main id="marketing-view">
 <section class="page-hero reveal">
-  <div class="eyebrow">Tarifs transparents</div>
-  <h1>Simple. <mark>Transparent</mark>.</h1>
-  <p>Une commission unique sur les paiements réussis. Des plans SaaS pour centraliser, piloter et automatiser vos opérations.</p>
+  <div class="eyebrow">Tarifs</div>
+  <h1>Vous payez <mark>quand vous encaissez</mark>. Jamais avant.</h1>
+  <p>Pas d'abonnement, pas de frais d'ouverture, pas d'engagement de durée. Deux lignes seulement sur chaque paiement — la commission Xepay et les frais de traitement Stripe. Les voici en entier, y compris celles que nous ne touchons pas.</p>
 </section>
 
-<div class="arch-flow reveal">
-  <div class="arch-node"><div class="arch-icon">🏪</div><div class="arch-name">MARCHAND</div><div class="arch-desc">Vous — votre business, vos clients</div></div>
-  <div class="arch-arrow">→</div>
-  <div class="arch-node highlight"><div class="arch-icon">⚡</div><div class="arch-name">XEPAY</div><div class="arch-desc">Dashboard · Liens · Commerce · Webhooks</div></div>
-  <div class="arch-arrow">→</div>
-  <div class="arch-node"><div class="arch-icon">🔷</div><div class="arch-name">STRIPE CONNECT</div><div class="arch-desc">Votre compte individuel — fonds non détenus par Xepay</div></div>
-  <div class="arch-arrow">→</div>
-  <div class="arch-node"><div class="arch-icon">🌍</div><div class="arch-name">PAIEMENTS</div><div class="arch-desc">USD · EUR · XOF · 140+ pays</div></div>
-</div>
+<!-- ─── LIGNES LATÉRALES : mêmes repères que la vue Accueil (page-rails,
+     tracées au bord du conteneur 1240px du site) - les sections de cette
+     page étaient à 1000px, d'où l'impression de contenu resserré au
+     centre. ─── -->
+<div class="page-rails">
+
+<section class="pricing-model reveal">
+  <div class="pm-card">
+    <div class="pm-label">Ce que Xepay prélève</div>
+    <div class="pm-rate">3% → 1,5%<span class="pm-plus">+ 0,05 $</span></div>
+    <p class="pm-desc">Dégressif selon votre volume encaissé dans le mois, plus une part fixe de 0,05 $ par transaction. C'est notre <strong>seule</strong> source de revenus : aucun abonnement, aucun frais de dossier, aucune facturation à la fonctionnalité.</p>
+  </div>
+  <div class="pm-card pm-card-alt">
+    <div class="pm-label">Ce que Stripe prélève</div>
+    <div class="pm-rate">2,9%<span class="pm-plus">+ 0,30 $</span></div>
+    <p class="pm-desc">Tarif d'un paiement par <strong>carte</strong>, retenu par Stripe directement sur votre compte connecté — nous ne l'encaissons pas et nous ne le margeons pas. Il change selon le moyen de paiement utilisé par votre client, la provenance de sa carte et l'outil d'encaissement : tout est détaillé plus bas.</p>
+  </div>
+</section>
 
 <div class="disclaimer-strip reveal">
   <div>ℹ️</div>
-  <div><strong>Xepay n'est pas une banque et ne détient aucun fonds.</strong>Chaque marchand dispose de son propre compte Stripe Connect. Xepay est une couche SaaS qui centralise la gestion, le monitoring et l'automatisation de vos opérations — les paiements sont intégralement traités et sécurisés par Stripe.</div>
+  <div><strong>Xepay n'est pas une banque et ne détient aucun fonds.</strong>Chaque marchand dispose de son propre compte Stripe Connect, à son nom. Les paiements sont traités, sécurisés et conservés par Stripe. Xepay est la couche de gestion au-dessus : dashboard, liens, facturation, équipe, automatisations.</div>
 </div>
 
+<div class="sec-rule reveal"><span>Commission Xepay</span></div>
+
 <section class="commission-section reveal">
-  <div class="commission-card">
-    <div class="comm-rate">6% → 3%</div>
-    <div class="comm-rate-label">Commission dégressive selon votre volume</div>
-    <h3>Plus vous encaissez, <mark>moins vous payez</mark>.</h3>
-    <p>Votre commission baisse automatiquement avec votre volume encaissé chaque mois — 6% pour démarrer, jusqu'à 3% sur les plus gros volumes. Elle couvre l'intégralité des frais (Stripe Connect inclus). Vous ne payez que lorsqu'un paiement est encaissé.</p>
-    <div class="comm-breakdown">
-      <div class="cb-row"><div class="cb-dot" style="background:#6366f1"></div><div class="cb-label">0 – 5 000 $ encaissés / mois</div><div class="cb-value" style="color:#6366f1">6%</div></div>
-      <div class="cb-row"><div class="cb-dot" style="background:var(--gold)"></div><div class="cb-label">5 000 – 20 000 $ / mois</div><div class="cb-value" style="color:var(--gold-deep)">5%</div></div>
-      <div class="cb-row"><div class="cb-dot" style="background:#f59e0b"></div><div class="cb-label">20 000 – 75 000 $ / mois</div><div class="cb-value" style="color:#b45309">4%</div></div>
-      <div class="cb-row" style="border-bottom:none"><div class="cb-dot" style="background:var(--green)"></div><div class="cb-label">75 000 $+ / mois</div><div class="cb-value" style="color:var(--green)">3%</div></div>
+  <h2 class="sec-title">Votre taux baisse pendant que vous grandissez.</h2>
+  <p class="sec-sub">Quatre paliers, franchis automatiquement, sans contrat à renégocier ni palier à demander. Le taux change dans le mois, dès que le volume est atteint.</p>
+
+  <div class="tier-list">
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">3%</div>
+        <div class="tier-range">0 – 5 000 $ encaissés dans le mois</div>
+      </div>
+      <p class="tier-story">Vos premières ventes. Le taux de départ s'applique sans condition : pas de volume minimum à justifier, pas de validation à obtenir, pas de carte bancaire à déposer pour ouvrir le compte.</p>
     </div>
-    <p style="font-size:12px;">Palier par palier, comme une tranche d'impôt : seul le montant au-dessus d'un seuil profite du taux inférieur — jamais de recalcul rétroactif sur ce qui est déjà encaissé.</p>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">2,5%</div>
+        <div class="tier-range">5 000 – 20 000 $</div>
+      </div>
+      <p class="tier-story">Votre activité est lancée et vos encaissements deviennent réguliers. Le palier bascule le mois même où vous franchissez les 5 000 $ — rien à signaler, rien à activer.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">2%</div>
+        <div class="tier-range">20 000 – 75 000 $</div>
+      </div>
+      <p class="tier-story">Plus de 240 000 $ par an. À ce niveau chaque demi-point se compte en salaires : passer de 2,5% à 2% sur 20 000 $, c'est 100 $ récupérés chaque mois.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,5%</div>
+        <div class="tier-range">75 000 $ et plus</div>
+      </div>
+      <p class="tier-story">Notre taux plancher : la moitié du taux de départ. Atteint par le volume seul, sans engagement annuel et sans passer par un commercial.</p>
+    </div>
+  </div>
+
+  <p class="sec-note">Les paliers fonctionnent comme des tranches d'impôt. Si vous encaissez 25 000 $ ce mois-ci, les 5 000 premiers restent à 3%, les 15 000 suivants à 2,5%, et seuls les 5 000 derniers passent à 2%. Jamais de recalcul rétroactif sur ce qui est déjà encaissé, et le compteur repart à zéro le 1<sup>er</sup> de chaque mois.</p>
+</section>
+
+<section class="calc-section reveal">
+  <div class="calc-card">
+    <div class="calc-head">Un paiement de 1 000 $ par carte, encaissé via un lien, au taux de départ</div>
+    <div class="calc-line"><span>Frais Stripe <em>2,9% + 0,30 $</em></span><strong>− 29,30 $</strong></div>
+    <div class="calc-line"><span>Commission Xepay <em>3% + 0,05 $</em></span><strong>− 30,05 $</strong></div>
+    <div class="calc-line total"><span>Vous recevez</span><strong>940,65 $</strong></div>
+    <div class="calc-foot">Le même paiement, une fois au palier 1,5% : <strong>955,65 $</strong>. Seul le taux Xepay bouge — les frais Stripe, eux, ne dépendent pas de votre volume.</div>
   </div>
 </section>
 
-<section class="plans-section reveal">
-  <div class="plans-header">
-    <div class="section-tag">Abonnements SaaS</div>
-    <h2>Choisissez votre plan de gestion</h2>
-    <p>La commission dégressive (6% à 3% selon votre volume, voir ci-dessus) s'applique à tous les plans. L'abonnement détermine vos outils de gestion et vos limites opérationnelles.</p>
+<section class="method-section reveal">
+  <div class="method-block">
+    <div class="mb-main">
+      <div class="mb-top">
+        <div class="mb-titles">
+          <div class="mb-tag">Lien de paiement</div>
+          <h2>Le moins cher, et le plus rapide à mettre en place.</h2>
+        </div>
+        <div class="mb-rate">2,9% + 0,30 $<span>aucun supplément Stripe</span></div>
+      </div>
+      <div class="mb-body">
+        <div class="mb-inner">
+          <p>Vous créez le lien, vous l'envoyez, le client paie. Il n'a ni compte à créer, ni application à installer. Stripe ne facture ici que son tarif de traitement : rien de plus pour le lien lui-même, parce qu'il n'y a aucune mécanique à faire tourner derrière — pas d'échéancier, pas de relance, pas de document à produire.</p>
+          <ul class="fc-list">
+            <li>Vente ponctuelle, acompte, commande reçue par WhatsApp ou Instagram</li>
+            <li>Montant fixe ou libre, expiration configurable</li>
+            <li>Sur 1 000 $ encaissés : 29,30 $ de frais Stripe</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="mb-side"><div class="mb-inner"></div></div>
   </div>
-  <div class="plans-grid">
-    <div class="plan-card">
-      <div class="plan-name">Free</div>
-      <div class="plan-price"><span class="amount">0</span><span class="period">XOF / mois</span></div>
-      <div class="plan-price-note">+ 6% à 3% selon volume</div>
-      <ul class="plan-features">
-        <li><span class="pf-check">✓</span>Liens de paiement — jusqu'à 10 actifs</li>
-        <li><span class="pf-check">✓</span>Dashboard temps réel</li>
-        <li><span class="pf-check">✓</span>Notifications email</li>
-        <li class="pf-off"><span class="pf-check pf-check-off">—</span>Historique des transactions</li>
-        <li class="pf-off"><span class="pf-check pf-check-off">—</span>Webhooks & export CSV</li>
-        <li class="pf-off"><span class="pf-check pf-check-off">—</span>Multi-utilisateurs</li>
-      </ul>
-      <a href="/signup" class="plan-cta ghost">Commencer gratuitement</a>
+
+  <div class="method-block">
+    <div class="mb-main">
+      <div class="mb-top">
+        <div class="mb-titles">
+          <div class="mb-tag">Abonnement</div>
+          <h2>0,7% de plus, pour ne plus jamais relancer un client.</h2>
+        </div>
+        <div class="mb-rate">2,9% + 0,30 $<span>+ 0,7%</span></div>
+      </div>
+      <div class="mb-body">
+        <div class="mb-inner">
+          <p>Stripe facture ce supplément parce qu'il prend en charge toute la récurrence à votre place : prélèvement au bon jour, nouvelle tentative après un échec de carte, relance des cartes qui arrivent à expiration, prorata quand un client change de formule en cours de mois. Sans ça, il faudrait courir après chaque échéance à la main.</p>
+          <ul class="fc-list">
+            <li>Forfait mensuel ou annuel, maintenance, service récurrent</li>
+            <li>Sur un abonnement de 100 $ : 3,90 $ de frais Stripe, contre 3,20 $ pour un lien</li>
+            <li>Le supplément ne porte que sur les paiements d'abonnement, pas sur le reste de votre activité</li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <div class="plan-card pro">
-      <div class="plan-pro-badge">POPULAIRE</div>
-      <div class="plan-name">Pro</div>
-      <div class="plan-price"><span class="amount">15 500</span><span class="period">XOF / mois</span></div>
-      <div class="plan-price-note">+ 6% à 3% selon volume</div>
-      <ul class="plan-features">
-        <li><span class="pf-check">✓</span>Liens de paiement — jusqu'à 100 actifs</li>
-        <li><span class="pf-check">✓</span>Historique complet des transactions</li>
-        <li><span class="pf-check">✓</span>Statistiques avancées & export CSV</li>
-        <li><span class="pf-check">✓</span>Webhooks pour vos intégrations</li>
-        <li class="pf-off"><span class="pf-check pf-check-off">—</span>Multi-utilisateurs</li>
-      </ul>
-      <a href="/signup" class="plan-cta primary">Passer au Pro →</a>
+    <div class="mb-side"><div class="mb-inner"></div></div>
+  </div>
+
+  <div class="method-block">
+    <div class="mb-main">
+      <div class="mb-top">
+        <div class="mb-titles">
+          <div class="mb-tag">Facture</div>
+          <h2>0,4% de plus, pour un document qui tient devant un comptable.</h2>
+        </div>
+        <div class="mb-rate">2,9% + 0,30 $<span>+ 0,4%</span></div>
+      </div>
+      <div class="mb-body">
+        <div class="mb-inner">
+          <p>C'est l'outil du B2B : numérotation séquentielle, PDF conforme, page de paiement hébergée, relances automatiques avant et après l'échéance, statut payée / en retard suivi pour vous. Votre client professionnel reçoit un document opposable et paie à 30 jours — vous, vous savez exactement où en est chaque facture.</p>
+          <ul class="fc-list">
+            <li>Prestation sur devis, client professionnel, paiement à échéance</li>
+            <li>Sur une facture de 2 500 $ : 82,80 $ de frais Stripe</li>
+            <li>Moins cher qu'un abonnement (0,4% contre 0,7%) : il n'y a pas de cycle à gérer dans la durée</li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <div class="plan-card">
-      <div class="plan-name">Business</div>
-      <div class="plan-price"><span class="amount">36 000</span><span class="period">XOF / mois</span></div>
-      <div class="plan-price-note">+ 6% à 3% selon volume</div>
-      <ul class="plan-features">
-        <li><span class="pf-check">✓</span>Liens de paiement illimités</li>
-        <li><span class="pf-check">✓</span>Tout le plan Pro inclus</li>
-        <li><span class="pf-check">✓</span>Multi-utilisateurs & rôles</li>
-        <li><span class="pf-check">✓</span>Volumes élevés, support prioritaire</li>
-        <li><span class="pf-check">✓</span>KYB entreprise accompagné</li>
-      </ul>
-      <a href="/signup" class="plan-cta ghost">Choisir Business →</a>
-    </div>
+    <div class="mb-side"><div class="mb-inner"></div></div>
   </div>
 </section>
 
-<section class="compare-section reveal">
-  <table class="compare-table">
-    <thead><tr><th>Fonctionnalité</th><th>Free</th><th>Pro</th><th>Business</th></tr></thead>
-    <tbody>
-      <tr class="cat-row"><td colspan="4">Paiements</td></tr>
-      <tr><td>Commission par paiement</td><td>6% → 3%</td><td>6% → 3%</td><td>6% → 3%</td></tr>
-      <tr><td>Liens de paiement actifs</td><td>10 max</td><td>100 max</td><td>Illimité</td></tr>
-      <tr><td>Devises (XOF, USD, EUR)</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-      <tr class="cat-row"><td colspan="4">Dashboard & monitoring</td></tr>
-      <tr><td>Historique des transactions</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-      <tr><td>Statistiques avancées & export CSV</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-      <tr><td>Webhooks</td><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
-      <tr class="cat-row"><td colspan="4">Équipe & sécurité</td></tr>
-      <tr><td>Multi-utilisateurs & rôles</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
-      <tr><td>Support prioritaire</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
-    </tbody>
-  </table>
+<div class="sec-rule reveal"><span>Carte de votre client</span></div>
+
+<section class="commission-section reveal">
+  <h2 class="sec-title">Deux suppléments ne dépendent ni de nous, ni de Stripe.</h2>
+  <p class="sec-sub">Le tarif de 2,9% + 0,30 $ vaut pour une carte émise dans le même pays que votre compte. Au-delà, ce sont les réseaux bancaires qui facturent — Stripe ne fait que répercuter.</p>
+
+  <div class="tier-list">
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">+1,5%</div>
+        <div class="tier-range">Carte internationale</div>
+      </div>
+      <p class="tier-story">La banque émettrice étrangère facture plus cher l'autorisation et porte un risque de fraude plus élevé. Ce supplément est le même chez tous les prestataires de paiement sérieux — personne ne l'absorbe.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">+1%</div>
+        <div class="tier-range">Conversion de devise</div>
+      </div>
+      <p class="tier-story">Votre client paie dans une devise, votre compte est réglé dans une autre. Le taux appliqué est le taux du marché au moment du paiement, ce 1% étant le coût de l'opération de change elle-même.</p>
+    </div>
+  </div>
+
+  <p class="sec-note">Concrètement : une carte américaine sur un compte américain, c'est 2,9% + 0,30 $. La même somme payée par une carte européenne en euros, convertie en dollars, c'est 2,9% + 1,5% + 1% + 0,30 $ — soit 5,4% + 0,30 $ sur ce paiement précis. Un détail qui compte quand une partie de votre clientèle est à l'étranger.</p>
 </section>
+
+<div class="sec-rule reveal"><span>Autres moyens de paiement</span></div>
+
+<section class="commission-section reveal">
+  <h2 class="sec-title">La carte n'est pas le moyen le plus cher. Ni le moins cher.</h2>
+  <p class="sec-sub">Vos clients ne paient pas tous par carte. Chaque moyen activé sur votre compte a son propre tarif Stripe, et les écarts sont considérables — du simple forfait de 0,80 $ au paiement fractionné à 6%. Savoir lequel privilégier sur une grosse facture change réellement ce que vous encaissez.</p>
+
+  <div class="tier-list">
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">0,80 $</div>
+        <div class="tier-range">iDEAL / Wero — Pays-Bas</div>
+      </div>
+      <p class="tier-story">Un forfait fixe, sans aucun pourcentage : le tarif ne bouge pas, que la facture soit de 50 $ ou de 50 000 $. De loin le moyen le plus avantageux sur les gros montants — à proposer en priorité à un client néerlandais.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,4% + 0,30 $</div>
+        <div class="tier-range">Bancontact — Belgique</div>
+      </div>
+      <p class="tier-story">Moitié moins cher que la carte. C'est le moyen de paiement dominant en Belgique : le proposer n'est pas seulement une question de confort client, c'est aussi une économie sur chaque encaissement.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,6% + 0,30 $</div>
+        <div class="tier-range">EPS — Autriche</div>
+      </div>
+      <p class="tier-story">Virement bancaire instantané autrichien, également moins cher que la carte. Paiement confirmé immédiatement, sans risque d'impayé ultérieur comme sur un prélèvement.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">1,9% + 0,30 $</div>
+        <div class="tier-range">BLIK — Pologne</div>
+      </div>
+      <p class="tier-story">Paiement par code à usage unique généré dans l'application bancaire du client. Toujours en dessous du tarif carte, et très largement utilisé en Pologne.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">2,9% + 0,30 $</div>
+        <div class="tier-range">Carte, Link, Cash App Pay</div>
+      </div>
+      <p class="tier-story">Le tarif de référence. Link réutilise une carte déjà enregistrée chez Stripe et Cash App Pay s'adresse au marché américain : dans les deux cas, le coût reste celui d'un paiement par carte.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">5,99% + 0,30 $</div>
+        <div class="tier-range">Klarna — paiement en plusieurs fois</div>
+      </div>
+      <p class="tier-story">Le client règle en trois ou quatre fois, vous êtes payé immédiatement et en totalité : Stripe et Klarna portent le risque d'impayé à votre place, et c'est ce que ce tarif achète. À noter, il tombe à 2,99% + 0,45 $ pour un compte en zone euro.</p>
+    </div>
+    <div class="tier-row">
+      <div class="tier-main">
+        <div class="tier-rate">6% + 0,30 $</div>
+        <div class="tier-range">Affirm — paiement fractionné</div>
+      </div>
+      <p class="tier-story">Même principe que Klarna, sur le marché américain, pour des paniers généralement plus élevés. C'est le moyen le plus cher de la liste : à réserver aux ventes qui ne se feraient pas sans facilité de paiement.</p>
+    </div>
+  </div>
+
+  <p class="sec-note">La même facture de <strong>2 500 $</strong> ne vous coûte pas du tout la même chose selon le moyen utilisé : <strong>0,80 $</strong> en iDEAL, <strong>35,30 $</strong> en Bancontact, <strong>72,80 $</strong> par carte, <strong>150,30 $</strong> en Affirm. Soit un écart de 1 à 188 entre les deux extrêmes, sur un encaissement identique. PayNow (Singapour) et PromptPay (Thaïlande), également activés, n'ont pas de tarif publié par Stripe — il faut le leur demander directement.</p>
+</section>
+
+<div class="sec-rule reveal"><span>Questions fréquentes</span></div>
 
 <section class="faq-section reveal">
-  <div class="section-tag">FAQ</div>
   <details class="faq-item" open>
+    <summary>Pourquoi deux lignes de frais plutôt qu'un seul taux global ?</summary>
+    <p>Parce que nous ne prélevons pas les frais Stripe à votre place : Stripe les retient directement sur votre compte connecté, nous n'y touchons pas. Annoncer un taux unique nous obligerait à prendre une marge de sécurité sur des frais que nous ne contrôlons pas (une carte internationale coûte 1,5% de plus, une conversion 1% de plus) — et c'est vous qui paieriez cette marge, sur chaque paiement, y compris ceux qui n'en relèvent pas.</p>
+  </details>
+  <details class="faq-item">
     <summary>Est-ce que Xepay détient mes fonds ?</summary>
-    <p>Non. Xepay ne détient aucun fonds. Chaque marchand dispose de son propre compte Stripe Connect. Les paiements sont traités et conservés par Stripe directement. Xepay intervient uniquement comme couche de gestion et d'automatisation au-dessus de Stripe.</p>
+    <p>Non, à aucun moment. Chaque marchand dispose de son propre compte Stripe Connect, ouvert à son nom. Les paiements sont traités et conservés par Stripe, et vos retraits partent de ce compte vers votre banque. Xepay n'a jamais la main sur l'argent — uniquement sur la gestion, le suivi et l'automatisation au-dessus.</p>
   </details>
   <details class="faq-item">
-    <summary>Que couvre la commission, et pourquoi baisse-t-elle ?</summary>
-    <p>Elle couvre l'intégralité des frais : frais Stripe Connect, l'application fee Xepay, ainsi que la marge opérationnelle. Elle commence à 6% puis baisse automatiquement avec votre volume encaissé chaque mois, palier par palier comme une tranche d'impôt.</p>
+    <summary>Que se passe-t-il quand je franchis un palier en cours de mois ?</summary>
+    <p>Le taux bascule immédiatement pour la suite du mois, sans action de votre part. Les paiements déjà encaissés au palier précédent ne sont pas recalculés — ni en votre faveur, ni en la nôtre. Le compteur de volume repart à zéro le 1<sup>er</sup> de chaque mois, et vous repartez donc au taux de départ, puis redescendez au fil de vos encaissements.</p>
   </details>
   <details class="faq-item">
-    <summary>Dois-je payer l'abonnement ET la commission ?</summary>
-    <p>Oui, les deux sont indépendants. L'abonnement SaaS détermine vos outils de gestion et vos limites. La commission s'applique à chaque paiement réussi, quel que soit votre plan. Le plan Free est gratuit — vous ne payez que la commission.</p>
+    <summary>Et sur un remboursement ?</summary>
+    <p>Stripe ne restitue pas ses frais de traitement sur un paiement remboursé, et la commission Xepay n'est pas rendue non plus — elle porte sur l'encaissement, qui a bien eu lieu. Au moment de rembourser, vous choisissez explicitement : rendre le montant brut (votre solde absorbe alors la commission non restituée) ou rendre le net réellement reçu. Rien n'est décidé à votre place.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Les frais Stripe sont-ils identiques pour tous les moyens de paiement ?</summary>
+    <p>Non, et les écarts sont importants : de 0,80 $ forfaitaires en iDEAL à 6% + 0,30 $ en Affirm, en passant par 1,4% + 0,30 $ en Bancontact. Le détail de chaque moyen activé sur votre compte est listé plus haut. Un virement bancaire américain (ACH) est par ailleurs à 0,8%, plafonné à 5 $. Le montant exact prélevé apparaît de toute façon sur chaque transaction dans votre dashboard.</p>
   </details>
   <details class="faq-item">
     <summary>Qu'est-ce qu'un compte Stripe Connect ?</summary>
-    <p>Stripe Connect est l'infrastructure de paiement de Stripe dédiée aux plateformes. Chaque marchand Xepay possède son propre compte Stripe Connect individuel, certifié PCI DSS, capable de recevoir des paiements dans 140+ pays en USD, EUR, XOF.</p>
-  </details>
-  <details class="faq-item">
-    <summary>Puis-je changer de plan à tout moment ?</summary>
-    <p>Oui. Vous pouvez upgrader ou downgrader votre plan à tout moment depuis votre dashboard. Le changement prend effet immédiatement. Aucun engagement minimum, aucune pénalité.</p>
+    <p>C'est l'infrastructure de paiement que Stripe réserve aux plateformes. Chaque marchand Xepay possède son propre compte individuel, certifié PCI DSS, capable d'encaisser dans 140+ pays en USD, EUR et XOF. C'est ce qui permet à Xepay de gérer vos opérations sans jamais devenir l'intermédiaire financier de vos fonds.</p>
   </details>
 </section>
 
 <section class="cta-section reveal">
   <div class="cta-inner">
-    <h2>Démarrez <mark>sans risque</mark>.</h2>
-    <p>Le plan Free est gratuit. Aucune carte bancaire requise. Vous ne payez que lorsque vous encaissez.</p>
+    <h2>Ouvrez un compte, <mark>payez au premier encaissement</mark>.</h2>
+    <p>Aucune carte bancaire demandée à l'inscription. La première commission ne vous coûte rien tant que le premier paiement n'est pas encaissé.</p>
     <div class="cta-actions">
-      <a href="/signup" class="btn-primary">Créer un compte gratuit</a>
+      <a href="/signup" class="btn-primary">Créer un compte</a>
       <a href="/fonctionnalite" class="btn-ghost">Voir les fonctionnalités →</a>
     </div>
   </div>
 </section>
+</div>
 </main>
 
 <!-- ─── FOOTER (partagé) ─── -->

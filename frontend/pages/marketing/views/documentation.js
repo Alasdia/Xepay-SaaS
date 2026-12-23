@@ -73,7 +73,7 @@ const GUIDES = [
   },
   {
     title: "Inviter un membre de votre équipe",
-    summary: "Donner un accès à un collaborateur, avec un rôle défini — plan Business",
+    summary: "Donner un accès à un collaborateur, avec un rôle défini",
     steps: [
       "Cliquez sur l'icône ⚙️ dans le bandeau en haut de votre dashboard.",
       "Dans Paramètres, ouvrez l'onglet <strong>Équipe et sécurité</strong>.",
@@ -93,7 +93,7 @@ const GUIDES = [
   },
   {
     title: "Générer une clé API",
-    summary: "Intégrer Xepay à votre propre site ou application — plan Pro",
+    summary: "Intégrer Xepay à votre propre site ou application",
     steps: [
       "Dans la sidebar, cliquez sur <strong>API Access</strong>.",
       "Générez votre clé API publique et secrète depuis cette page.",

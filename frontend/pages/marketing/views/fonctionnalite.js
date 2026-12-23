@@ -121,11 +121,11 @@ export function render() {
 <section id="equipe-roles" class="feature-block reveal">
   <div class="feature-inner">
     <div class="feature-icon">👥</div>
-    <div class="section-tag">Business</div>
+    <div class="section-tag">Collaboration</div>
     <h2>Équipe &amp; rôles</h2>
     <p class="feature-desc">Votre activité grandit, votre équipe aussi. Invitez vos collaborateurs avec des rôles distincts et des permissions définies précisément — qui peut voir les paiements, qui peut déclencher un retrait, qui n'a accès qu'en lecture — sans jamais partager vos identifiants personnels.</p>
     <ul class="fc-list">
-      <li>Rôles Propriétaire, Admin et Lecture, personnalisables sur le plan Business</li>
+      <li>Cinq rôles — Propriétaire, Admin, Manager, Membre, Lecteur — inclus sur tout compte</li>
       <li>Permissions granulaires par capacité, pas tout ou rien</li>
       <li>Chaque membre garde ses propres identifiants</li>
     </ul>
@@ -135,7 +135,7 @@ export function render() {
 <section class="cta-section reveal">
   <div class="cta-inner">
     <h2>Lancez-vous <mark>sans frais initiaux</mark>.</h2>
-    <p>Démarrez gratuitement avec le plan Free. Upgradez quand votre business grandit. Aucune carte bancaire requise pour commencer.</p>
+    <p>Aucun abonnement, aucun frais fixe : vous ne payez qu'une commission sur ce que vous encaissez réellement. Aucune carte bancaire requise pour commencer.</p>
     <div class="cta-actions">
       <a href="/signup" class="btn-primary">Créer un compte gratuit</a>
       <a href="/tarif" class="btn-ghost">Voir les tarifs →</a>
