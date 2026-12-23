@@ -197,7 +197,9 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
    à 0 : le resserrement négatif était là pour tenir une graisse lourde,
    il épaissit le rendu d'un texte fin en capitales. */
 .card-title { font-family:var(--font-d);font-size:28px;font-weight:400;letter-spacing:0;line-height:1.15;color:var(--text); }
-.card-sub { font-family:var(--font-m);font-size:12px;color:var(--muted2);letter-spacing:.02em;margin-top:5px; }
+/* Interlettrage à 0 : le +0.02em accompagnait des capitales, il écarte
+   inutilement un texte passé en minuscules (2026-12-23). */
+.card-sub { font-family:var(--font-m);font-size:12px;color:var(--muted2);letter-spacing:0;margin-top:5px; }
 [data-signup-only] .card-sub{margin-bottom:22px}
 .steps { display:flex;align-items:center;gap:6px; margin-bottom:22px;}
 .step-dot { width:6px;height:6px;border-radius:50%; background:var(--border);transition:all .3s;}
