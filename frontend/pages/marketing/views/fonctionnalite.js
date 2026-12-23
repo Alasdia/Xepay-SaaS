@@ -6,21 +6,15 @@ export function render() {
   <div class="eyebrow">Toutes les fonctionnalités</div>
   <h1>Né en Afrique de l'Ouest, <mark>connecté au monde</mark>.</h1>
   <p>Encaissez le monde entier par carte, retirez en francs CFA dans les huit pays de l'UEMOA. Une seule plateforme, d'un bout à l'autre.</p>
-  <div class="africa-badge">
-    <div class="flag-row" aria-hidden="true">
-      <span class="flag-cell">🇸🇳</span>
-      <span class="flag-cell">🇨🇮</span>
-      <span class="flag-cell">🇧🇯</span>
-      <span class="flag-cell">🇧🇫</span>
-      <span class="flag-cell">🇳🇪</span>
-      <span class="flag-cell">🇹🇬</span>
-      <span class="flag-cell">🇬🇼</span>
-      <span class="flag-cell">🇲🇱</span>
-    </div>
-    <div class="sep"></div>
-    <div class="text">ZONE UEMOA — 8 PAYS</div>
-    <div class="sep"></div>
-    <div class="xof-pill">EUR · USD → FRANCS CFA</div>
+  <div class="flag-row" aria-hidden="true">
+    <span class="flag-cell">🇸🇳</span>
+    <span class="flag-cell">🇨🇮</span>
+    <span class="flag-cell">🇧🇯</span>
+    <span class="flag-cell">🇧🇫</span>
+    <span class="flag-cell">🇳🇪</span>
+    <span class="flag-cell">🇹🇬</span>
+    <span class="flag-cell">🇬🇼</span>
+    <span class="flag-cell">🇲🇱</span>
   </div>
 </section>
 

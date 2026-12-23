@@ -261,15 +261,6 @@
 
   /* ── Page hero + badge Afrique ── */
   .page-hero { padding: 120px var(--rsp-gutter) 40px !important; text-align: center; }
-  .africa-badge {
-    flex-direction: column !important;
-    gap: 12px !important;
-    padding: 16px 20px !important;
-    text-align: center;
-    width: 100%;
-    max-width: 100%;
-  }
-  .africa-badge .sep { display: none; }
 
   /* ── Onglets + grille fonctionnalités ── */
   .feat-tabs {
