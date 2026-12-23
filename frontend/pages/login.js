@@ -12,10 +12,11 @@ resize();window.addEventListener('resize',resize);
 // au lieu de 0,3 - à l'ancienne vitesse les points avançaient de 9 px/s au
 // plus, ce qui se lit comme une image fixe.
 const pts=Array.from({length:55},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5),vy:(Math.random()-.5),r:Math.random()*.9+.5,o:Math.random()*.2+.12}));
-// Doré PROFOND (#b45309) dans les DEUX modes, contrairement au reste du
-// chrome qui distingue login et signup : sur blanc, le doré clair #f59e0b
-// ne contraste qu'à 2,15:1 contre 5,02:1 pour le profond, et c'est la
-// couleur de base qui décide de ce qu'il reste à ces opacités-là.
+// Doré profond (#b45309), la seule couleur de marque de ces deux pages
+// depuis que l'ambre en a été retiré le 2026-12-23. C'est aussi la bonne
+// base ici : à ces opacités-là, c'est la couleur de départ qui décide de
+// ce qu'il reste, et l'ambre ne contrastait qu'à 2,15:1 sur blanc à
+// pleine opacité, contre 5,02:1 pour le profond.
 // La grille et ses cellules qui flashaient ont été retirées le 2026-12-23,
 // comme dans ces marges : seuls les points reliés qui bougent sont voulus.
 const PARTICLE_RGB = '180,83,9';
@@ -33,45 +34,46 @@ const PARTICLE_RGB = '180,83,9';
   }
   requestAnimationFrame(draw);
 })();
-const ICONS = {
-  success: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  error:   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--red)" stroke-width="1.6"/><path d="M12 8v4M12 16h.01" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  warning: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="var(--gold)" stroke-width="1.6"/><path d="M12 9v4M12 17h.01" stroke="var(--gold)" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  info:    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="var(--mode-accent)" stroke-width="1.6"/><path d="M12 16v-4M12 8h.01" stroke="var(--mode-accent)" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-};
-const COLORS = { success:'var(--green)', error:'var(--red)', warning:'var(--gold)', info:'var(--mode-accent)' };
-function showToast(type='info', title='', message='', duration=4000) {
+// Bandeau d'alerte, repris du dashboard (sidebar.css, #transient-alert-banner
+// et .transient-alert--*) : demande du 2026-12-23, "transforme les toasts
+// comme le bandeau d'alerte dans le dashboard". Donc pas d'icône, pas de
+// barre de progression, une seule ligne de texte fine, un fond teinté et
+// une fine bordure basse - et UN SEUL bandeau à la fois, comme sur le
+// dashboard où il occupe un créneau unique au lieu de s'empiler.
+//
+// La signature (type, title, message) est conservée : une vingtaine
+// d'appels s'en servent. Le bandeau ne portant qu'une ligne, c'est le
+// message qui s'affiche, le titre servant de repli quand il est seul.
+function showToast(type = 'info', title = '', message = '', duration = 4000) {
   const container = document.getElementById('toast-container');
+  if (!container) return null;
+  container.replaceChildren();
+
   const t = document.createElement('div');
-  t.className = 'toast';
-  t.style.setProperty('--toast-color', COLORS[type]);
-  t.innerHTML = `
-    <div class="toast-icon-wrap">${ICONS[type]}</div>
-    <div class="toast-body">
-      <div class="toast-title">${title}</div>
-      <div class="toast-msg">${message}</div>
-    </div>
-    <div class="toast-close" onclick="closeToast(this.closest('.toast'))">
-      <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    </div>
-    <div class="toast-progress" style="width:100%"></div>
-  `;
+  t.className = `transient-alert transient-alert--${type}`;
+  const body = document.createElement('div');
+  body.className = 'transient-alert-body';
+  body.textContent = message || title;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'transient-alert-close';
+  close.setAttribute('aria-label', 'Fermer');
+  close.textContent = '\u00d7';
+  close.addEventListener('click', () => closeToast(t));
+  t.append(body, close);
   container.appendChild(t);
-  const bar = t.querySelector('.toast-progress');
-  requestAnimationFrame(() => {
-    bar.style.transition = `width ${duration}ms linear`;
-    bar.style.width = '0%';
-  });
-  const timer = setTimeout(() => closeToast(t), duration);
-  t._timer = timer;
+
+  t._timer = setTimeout(() => closeToast(t), duration);
   return t;
 }
+
 function closeToast(t) {
   if (!t || !t.parentNode) return;
   clearTimeout(t._timer);
   t.classList.add('hide');
   setTimeout(() => t.remove(), 380);
 }
+
 function togglePw() {
   const inp = document.getElementById('password');
   const open = document.getElementById('eyeOpen');
@@ -100,7 +102,7 @@ function checkStrength(val) {
   if (/[^A-Za-z0-9]/.test(val)) score++;
   const configs = [
     { cls: 's1', label: 'FAIBLE', color: 'var(--red)' },
-    { cls: 's2', label: 'MOYEN', color: 'var(--gold)' },
+    { cls: 's2', label: 'MOYEN', color: 'var(--gold-deep)' },
     { cls: 's3', label: 'BON', color: 'var(--gold-deep)' },
     { cls: 's4', label: 'FORT', color: 'var(--green)' },
   ];
