@@ -16,6 +16,10 @@
   --gold-deep: #b45309;
   --gold-deep-hover: #9a4708;
   --gold-wash: #fff7e6;
+  /* Fond du creux dans lequel le formulaire est encastré. Un cran plus
+     soutenu que --bg-soft (#f9fafb), dont l'écart avec le blanc du
+     panneau serait trop faible pour que le creux se lise. */
+  --well: #f1f3f5;
   --green:     #16a34a;
   --red:       #dc2626;
   --text:      #0f1115;
@@ -90,11 +94,15 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
    mot "XEPAY" composé en Bebas Neue, qui venait de l'ancienne identité. */
 .lp-logo { display:inline-flex;align-items:center;gap:7px;text-decoration:none;width:fit-content; }
 .lp-logo-mark { height:26px;width:auto;display:block; }
-/* Le mot entier en doré profond. Le lockup du marketing met "xe" en
-   var(--text), soit un quasi-noir (#0f1115) : repris tel quel ici, il
-   mettait du noir à côté d'une marque entièrement brune. */
-.lp-logo-word { font-family:var(--font-d);font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--gold-deep); }
-.lp-logo-word span { color:var(--gold-deep);opacity:.72; }
+/* Repris de marketing.css, mais de la BONNE règle : la règle générique
+   .logo (ligne 109) met "xe" en var(--text), un quasi-noir, et compose
+   en graisse 800 - c'est elle que j'avais copiée, d'où le noir. Or dans
+   la barre de navigation elle est écrasée par `nav .logo` (ligne 113),
+   qui passe les deux moitiés du mot en doré profond, en graisse 400 et
+   en interlettrage -0.03em. C'est ce rendu-là que portent réellement
+   toutes les pages marketing, donc celui-ci. */
+.lp-logo-word { font-family:var(--font-d);font-size:21px;font-weight:400;letter-spacing:-.03em;color:var(--gold-deep); }
+.lp-logo-word span { color:var(--gold-deep); }
 @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.5}}
 .lp-center { flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0; }
 
@@ -164,11 +172,18 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 
 .right-panel { display:flex;align-items:center;justify-content:center; padding:40px 60px;position:relative;overflow-y:auto; background:var(--bg);}
 .right-panel::before { content:'';position:absolute;inset:0;pointer-events:none; background:radial-gradient(ellipse at 70% 50%, rgba(245,158,11,.08) 0%, transparent 55%);}
-.auth-card { width:100%;max-width:400px; background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-lg);padding:36px 34px 30px; position:relative;overflow:hidden; box-shadow:var(--shadow-lg); animation:cardIn .55s cubic-bezier(.22,.88,.14,1) forwards;}
-@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-.auth-card::before { content:'';position:absolute;top:0;left:0;right:0;height:2px; background:linear-gradient(90deg,transparent 0%,var(--mode-accent) 40%,rgba(180,83,9,.45) 60%,transparent 100%); background-size:200% 100%; animation:borderSlide 4s linear infinite;}
-@keyframes borderSlide{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.auth-card::after { content:'';position:absolute;bottom:0;left:0;right:0;height:1px; background:linear-gradient(90deg,transparent,rgba(180,83,9,.2),transparent);}
+/* Creux, et non carte posée (demande du 2026-12-23 : "l'impression que
+   ce contenu est dans un trou gris et non sur un modal qui flotte").
+   Tout ce qui signalait un objet flottant disparaît : la bordure, l'ombre
+   portée --shadow-lg, le trait dégradé animé en haut et son pendant en
+   bas, et l'animation d'entrée qui le faisait monter et grandir comme un
+   modal. Restent deux ombres INTERNES : une sombre sous la lèvre haute,
+   qui creuse, et une claire sur la lèvre basse, qui rattrape la lumière
+   au fond - c'est ce couple qui fait lire le relief en creux. Les champs
+   et les boutons, eux, restent blancs : posés dans le creux, ils
+   ressortent d'eux-mêmes sans avoir besoin d'ombre. */
+.auth-card { width:100%;max-width:400px; background:var(--well); border:none; border-radius:var(--radius-lg);padding:36px 34px 30px; position:relative;overflow:hidden; box-shadow:inset 0 2px 6px rgba(15,17,21,.09), inset 0 -1px 0 rgba(255,255,255,.9); animation:cardIn .45s ease forwards;}
+@keyframes cardIn{from{opacity:0}to{opacity:1}}
 
 .card-header { margin-bottom:22px; }
 .card-tag { display:inline-flex;align-items:center;gap:6px; font-family:var(--font-m);font-size:11px;font-weight:700; letter-spacing:.1em;margin-bottom:8px;text-transform:uppercase;}
@@ -218,7 +233,7 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 .forgot-link { font-family:var(--font-m);font-size:12px;font-weight:600;color:var(--gold-deep); text-decoration:none;letter-spacing:0;opacity:.85;transition:opacity .2s;}
 .forgot-link:hover{opacity:1;text-decoration:underline}
 
-.terms-row { display:flex;align-items:flex-start;gap:10px; padding:10px 12px;border-radius:10px; background:var(--bg-soft);border:1px solid var(--border); margin-bottom:14px;cursor:pointer;transition:border-color .25s;}
+.terms-row { display:flex;align-items:flex-start;gap:10px; padding:10px 12px;border-radius:10px; background:var(--bg);border:1px solid var(--border); margin-bottom:14px;cursor:pointer;transition:border-color .25s;}
 .terms-row:hover{border-color:rgba(180,83,9,.22)}
 .custom-check { width:16px;height:16px;border-radius:4px; border:1px solid var(--border); background:var(--bg); display:flex;align-items:center;justify-content:center; flex-shrink:0;margin-top:1px;transition:all .2s;cursor:pointer;}
 .custom-check.checked{background:var(--gold-deep);border-color:var(--gold-deep)}
