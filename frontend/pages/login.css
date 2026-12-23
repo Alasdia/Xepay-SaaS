@@ -71,29 +71,38 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 #bg-canvas { position:fixed;inset:0;z-index:0;pointer-events:none; }
 .noise { position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.02;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
-/* Marge de 1,5% sur les quatre côtés (demande du 2026-12-23 : "que leur
-   contenu n'occupe pas toute la vue"). box-sizing:border-box est posé
-   plus haut sur *, donc le padding se déduit des 100vh/100% au lieu de
-   s'y ajouter : pas de débordement. Les deux panneaux forment ensemble
-   une seule carte arrondie posée dans cette marge. */
+/* Marge de 1,5% sur les quatre côtés, SANS le cadre qui l'accompagnait :
+   c'est la délimitation - bordure extérieure, coins arrondis, ombre
+   portée - qui était en cause le 2026-12-23, pas la marge elle-même. Les
+   deux panneaux restent donc deux rectangles pleins posés en retrait, et
+   la marge laisse voir le fond animé de la fenêtre.
+   box-sizing:border-box est posé plus haut sur *, donc ce padding se
+   déduit des 100vh au lieu de s'y ajouter : pas de débordement.
+   overflow-y:auto sur le panneau de gauche : son contenu (logo, bloc
+   central, pied) dépasse la hauteur disponible sur un écran court -
+   l'ancien overflow:hidden le coupait en silence au lieu de le laisser
+   défiler. */
 .page { position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;height:100vh;padding:1.5vh 1.5vw;gap:0; }
-.left-panel { display:flex;flex-direction:column;justify-content:space-between; padding:40px 52px; position:relative;overflow:hidden; background:var(--bg); border:1px solid var(--border); border-right:none; border-radius:var(--radius-lg) 0 0 var(--radius-lg); box-shadow:var(--shadow-md);}
+.left-panel { display:flex;flex-direction:column;justify-content:space-between; padding:32px 48px; position:relative;overflow-y:auto; background:var(--bg); border-right:1px solid var(--border);}
 .left-panel::before { content:'';position:absolute;inset:0;pointer-events:none; background: radial-gradient(ellipse at 20% 50%, rgba(245,158,11,.10) 0%, transparent 55%), radial-gradient(ellipse at 80% 20%, rgba(180,83,9,.07) 0%, transparent 50%);}
 /* Même lockup que la barre de navigation du marketing (marketing.css,
    .logo-lockup / .logo-mark-icon / .logo) : le vrai logo plutôt que le
    mot "XEPAY" composé en Bebas Neue, qui venait de l'ancienne identité. */
 .lp-logo { display:inline-flex;align-items:center;gap:7px;text-decoration:none;width:fit-content; }
 .lp-logo-mark { height:26px;width:auto;display:block; }
-.lp-logo-word { font-family:var(--font-d);font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text); }
-.lp-logo-word span { color:var(--gold-deep); }
+/* Le mot entier en doré profond. Le lockup du marketing met "xe" en
+   var(--text), soit un quasi-noir (#0f1115) : repris tel quel ici, il
+   mettait du noir à côté d'une marque entièrement brune. */
+.lp-logo-word { font-family:var(--font-d);font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--gold-deep); }
+.lp-logo-word span { color:var(--gold-deep);opacity:.72; }
 @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.5}}
-.lp-center { flex:1;display:flex;flex-direction:column;justify-content:center;padding:40px 0; }
+.lp-center { flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0; }
 
 /* Intitulé encadré de deux traits, repris de .sec-rule des vues
    marketing (marketing.css) : demande du 2026-12-23. Les deux traits en
    flex:1 centrent l'intitulé, et portent le même dégradé qui défile que
    les traits des vues marketing. Remplace la pastille arrondie. */
-.lp-rule { display:flex; align-items:center; gap:16px; margin-bottom:22px; }
+.lp-rule { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
 .lp-rule span { flex:0 0 auto; font-family:var(--font-m); font-size:12px; font-weight:700; letter-spacing:.02em; color:var(--gold-deep); }
 .lp-rule::before, .lp-rule::after {
   content:'';
@@ -118,25 +127,25 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 
 /* Titre : mêmes proportions que .hero h1 du marketing (800, -0.02em,
    line-height 1.15) au lieu du display condensé de Bebas Neue. */
-.lp-headline { font-family:var(--font-d); font-size:clamp(30px,3vw,44px); font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:22px;color:var(--text);}
+.lp-headline { font-family:var(--font-d); font-size:clamp(26px,2.4vw,36px); font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:18px;color:var(--text);}
 .lp-headline .g1{display:block;color:var(--text)}
 [data-login-only] .lp-headline .g2{display:block;color:var(--gold-deep)}
 [data-login-only] .lp-headline .g3{display:block;color:var(--gold-deep);opacity:.68}
 [data-signup-only] .lp-headline .g2{display:block;color:var(--gold-deep);opacity:.68}
 [data-signup-only] .lp-headline .g3{display:block;color:var(--gold-deep)}
 
-.lp-desc { font-size:15px;line-height:1.7;color:var(--muted);max-width:380px;margin-bottom:34px; }
+.lp-desc { font-size:14.5px;line-height:1.65;color:var(--muted);max-width:380px;margin-bottom:26px; }
 
 .flow { display:flex;flex-direction:column;gap:0;width:fit-content; }
-.flow-node { display:flex;align-items:center;gap:10px; padding:10px 16px;border-radius:11px; background:var(--bg-soft);border:1px solid var(--border); font-family:var(--font-m);font-size:12px;font-weight:600;color:var(--muted); letter-spacing:0;transition:all .3s;}
+.flow-node { display:flex;align-items:center;gap:10px; padding:8px 14px;border-radius:11px; background:var(--bg-soft);border:1px solid var(--border); font-family:var(--font-m);font-size:12px;font-weight:600;color:var(--muted); letter-spacing:0;transition:all .3s;}
 .flow-node:hover{color:var(--text);border-color:#c7cbd3}
 .flow-node.active{border-color:rgba(180,83,9,.28);color:var(--gold-deep);background:var(--gold-wash)}
 .flow-node.active .fn-dot{background:var(--gold-deep)}
 .fn-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--muted2)}
 .flow-line{width:1px;height:16px;margin-left:19px;background:linear-gradient(180deg,rgba(180,83,9,.35),rgba(245,158,11,.25))}
 
-.benefits { display:flex;flex-direction:column;gap:10px; }
-.benefit-row { display:flex;align-items:center;gap:12px; padding:11px 16px;border-radius:11px; background:var(--bg-soft);border:1px solid var(--border); transition:all .3s;}
+.benefits { display:flex;flex-direction:column;gap:8px; }
+.benefit-row { display:flex;align-items:center;gap:12px; padding:9px 14px;border-radius:11px; background:var(--bg-soft);border:1px solid var(--border); transition:all .3s;}
 .benefit-row:hover{border-color:rgba(180,83,9,.22);background:var(--gold-wash)}
 /* Une seule teinte pour les quatre icônes : les fonds cyan/violet/or/vert
    d'origine venaient de l'ancienne identité et étaient posés en style
@@ -153,7 +162,7 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 [data-login-only].lp-footer .lp-footer-text strong{color:var(--text);font-weight:700}
 [data-signup-only].lp-footer .lp-footer-text strong{color:var(--gold-deep);font-weight:700}
 
-.right-panel { display:flex;align-items:center;justify-content:center; padding:40px 60px;position:relative;overflow-y:auto; background:var(--bg); border:1px solid var(--border); border-radius:0 var(--radius-lg) var(--radius-lg) 0; box-shadow:var(--shadow-md);}
+.right-panel { display:flex;align-items:center;justify-content:center; padding:40px 60px;position:relative;overflow-y:auto; background:var(--bg);}
 .right-panel::before { content:'';position:absolute;inset:0;pointer-events:none; background:radial-gradient(ellipse at 70% 50%, rgba(245,158,11,.08) 0%, transparent 55%);}
 .auth-card { width:100%;max-width:400px; background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-lg);padding:36px 34px 30px; position:relative;overflow:hidden; box-shadow:var(--shadow-lg); animation:cardIn .55s cubic-bezier(.22,.88,.14,1) forwards;}
 @keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -304,5 +313,5 @@ body { font-family:var(--font-b); background:var(--bg-soft); color:var(--text); 
 @media(max-width:768px){
   .left-panel{display:none}
   .page{grid-template-columns:1fr;padding:1.5vh 1.5vw}
-  .right-panel{padding:24px;border-radius:var(--radius-lg);border-left:1px solid var(--border)}
+  .right-panel{padding:24px}
 }
