@@ -875,7 +875,13 @@ footer .logo { font-size: 18px; }
 .page-hero h1 { font-size: clamp(32px,4.5vw,52px); font-weight:800; letter-spacing:-0.02em; line-height:1.15; margin-bottom:18px; color:var(--text);}
 .page-hero > p { font-size:17px; color:var(--muted); line-height:1.6; max-width:640px; margin:0 auto 28px;}
 .africa-badge { display:inline-flex; align-items:center; gap:14px; padding:10px 18px; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:13px; font-weight:600; color:var(--text); box-shadow:var(--shadow-sm);}
-.africa-badge .flag { font-size:16px; letter-spacing:2px;}
+/* Les huit drapeaux en carrés distincts, sans nom de pays : la chaîne
+   d'emojis collés qui tenait ici se lisait comme un seul bloc illisible.
+   flex-wrap : sur un écran étroit le badge passe en colonne (voir
+   responsive.css) et la rangée se replie alors sur deux lignes plutôt
+   que de déborder. */
+.africa-badge .flag-row { display:flex; flex-wrap:wrap; justify-content:center; gap:6px;}
+.flag-cell { width:26px; height:26px; border-radius:7px; background:var(--bg-soft); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:15px; line-height:1;}
 .africa-badge .sep { width:1px; height:16px; background:var(--border);}
 .africa-badge .xof-pill { background:var(--gold-wash); color:var(--gold-deep); padding:3px 10px; border-radius:999px; font-size:12px;}
 
@@ -1608,7 +1614,6 @@ section.arch-section .arch-intro h2 {
 .page-rails .feature-block { border-top: none; }
 .feature-block.alt { background: var(--bg-soft); }
 .feature-inner { max-width: 760px; margin: 0 auto; text-align: center; }
-.feature-icon { width: 54px; height: 54px; border-radius: 16px; background: var(--gold-wash); display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 18px; }
 .feature-block h2 { font-size: clamp(24px,3vw,30px); font-weight: 800; letter-spacing: -0.01em; margin-bottom: 14px; color: var(--text); }
 .feature-desc { font-size: 15.5px; line-height: 1.75; color: var(--muted); margin: 0 auto 20px; max-width: 600px; }
 .feature-inner .fc-list { display: inline-flex; flex-direction: column; align-items: flex-start; text-align: left; margin: 0 auto 4px; }

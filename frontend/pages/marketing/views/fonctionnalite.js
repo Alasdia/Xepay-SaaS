@@ -7,7 +7,16 @@ export function render() {
   <h1>Né en Afrique de l'Ouest, <mark>connecté au monde</mark>.</h1>
   <p>Encaissez le monde entier par carte, retirez en francs CFA dans les huit pays de l'UEMOA. Une seule plateforme, d'un bout à l'autre.</p>
   <div class="africa-badge">
-    <div class="flag">🇸🇳🇨🇮🇧🇯🇧🇫🇳🇪🇹🇬🇬🇼🇲🇱</div>
+    <div class="flag-row" aria-hidden="true">
+      <span class="flag-cell">🇸🇳</span>
+      <span class="flag-cell">🇨🇮</span>
+      <span class="flag-cell">🇧🇯</span>
+      <span class="flag-cell">🇧🇫</span>
+      <span class="flag-cell">🇳🇪</span>
+      <span class="flag-cell">🇹🇬</span>
+      <span class="flag-cell">🇬🇼</span>
+      <span class="flag-cell">🇲🇱</span>
+    </div>
     <div class="sep"></div>
     <div class="text">ZONE UEMOA — 8 PAYS</div>
     <div class="sep"></div>
@@ -26,7 +35,6 @@ export function render() {
 
 <section id="entreprise" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🏛️</div>
     <h2>Votre société américaine</h2>
     <p class="feature-desc">C'est le point de passage obligatoire, et Xepay ne vous laisse pas le franchir seul. Stripe exige une entité qu'il reconnaît pour ouvrir votre compte : dans les faits, une LLC américaine. Si vous n'en avez pas, vous la créez depuis vos paramètres, avec notre partenaire doola — sans quitter Xepay, sans intermédiaire à démarcher.</p>
     <ul class="fc-list">
@@ -41,7 +49,6 @@ export function render() {
 
 <section id="liens-de-paiement" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🔗</div>
     <h2>Liens de paiement</h2>
     <p class="feature-desc">Pas de site web ? Pas besoin. Créez un lien, partagez-le où vous voulez — WhatsApp, email, réseaux sociaux — et votre client paie par carte, sans compte ni application. Six formats, parce qu'un acompte de freelance et une billetterie n'ont pas les mêmes règles.</p>
     <div class="link-matrix">
@@ -89,7 +96,6 @@ export function render() {
 
 <section id="paiement-en-ligne" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🛒</div>
     <h2>Paiement en ligne</h2>
     <p class="feature-desc">Encaissez directement sur votre propre site ou application. L'ensemble du parcours de paiement est traité et sécurisé par l'infrastructure Stripe, pendant que vous gardez le contrôle total de l'expérience d'achat.</p>
     <ul class="fc-list">
@@ -102,7 +108,6 @@ export function render() {
 
 <section id="mode-de-paiement" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">💳</div>
     <h2>Moyens de paiement</h2>
     <p class="feature-desc">Carte bancaire, Apple Pay, Google Pay — et tout moyen que vous activez sur votre compte, depuis la sous-vue Moyens de paiement. Xepay ne restreint pas la liste : ce que Stripe propose à vos clients, vous le décidez.</p>
   </div>
@@ -112,7 +117,6 @@ export function render() {
 
 <section id="commerce" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🧾</div>
     <h2>Clients, produits, abonnements et factures</h2>
     <p class="feature-desc">Si votre activité repose sur des paiements récurrents ou sur facturation, vous avez un back-office complet, pas un simple bouton. Vos clients, votre catalogue, vos abonnements et vos factures vivent dans Xepay — et les prélèvements à échéance se font tout seuls.</p>
     <ul class="fc-list">
@@ -126,7 +130,6 @@ export function render() {
 
 <section id="shopify" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🛍️</div>
     <h2>Shopify</h2>
     <p class="feature-desc">Votre boutique Shopify et Xepay parlent la même langue. Produits, commandes et clients sont synchronisés dans les deux sens, et chaque commande payée remonte automatiquement dans vos transactions.</p>
     <ul class="fc-list">
@@ -141,7 +144,6 @@ export function render() {
 
 <section id="multi-devises" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🌍</div>
     <h2>Deux devises à l'encaissement, une à l'arrivée</h2>
     <p class="feature-desc">Votre client paie en euros ou en dollars, selon ce qui lui parle. Vous, vous retirez en francs CFA sur votre banque locale, dans l'un des huit pays de l'UEMOA. C'est toute la chaîne Xepay, résumée en une ligne.</p>
     <div class="country-grid">
@@ -159,7 +161,6 @@ export function render() {
 
 <section id="solde-retraits" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🏦</div>
     <h2>Solde &amp; retraits</h2>
     <p class="feature-desc">Votre solde disponible, votre solde en attente, et un seul bouton pour retirer. Aucun virement automatique : c'est vous qui décidez quand l'argent part, et vous pouvez annuler tant qu'il n'est pas finalisé.</p>
     <ul class="fc-list">
@@ -174,7 +175,6 @@ export function render() {
 
 <section id="transactions-en-direct" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">⚡</div>
     <h2>Transactions en direct</h2>
     <p class="feature-desc">Chaque paiement entrant apparaît en temps réel — filtrez par devise, statut ou date, ouvrez le détail d'une opération, retrouvez l'historique complet. Vous êtes aussi notifié par email à chaque moment qui compte, sans avoir à garder l'œil sur l'écran.</p>
     <ul class="fc-list">
@@ -186,7 +186,6 @@ export function render() {
 
 <section id="rapports-financiers" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">📊</div>
     <h2>Rapports financiers</h2>
     <p class="feature-desc">Votre activité méritait mieux qu'un export brut. Générez des rapports clairs de vos encaissements, filtrables par période ou par devise, prêts à partager avec votre comptable ou vos associés.</p>
     <ul class="fc-list">
@@ -198,7 +197,6 @@ export function render() {
 
 <section id="assistant" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">💬</div>
     <h2>Alhu, votre assistant intégré</h2>
     <p class="feature-desc">Une question sur votre solde, une transaction que vous ne retrouvez pas, un doute sur l'état de votre compte Stripe ? Alhu vit dans votre tableau de bord et lit vos données réelles pour vous répondre — pas un chatbot de documentation.</p>
     <ul class="fc-list">
@@ -212,7 +210,6 @@ export function render() {
 
 <section id="equipe-roles" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">👥</div>
     <h2>Équipe &amp; rôles</h2>
     <p class="feature-desc">Votre activité grandit, votre équipe aussi. Invitez vos collaborateurs avec des rôles distincts et des permissions définies précisément — qui peut voir les paiements, qui peut déclencher un retrait, qui n'a accès qu'en lecture — sans jamais partager vos identifiants personnels.</p>
     <ul class="fc-list">
@@ -225,7 +222,6 @@ export function render() {
 
 <section id="securite-compte" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">🔐</div>
     <h2>Accès à votre compte</h2>
     <p class="feature-desc">Votre compte Xepay donne accès à votre argent : il se protège comme tel. Double authentification, clés de sécurité, connexion Google — et une alerte email dès qu'une nouvelle connexion a lieu.</p>
     <ul class="fc-list">
@@ -238,7 +234,6 @@ export function render() {
 
 <section id="api" class="feature-block alt reveal">
   <div class="feature-inner">
-    <div class="feature-icon">⚙️</div>
     <h2>API &amp; webhooks</h2>
     <p class="feature-desc">Branchez Xepay à votre propre site, à votre application ou à vos outils internes. Générez vos clés, recevez les événements en temps réel, et vérifiez ce qui est parti.</p>
     <ul class="fc-list">
@@ -250,7 +245,6 @@ export function render() {
 
 <section id="commission" class="feature-block reveal">
   <div class="feature-inner">
-    <div class="feature-icon">📉</div>
     <h2>Commission dégressive, visible en permanence</h2>
     <p class="feature-desc">Plus vous encaissez, moins vous payez : de 3% à 1,5% selon votre volume mensuel, plus 0,05 $ par transaction. Votre palier actuel et celui qui suit sont affichés dans vos paramètres, en temps réel.</p>
     <ul class="fc-list">
