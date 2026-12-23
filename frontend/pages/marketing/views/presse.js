@@ -12,7 +12,7 @@ export function render() {
   <div class="feat-card span2 reveal">
     <div class="section-tag">Boilerplate — à copier/coller</div>
     <h3>Présentation standard de Xepay</h3>
-    <p class="fc-sub">Xepay est une plateforme fintech SaaS qui permet aux entrepreneurs et entreprises de la zone UEMOA (Afrique de l'Ouest) d'encaisser des paiements internationaux en XOF, USD et EUR. Construite sur l'infrastructure Stripe Connect, Xepay donne à chaque marchand son propre compte de paiement individuel, ses liens de paiement, sa facturation et son suivi financier — sans jamais détenir elle-même les fonds de ses utilisateurs. La plateforme est développée et exploitée par Alasdia Technologies LLC.</p>
+    <p class="fc-sub">Xepay est une plateforme fintech SaaS qui permet aux entrepreneurs et entreprises de la zone UEMOA (Afrique de l'Ouest) d'encaisser des paiements internationaux par carte en euros et en dollars, puis de retirer en francs CFA vers leur banque locale. Construite sur l'infrastructure Stripe Connect, Xepay donne à chaque marchand son propre compte de paiement individuel, ses liens de paiement, sa facturation et son suivi financier — sans jamais détenir elle-même les fonds de ses utilisateurs. La plateforme est développée et exploitée par Alasdia Technologies LLC.</p>
   </div>
 
   <div class="feat-card reveal">

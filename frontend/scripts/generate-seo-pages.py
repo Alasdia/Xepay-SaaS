@@ -2,9 +2,10 @@
 """Met à jour, pour chaque route marketing listée dans ROUTES, sa page
 statique (frontend/pages/seo/<route>.html, ou le fichier indiqué par
 out_path_for pour les quatre routes servies ailleurs) : les balises
-<title>, <meta name="description"> et <link rel="canonical"> du <head>,
-et le contenu de <main id="marketing-view">, resynchronisé depuis la vue
-correspondante (pages/marketing/views/<route>.js).
+<title>, <meta name="description">, <link rel="canonical"> et le trio
+Open Graph (og:title, og:description, og:url) du <head>, et le contenu de
+<main id="marketing-view">, resynchronisé depuis la vue correspondante
+(pages/marketing/views/<route>.js).
 
 Ces pages sont réellement servies : pages/vercel.json réécrit /tarif vers
 /seo/tarif.html, etc. Leur contenu est donc indexé par les moteurs ET vu
@@ -54,7 +55,7 @@ ROUTES = {
     # page d'accueil, pas une copie statique.
     "accueil": {
         "title": "Xepay — Paiements fintech, de l'Afrique de l'Ouest au monde",
-        "description": "Xepay aide les entreprises et marchands d'Afrique de l'Ouest à encaisser des paiements en ligne, créer des liens de paiement et suivre leurs flux en XOF, EUR et USD.",
+        "description": "Encaissez vos clients du monde entier par carte, en euros ou en dollars, puis retirez en francs CFA vers votre banque locale dans les huit pays de l'UEMOA.",
     },
     # Servies depuis la racine et non depuis seo/ (voir out_path_for).
     "carrieres": {
@@ -71,7 +72,7 @@ ROUTES = {
     },
     "fonctionnalite": {
         "title": "Fonctionnalités — Paiement en ligne, liens et factures | Xepay",
-        "description": "Découvrez les fonctionnalités Xepay : paiements en ligne, liens de paiement, multi-devises XOF/EUR/USD, factures, rapports et gestion des équipes.",
+        "description": "Liens de paiement, encaissement par carte en euros et en dollars, abonnements, factures et retrait en francs CFA vers votre banque locale UEMOA.",
     },
     "tarif": {
         "title": "Tarifs — Commission de 3% à 1,5% | Xepay",
@@ -141,6 +142,14 @@ def out_path_for(route):
 TITLE_RE = re.compile(r"<title>.*?</title>", re.S)
 DESC_RE = re.compile(r'<meta name="description" content=".*?">', re.S)
 CANONICAL_RE = re.compile(r'<link rel="canonical" href=".*?">', re.S)
+# Open Graph, ajouté le 2026-12-23 : ces trois balises n'étaient pas gérées,
+# donc chaque page portait l'og:title, l'og:description et l'og:url de
+# l'ACCUEIL, recopiés tels quels au moment de sa création. Tout partage sur
+# un réseau social affichait donc le titre de la page d'accueil, quelle que
+# soit la page partagée - en plus d'y laisser un barème de devises faux.
+OG_TITLE_RE = re.compile(r'<meta property="og:title" content=".*?">', re.S)
+OG_DESC_RE = re.compile(r'<meta property="og:description" content=".*?">', re.S)
+OG_URL_RE = re.compile(r'<meta property="og:url" content=".*?">', re.S)
 MAIN_RE = re.compile(r'(<main id="marketing-view">)(.*?)(</main>)', re.S)
 # Le corps d'une vue : le littéral de gabarit retourné par render().
 RENDER_RE = re.compile(r"export function render\(\)\s*\{\s*return `(.*?)`;\s*\}", re.S)
@@ -193,6 +202,21 @@ def main():
         )
         html = CANONICAL_RE.sub(
             lambda _: f'<link rel="canonical" href="{BASE_URL}/{route}">',
+            html,
+            count=1,
+        )
+        html = OG_TITLE_RE.sub(
+            lambda _: f'<meta property="og:title" content="{meta["title"]}">',
+            html,
+            count=1,
+        )
+        html = OG_DESC_RE.sub(
+            lambda _: f'<meta property="og:description" content="{meta["description"]}">',
+            html,
+            count=1,
+        )
+        html = OG_URL_RE.sub(
+            lambda _: f'<meta property="og:url" content="{BASE_URL}/{route}">',
             html,
             count=1,
         )

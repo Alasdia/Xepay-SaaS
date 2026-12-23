@@ -5,13 +5,13 @@ export function render() {
 <section class="page-hero reveal">
   <div class="eyebrow">Toutes les fonctionnalités</div>
   <h1>Né en Afrique de l'Ouest, <mark>connecté au monde</mark>.</h1>
-  <p>Une plateforme fintech mondiale pensée pour la zone UEMOA — XOF, USD, EUR — sans friction, sans barrière.</p>
+  <p>Encaissez le monde entier par carte, retirez en francs CFA dans les huit pays de l'UEMOA. Une seule plateforme, d'un bout à l'autre.</p>
   <div class="africa-badge">
     <div class="flag">🇸🇳🇨🇮🇧🇯🇧🇫🇳🇪🇹🇬🇬🇼🇲🇱</div>
     <div class="sep"></div>
     <div class="text">ZONE UEMOA — 8 PAYS</div>
     <div class="sep"></div>
-    <div class="xof-pill">XOF · USD · EUR</div>
+    <div class="xof-pill">EUR · USD → FRANCS CFA</div>
   </div>
 </section>
 
@@ -34,7 +34,7 @@ export function render() {
     <div class="feature-icon">🔗</div>
     <div class="section-tag">Paiements</div>
     <h2>Liens de paiement</h2>
-    <p class="feature-desc">Pas de site web ? Pas besoin. Créez un lien en 30 secondes et partagez-le où vous voulez — WhatsApp, email, réseaux sociaux. Votre client clique, paie, et vous encaissez instantanément en XOF, USD ou EUR, sans qu'il ait besoin d'un compte ni d'une application.</p>
+    <p class="feature-desc">Pas de site web ? Pas besoin. Créez un lien en 30 secondes et partagez-le où vous voulez — WhatsApp, email, réseaux sociaux. Votre client clique, paie par carte en euros ou en dollars, et vous encaissez immédiatement — sans qu'il ait besoin d'un compte ni d'une application.</p>
     <ul class="fc-list">
       <li>Montant fixe ou libre, selon votre usage</li>
       <li>Expiration configurable — 24h, 72h, ou sans limite</li>
@@ -58,7 +58,7 @@ export function render() {
     <div class="feature-icon">🌍</div>
     <div class="section-tag">UEMOA</div>
     <h2>Multi-devises</h2>
-    <p class="feature-desc">Conçu en priorité pour la zone franc CFA. Encaissez en XOF, USD ou EUR selon le besoin de votre client ou de votre partenaire — une seule plateforme, trois devises, huit pays.</p>
+    <p class="feature-desc">Deux devises à l'encaissement, une à l'arrivée. Votre client paie en euros ou en dollars, selon ce qui lui parle ; vous, vous retirez en francs CFA sur votre banque locale, dans l'un des huit pays de l'UEMOA.</p>
     <div class="country-grid">
       <div class="country-item"><span class="country-flag">🇸🇳</span><div class="country-name">SÉNÉGAL</div></div>
       <div class="country-item"><span class="country-flag">🇨🇮</span><div class="country-name">CÔTE D'IVOIRE</div></div>

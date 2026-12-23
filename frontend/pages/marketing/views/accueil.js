@@ -16,32 +16,34 @@ export function render() {
   <div class="hero-inner">
     <!-- TEXT -->
     <div class="hero-text reveal">
-      <div class="hero-eyebrow">Né en Afrique de l'Ouest, connecté au monde</div>
+      <div class="hero-eyebrow">Pour les entrepreneurs d'Afrique de l'Ouest</div>
       <h1>
-        Centralisez vos flux.<br>
-        <mark>Automatisez</mark> le reste.
+        Faites-vous payer par le monde entier.<br>
+        Retirez en <mark>francs CFA</mark>.
       </h1>
       <p class="hero-desc">
-        Xepay donne aux marchands ouest-africains les outils d'une
-        plateforme fintech mondiale : recevez des paiements en XOF, USD
-        ou EUR et connectez votre business au reste du monde.
+        Encaissez vos clients par carte, en euros ou en dollars, où
+        qu'ils soient — grâce à un compte Stripe Connect adossé à une
+        société américaine que Xepay forme pour vous. Puis retirez vers
+        votre banque locale, dans les huit pays de l'UEMOA, quand vous
+        le décidez.
       </p>
       <div class="hero-actions">
-        <a href="/signup" class="btn-primary">Commencer gratuitement</a>
-        <a href="/fonctionnalite" class="btn-ghost">▷ Voir les fonctionnalités</a>
+        <a href="/signup" class="btn-primary">Ouvrir mon compte</a>
+        <a href="/fonctionnalite" class="btn-ghost">▷ Voir comment ça marche</a>
       </div>
       <div class="hero-stats">
 
         <div class="hero-stat">
-          <div class="label">UEMOA → Monde</div>
+          <div class="label">Encaissement par carte en EUR et USD</div>
         </div>
 
         <div class="hero-stat">
-          <div class="label">XOF · USD · EUR</div>
+          <div class="label">Retrait vers les 8 pays de l'UEMOA</div>
         </div>
 
         <div class="hero-stat">
-          <div class="label">Propulsé par Stripe Connect</div>
+          <div class="label">Aucun abonnement</div>
         </div>
 
       </div>
@@ -110,7 +112,7 @@ export function render() {
   <div class="globe-section-inner">
     <div class="globe-text">
       <h2>Le monde paie.<br>L'Afrique de l'Ouest encaisse.</h2>
-      <p>Recevez des paiements en dollars, euros et XOF depuis n'importe quel pays, directement sur votre compte Xepay.</p>
+      <p>Vos clients vous paient par carte en euros ou en dollars, depuis n'importe quel pays. L'argent arrive sur votre compte Xepay, puis repart en francs CFA vers votre banque locale.</p>
     </div>
     <div class="globe-visual">
       <canvas class="globe-canvas" aria-hidden="true"></canvas>
