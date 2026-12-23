@@ -290,19 +290,22 @@ export function mountGutterBg(root = document) {
       // points et d'au plus 1,25:1 pour les liaisons - présent, mais
       // sous le seuil de ce qui attire l'oeil. Un premier essai à
       // 45-95% d'opacité avec des points de 2,5px était trop frappant.
+      // Baissé une seconde fois le 2026-12-23 : 7-20% d'opacité pour les
+      // points (1,10:1 à 1,31:1) et 10% pour les liaisons.
       pointRadiusMin: 0.5,
       pointRadiusSpread: 0.9,
-      pointAlphaBase: 0.12,
-      pointAlphaSpread: 0.2,
+      pointAlphaBase: 0.07,
+      pointAlphaSpread: 0.13,
       linkWidth: 0.6,
-      linkAlpha: 0.16,
+      linkAlpha: 0.1,
       // En revanche la dérive est franchement accélérée : à 0,3 les
       // points avançaient de 9 px/s au plus, ce qui se lit comme une
       // image fixe. À 1,0 ils parcourent jusqu'à 60 px en deux secondes
       // d'observation - donc une animation bien vivante POUR QUI la
       // regarde, sans rien gagner en présence puisque l'opacité, elle,
-      // a baissé.
-      speed: 1,
+      // a baissé. Relevée une seconde fois à 1,8 le 2026-12-23, en même
+      // temps que l'opacité baissait encore : 108 px en deux secondes.
+      speed: 1.8,
       speedX: 0.12,
       // Portée de liaison et densité calibrées pour que le maillage reste
       // continu dans une bande d'une vingtaine de pixels de large (la
