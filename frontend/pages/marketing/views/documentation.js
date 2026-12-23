@@ -8,7 +8,7 @@ const GUIDES = [
       "Xepay s'appuie sur Stripe Connect pour traiter vos paiements. Pour créer votre compte Connect, Stripe exige une entité qu'il reconnaît comme un véritable business — dans les faits, la voie la plus simple est une société américaine (LLC), car le compte Connect créé par Xepay est par défaut rattaché aux États-Unis, le pays de notre propre plateforme Stripe.",
       "Sans cette société, la vérification d'identité (KYC) demandée par Stripe ne peut pas être finalisée : vous ne pourrez ni encaisser de paiement, ni faire l'onboarding avec notre partenaire bancaire Verto, ni retirer vers une banque locale UEMOA.",
       "Vous avez déjà une société reconnue par Stripe (LLC US ou autre) ? Passez directement à l'étape <strong>Configurer votre compte Stripe Connect</strong> ci-dessous.",
-      "Vous n'en avez pas encore ? Depuis Paramètres → <strong>Entreprise</strong>, utilisez l'option de formation de société (LLC via <strong>Firstbase</strong> ou <strong>Stripe Atlas</strong>) directement proposée dans Xepay — une fois la société créée, revenez à l'étape suivante.",
+      "Vous n'en avez pas encore ? Depuis Paramètres → <strong>Entreprise</strong>, utilisez l'option de formation de société (LLC via <strong>doola</strong>, notre partenaire) directement proposée dans Xepay — une fois la société créée, revenez à l'étape suivante.",
     ],
   },
   {

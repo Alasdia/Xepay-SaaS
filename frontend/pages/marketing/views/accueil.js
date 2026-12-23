@@ -583,7 +583,7 @@ export function render() {
     <div class="highlight-card">
       <div class="hl-image"><video src="/assets/illu-company-formation-preview.mp4" autoplay muted loop playsinline></video></div>
       <div class="hl-title">Pas encore de société reconnue par Stripe ?</div>
-      <div class="hl-desc">C'est le point de passage obligatoire pour encaisser et retirer sur Xepay. Formez votre LLC via Firstbase ou Stripe Atlas, directement depuis vos paramètres Xepay.</div>
+      <div class="hl-desc">C'est le point de passage obligatoire pour encaisser et retirer sur Xepay. Formez votre LLC via doola, notre partenaire, directement depuis vos paramètres Xepay.</div>
     </div>
   </div>
 </section>

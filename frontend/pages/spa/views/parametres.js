@@ -165,7 +165,7 @@ function overviewTemplate() {
           ${tile("stripe", "fa-brands fa-stripe", "Compte Stripe Connect", "Nom, identifiant et type de compte, statut des paiements et virements, éléments requis par Stripe, et suppression du compte")}
           ${tile("commission", "fa-solid fa-percent", "Commission", "Taux de commission Xepay dégressif selon votre volume encaissé ce mois")}
           ${tile("equipe", "fa-solid fa-users", "Équipe et sécurité", "Membres, rôles et invitations de l'équipe, 2FA, clés d'accès et sessions, et journal d'activité du workspace")}
-          ${tile("entreprise", "fa-solid fa-building", "Entreprise", "Créer votre société (Firstbase/Atlas), ou gérer raison sociale, représentant légal et documents via Stripe")}
+          ${tile("entreprise", "fa-solid fa-building", "Entreprise", "Créer votre société avec doola, ou gérer raison sociale, représentant légal et documents via Stripe")}
           ${tile("permissions", "fa-solid fa-user-shield", "Permissions", "Rôle minimal requis pour chaque action sensible de l'équipe - personnalisable, réservé au propriétaire du workspace")}
         </div>
       </section>
@@ -2674,10 +2674,11 @@ function mountEquipe(on) {
 // Un seul bloc (plus de colonnes "Informations du compte"/"État du
 // compte" - déplacées dans Compte Stripe Connect) : juste le widget
 // Stripe account_management, chargé à la demande via "Se connecter".
-// Ni Firstbase ni Atlas n'ont d'API permettant à une plateforme Connect
-// de déclencher la création de société de SES marchands - ce sont des
-// produits auto-service côté fondateur, pas des endpoints qu'on peut
-// appeler ici. Déplacé depuis retraitsTemplate le 2026-11-08 : la
+// Le partenaire de formation de société est doola (confirmé le
+// 2026-12-23 ; les mentions "Firstbase/Atlas" qui traînaient ici et dans
+// tout le marketing dataient d'avant ce choix). L'intégration se fera
+// par iFrame, pas par API - voir shared/llcStatus.js et
+// shared/llcBanner.js, où le point de branchement est déjà réservé. Déplacé depuis retraitsTemplate le 2026-11-08 : la
 // création de société est le préalable à tout (Stripe Connect, Verto,
 // retraits), elle a donc plus sa place ici, avant la gestion des
 // informations d'entreprise elle-même, qu'au milieu du detail "Retraits".
@@ -3146,14 +3147,14 @@ function mountPermissions(on) {
 // Rebaptisé le 2026-11-08 (ex-"Retraits & Comptes US") : le nom d'origine
 // ne décrivait plus que l'option secondaire (US/EU) alors que le virement
 // local UEMOA via Verto est l'option principale. La création de société
-// (Firstbase/Atlas) a été déplacée dans le detail "Entreprise"
+// (via doola) a été déplacée dans le detail "Entreprise"
 // (entrepriseTemplate ci-dessous) - ce detail ne garde que le flux de
 // retrait lui-même.
 //
 // Architecture "Zero-Custody" (voir backend/services/verto_service.py) :
 // Stripe Connect Express -> wallet USD dédié Verto -> compte bancaire
 // local UEMOA du marchand, jamais un pivot détenu par Xepay. L'option US
-// (Firstbase/Atlas, voir "Entreprise") reste proposée en alternative pour
+// (voir "Entreprise") reste proposée en alternative pour
 // qui préfère un compte bancaire US/EU plutôt que le virement local.
 //
 // 4 étapes, chacune débloquant la suivante (voir vertoComptesBancairesHtml
@@ -3984,8 +3985,8 @@ function mountRetraits(on) {
 
 // Une seule section fonctionnelle : le virement local UEMOA (voir
 // mountRetraits). L'option US/EU n'a pas de formulaire propre ici - elle
-// dépend d'une société reconnue par Stripe, dont la création (Firstbase/
-// Atlas) vit maintenant dans le detail "Entreprise" (entrepriseTemplate) ;
+// dépend d'une société reconnue par Stripe, dont la création (via doola)
+// vit maintenant dans le detail "Entreprise" (entrepriseTemplate) ;
 // ce detail ne fait plus qu'y renvoyer.
 function retraitsTemplate() {
   return `

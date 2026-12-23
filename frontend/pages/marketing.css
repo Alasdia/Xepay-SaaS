@@ -887,6 +887,26 @@ footer .logo { font-size: 18px; }
 .feat-card h3 { font-size:19px; font-weight:800; letter-spacing:-0.01em; margin:14px 0 8px; color:var(--text);}
 .feat-card .fc-sub { font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:16px;}
 .fc-list { list-style:none; display:flex; flex-direction:column; gap:8px; margin-bottom: 18px;}
+
+/* Matrice des six types de liens de paiement : usage (unique / quota /
+   illimité) x montant (fixe / libre). Reprend la structure réelle de
+   spa/views/liens.js, où chaque combinaison est une sous-vue à part
+   entière. Grille à 1px de gap sur un fond --border : ce sont les
+   interstices qui dessinent les filets, sans une seule bordure. */
+.link-matrix { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 1px; background: var(--border); border-radius: 12px; overflow: hidden; margin: 26px 0 22px; }
+.lm-head, .lm-row-head, .lm-cell { background: #ffffff; padding: 14px 16px; }
+.lm-head { background: var(--bg-soft); font-size: 12px; font-weight: 700; color: var(--gold-deep); text-align: center; }
+.lm-row-head { background: var(--bg-soft); font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; }
+.lm-cell { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.lm-cell strong { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+/* Sous 768px la matrice devient une liste : trois colonnes de 130px et
+   deux colonnes de texte ne tiennent pas, et l'intitulé de ligne doit
+   alors réapparaître au-dessus de chaque cas plutôt qu'à sa gauche. */
+@media (max-width: 768px) {
+  .link-matrix { grid-template-columns: 1fr; }
+  .lm-head { display: none; }
+  .lm-row-head { border-top: none; }
+}
 .fc-list li { font-size:13px; color:#3a4150; padding-left:18px; position:relative;}
 .fc-list li::before { content:'✓'; position:absolute; left:0; color:var(--gold-deep); font-weight:700; font-size:11px;}
 .country-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px;}
