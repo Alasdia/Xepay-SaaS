@@ -354,12 +354,16 @@ body.nav-dropdown-open footer {
 /* ── HERO ── */
 .hero { position: relative; padding: 96px 0 90px; overflow: hidden;}
 .hero::before { content:''; position:absolute; top:-120px; right:-180px; width:620px; height:620px; border-radius:50%; background: radial-gradient(circle, rgba(245,158,11,0.16) 0%, rgba(245,158,11,0) 70%); pointer-events:none;}
-.hero-inner { position: relative; max-width: 1240px; margin: 0 auto; padding: 0 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;}
+/* Colonne unique centrée (2026-12-23), même principe que .page-hero des
+   autres vues : la 2e colonne de la grille ne portait que .hero-visual,
+   dont l'unique enfant est un halo décoratif en position:absolute - la
+   moitié droite du hero était donc vide. */
+.hero-inner { position: relative; max-width: 900px; margin: 0 auto; padding: 0 48px; text-align: center;}
 .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-soft); font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 24px;}
 .hero-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gold);}
 .hero h1 { font-weight: 800; font-size: clamp(30px, 3vw, 48px); line-height: 1.15; letter-spacing: -0.02em; color: var(--text); margin-bottom: 24px;}
-.hero-desc { font-size: 18px; line-height: 1.65; color: var(--muted); max-width: 460px; margin-bottom: 36px;}
-.hero-actions { display: flex; gap: 12px; align-items: center; margin-bottom: 48px;}
+.hero-desc { font-size: 18px; line-height: 1.65; color: var(--muted); max-width: 640px; margin: 0 auto 36px;}
+.hero-actions { display: flex; gap: 12px; align-items: center; justify-content: center; margin-bottom: 48px;}
 .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background: var(--gold); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm);}
 .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: var(--shadow-md);}
 .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background: #ffffff; border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; transition: all 0.2s;}
@@ -367,9 +371,9 @@ body.nav-dropdown-open footer {
 /* Même gabarit que .btn-submit/.btn-google de l'Authentification (login.css:59-87) :
    padding 13px, radius 12px, 13px/800/letter-spacing - couleurs Xepay conservées. */
 .hero-actions .btn-primary, .hero-actions .btn-ghost { padding: 13px 24px; border-radius: 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em;}
-.hero-stats { display: flex; gap: 28px; padding-top: 28px; border-top: 1px solid var(--border);}
+.hero-stats { display: flex; gap: 28px; justify-content: center; padding-top: 28px; border-top: 1px solid var(--border);}
 .hero-stat .label { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: -0.005em;}
-.hero-visual { position: relative; }
+.hero-visual { position: absolute; inset: 0; pointer-events: none; }
 .hero-halo { position: absolute; width: 420px; height: 420px; background: radial-gradient(circle, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0) 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: -1; pointer-events: none;}
 .hero-card { width: 100%; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg);}
 .hcard-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--bg-soft);}

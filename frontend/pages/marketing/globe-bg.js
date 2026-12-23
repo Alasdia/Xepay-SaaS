@@ -1,7 +1,10 @@
-// Fond animé de la section "Le monde paie..." — même principe que le fond
-// de login.js/signup.js (grille fine + cellules qui flashent au hasard +
-// particules reliées par des traits), recoloré en doré (--gold) au lieu
-// du cyan, et borné au canvas de cette section plutôt qu'au viewport entier.
+// Fond animé de la section "Le monde paie..." — grille fine + cellules qui
+// flashent au hasard + particules reliées par des traits, en doré (--gold),
+// borné au canvas de cette section plutôt qu'au viewport entier.
+//
+// Le même rendu sert aux marges latérales des vues marketing, mais SANS la
+// grille ni les cellules (option grid:false) : là-bas, seuls les points
+// reliés qui bougent sont voulus — voir mountGutterBg en bas de fichier.
 
 const GOLD_RGB = "245,158,11";
 const GRID_RGB = "15,17,21"; // --text, très atténué : fond clair ici, pas sombre comme sur login/signup
@@ -33,6 +36,11 @@ export function mountGlobeBg(root, options = {}) {
   const pointAlphaBase = options.pointAlphaBase || POINT_ALPHA_BASE;
   const pointAlphaSpread = options.pointAlphaSpread || POINT_ALPHA_SPREAD;
   const pointArea = options.pointArea || 0;
+  // Grille + cellules qui flashent : gardées pour le fond de la section
+  // "Le monde paie...", retirées des marges latérales (demande du
+  // 2026-12-23 : "retire les truc carré, je veux voir les truc de points
+  // reliés traits fin bougé"). Seuls les points reliés subsistent alors.
+  const showGrid = options.grid !== false;
   const canvas = root.querySelector(canvasSelector);
   // L'élément observé pour savoir s'il faut animer : la section pour le
   // fond du globe, le canvas lui-même pour les marges (qui n'ont pas de
@@ -54,7 +62,7 @@ export function mountGlobeBg(root, options = {}) {
     const rows = Math.round(ch / gridCell);
     gridCols = Number.isFinite(cols) && cols > 0 ? cols : 1;
     gridRows = Number.isFinite(rows) && rows > 0 ? rows : 1;
-    flashes = Array.from({ length: gridCols * gridRows }, () => 0);
+    flashes = showGrid ? Array.from({ length: gridCols * gridRows }, () => 0) : [];
   }
 
   function resize() {
@@ -128,13 +136,13 @@ export function mountGlobeBg(root, options = {}) {
 
   function renderStatic() {
     ctx.clearRect(0, 0, cw, ch);
-    drawGrid();
+    if (showGrid) drawGrid();
     points.forEach(drawPoint);
   }
 
   function renderFrame() {
     ctx.clearRect(0, 0, cw, ch);
-    drawGrid();
+    if (showGrid) drawGrid();
     points.forEach((p) => {
       p.x += p.vx;
       p.y += p.vy;
@@ -176,7 +184,7 @@ export function mountGlobeBg(root, options = {}) {
   function start() {
     if (running || reduceMotion) return;
     running = true;
-    if (flashTimeoutId === null) scheduleFlash();
+    if (showGrid && flashTimeoutId === null) scheduleFlash();
     rafId = requestAnimationFrame(loop);
   }
   function stop() {
@@ -208,9 +216,9 @@ export function mountGlobeBg(root, options = {}) {
   };
 }
 
-// Marges latérales des vues marketing : même animation que le fond de la
+// Marges latérales des vues marketing : les points reliés du fond de la
 // section "Le monde paie...", de part et d'autre des traits verticaux
-// (demande du 2026-12-22). Les deux canvas vivent dans marketing.html,
+// (demande du 2026-12-22), sans sa grille (2026-12-23). Les deux canvas vivent dans marketing.html,
 // pas dans une vue : montés une fois au chargement, ils survivent donc
 // aux changements de route sans être remontés à chaque navigation.
 export function mountGutterBg(root = document) {
@@ -218,15 +226,18 @@ export function mountGutterBg(root = document) {
     mountGlobeBg(root, {
       canvasSelector: `[data-gutter-bg="${side}"]`,
       sectionSelector: null,
-      // Calibré pour une bande étroite : maille et portée de liaison
-      // resserrées, densité déduite de l'aire, opacités relevées pour
-      // rester lisible sur fond blanc.
-      gridCell: 22,
-      linkDist: 58,
-      gridAlpha: 0.16,
+      // Pas de grille ici : seulement les points reliés qui bougent
+      // (2026-12-23). gridCell/gridAlpha n'ont donc plus d'objet.
+      grid: false,
+      // Calibré pour une bande étroite, et redensifié depuis que la
+      // grille ne porte plus une partie de la présence visuelle : un
+      // point pour 700 px² (au lieu de 900) et une portée de liaison
+      // plus longue, pour que le maillage reste continu dans une bande
+      // d'une vingtaine de pixels de large.
+      linkDist: 70,
       pointAlphaBase: 0.4,
       pointAlphaSpread: 0.45,
-      pointArea: 900,
+      pointArea: 700,
     })
   );
   return function cleanup() {
