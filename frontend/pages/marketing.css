@@ -84,7 +84,8 @@ mark {
 @media (prefers-reduced-motion: reduce) {
   mark,
   .page-rails::before, .page-rails::after,
-  .sec-rule::before, .sec-rule::after { animation: none; }
+  .sec-rule::before, .sec-rule::after,
+  .btn-primary, .btn-nav-primary { animation: none; }
 }
 
 /* ── NAV ── */
@@ -184,10 +185,11 @@ body.nav-dropdown-open footer {
 }
 /* Même hauteur que les vrais boutons de l'app (.create-client-btn,
    parametres.css) : 32px, radius 8px, padding horizontal 12px. */
-.btn-nav-outline { margin-left: 6px; height: 50%; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; border: 1px solid rgba(23,19,16,0.18); background: rgba(255,255,255,0.6); color: #171310; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.2s;}
+.btn-nav-outline { margin-left: 6px; height: 50%; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; border: none; background: rgba(255,255,255,0.6); color: #171310; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.2s;}
 .btn-nav-outline:hover { background: #ffffff; }
-.btn-nav-primary { height: 50%; margin-left: 14px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; background: #171310; border: 1px solid #171310; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; transition: all 0.2s;}
-.btn-nav-primary:hover { background: #2b241d; transform: translateY(-1px); box-shadow: var(--shadow-sm);}
+.btn-nav-primary { height: 50%; margin-left: 14px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 8px; background-color: rgba(180,83,9,0.55); border: none; color: #171310; font-size: 13px; font-weight: 700; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;}
+.btn-nav-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm);}
+nav:hover .btn-nav-primary { background-image: none; background-color: #ffffff; color: #171310; }
 .nav-hamburger { display: none; }
 /* Surcharge locale de responsive.css (partagé avec login/signup/pages
    légales, pensé pour un fond sombre) : couleurs ET gabarit du panneau
@@ -219,15 +221,19 @@ body.nav-dropdown-open footer {
   .nav-links .btn-nav-outline,
   .nav-links .btn-nav-primary { height: auto; margin-left: 0; }
 
-  .nav-links .btn-nav-outline { background: #ffffff; border-color: rgba(23, 19, 16, 0.18); }
-  .nav-links .btn-nav-primary { background: #171310; border-color: #171310; color: #ffffff !important; }
+  .nav-links .btn-nav-outline { background-color: #ffffff; border: none; }
+  /* background-color et non le raccourci `background` : celui-ci
+     remettrait background-image à none et effacerait le balayage posé
+     plus haut sur .btn-nav-primary. Texte sombre, comme sur desktop :
+     sur ce fond clair le blanc tomberait sous 3:1. */
+  .nav-links .btn-nav-primary { background-color: rgba(180,83,9,0.55); border: none; color: #171310 !important; }
 
   /* Teinte cyan de responsive.css (#00e5ff, hérité du thème sombre)
      remplacée par l'ambre de marque, avec un texte lisible dessus. */
   .nav-links a:hover,
   .nav-links a.active { background: var(--gold-wash) !important; color: var(--gold-deep) !important; }
-  .nav-links .btn-nav-outline:hover { background: var(--gold-wash) !important; border-color: var(--gold); color: var(--gold-deep) !important; }
-  .nav-links .btn-nav-primary:hover { background: #2b241d !important; color: #ffffff !important; }
+  .nav-links .btn-nav-outline:hover { background-color: var(--gold-wash) !important; color: var(--gold-deep) !important; }
+  .nav-links .btn-nav-primary:hover { background-color: rgba(180,83,9,0.7) !important; color: #171310 !important; }
 
   /* ======================================================================
      TIROIR DE NAVIGATION MOBILE
@@ -364,10 +370,43 @@ body.nav-dropdown-open footer {
 .hero h1 { font-weight: 800; font-size: clamp(30px, 3vw, 48px); line-height: 1.15; letter-spacing: -0.02em; color: var(--text); margin-bottom: 24px;}
 .hero-desc { font-size: 18px; line-height: 1.65; color: var(--muted); max-width: 640px; margin: 0 auto 36px;}
 .hero-actions { display: flex; gap: 12px; align-items: center; justify-content: center; margin-bottom: 48px;}
-.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background: var(--gold); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm);}
-.btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: var(--shadow-md);}
+/* Boutons pleins : couleur du site balayée en opacité, même principe que
+   les <mark> des gros titres (voir plus haut) mais sur le FOND et non sur
+   le texte - donc un simple background-position animé, sans
+   background-clip. Palier demandé le 2026-12-23 : 40, 50, 60 puis 70%,
+   en pic symétrique pour que le balayage reste continu d'un cycle à
+   l'autre.
+   Le texte reste sombre (#171310) : sur blanc, #b45309 à ces opacités
+   donne un fond clair où du texte blanc tomberait entre 1,79:1 et
+   2,96:1, illisible. En sombre il tient entre 6,25:1 et 10,30:1 sur tout
+   le parcours du balayage, creux comme pic.
+   background-color sous le dégradé : filet de sécurité si l'image de
+   fond ne peint pas (impression, image désactivée). */
+.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background-color: rgba(180,83,9,0.55); color: #171310; font-weight: 700; font-size: 15px; text-decoration: none; border: none; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm);}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md);}
+.btn-primary, .btn-nav-primary {
+  background-image: linear-gradient(90deg,
+    rgba(180, 83, 9, 0.4) 0%,
+    rgba(180, 83, 9, 0.4) 28%,
+    rgba(180, 83, 9, 0.5) 38%,
+    rgba(180, 83, 9, 0.6) 44%,
+    rgba(180, 83, 9, 0.7) 50%,
+    rgba(180, 83, 9, 0.6) 56%,
+    rgba(180, 83, 9, 0.5) 62%,
+    rgba(180, 83, 9, 0.4) 72%,
+    rgba(180, 83, 9, 0.4) 100%);
+  background-size: 180% auto;
+  animation: mark-opacity-sweep 2.6s linear infinite;
+}
 .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 11px; background: #ffffff; border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; transition: all 0.2s;}
 .btn-ghost:hover { border-color: #c7cbd3; transform: translateY(-2px); box-shadow: var(--shadow-sm);}
+/* Boutons secondaires (.btn-ghost) : volontairement NON traités. Deux
+   raisons. Les remplir comme les boutons pleins effacerait la
+   distinction entre l'action principale et la secondaire, qui se
+   tiennent côte à côte dans le hero. Et porter le dégradé sur leur texte
+   via background-clip:text découperait aussi leur FOND blanc - or
+   .cta-section a un fond quasi-noir (var(--text)), où ces boutons
+   deviendraient illisibles. */
 /* Même gabarit que .btn-submit/.btn-google de l'Authentification (login.css:59-87) :
    padding 13px, radius 12px, 13px/800/letter-spacing - couleurs Xepay conservées. */
 .hero-actions .btn-primary, .hero-actions .btn-ghost { padding: 13px 24px; border-radius: 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em;}
@@ -740,9 +779,15 @@ footer .logo { font-size: 18px; }
 .sf-top { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 32px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
 /* Footer : même traitement que le logo exporté (régulier, une seule
    couleur, lettres resserrées) — pas le gras/bicolore de la nav. */
-.sf-brand .logo { font-size: 20px; margin-bottom: 10px; font-weight: 400; letter-spacing: -0.03em; color: var(--gold-deep); }
+/* margin-bottom retiré du mot : .logo-lockup est un inline-flex en
+   align-items:center, cette marge décalait donc le mot vers le haut par
+   rapport à l'icône - la paire n'était pas alignée comme dans la nav.
+   L'écart avec la signature passe sur le lockup lui-même, et la taille
+   s'aligne sur les 21px de la nav. */
+.sf-brand .logo-lockup { margin-bottom: 10px; }
+.sf-brand .logo { font-size: 21px; font-weight: 400; letter-spacing: -0.03em; color: var(--gold-deep); }
 .sf-brand .logo span { color: var(--gold-deep); }
-.sf-tagline { font-size: 13px; line-height: 1.55; color: var(--muted); max-width: 220px; }
+.sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--muted); max-width: 220px; }
 .sf-col { display: flex; flex-direction: column; gap: 11px; }
 .sf-col-title { font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 .sf-col a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
