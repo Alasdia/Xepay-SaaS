@@ -1600,6 +1600,14 @@ section.arch-section .arch-intro h2 {
    chacune avec son propre espace — pas une grille de cartes compressées) ── */
 .feature-block { padding: 72px 48px; border-top: 1px solid var(--border); scroll-margin-top: 90px; }
 .feature-block:first-of-type { border-top: none; }
+/* Dans .page-rails, les blocs perdent leur filet haut pleine largeur :
+   il traversait les deux traits verticaux et se prolongeait au-delà,
+   exactement ce qu'on avait corrigé sur la vue Tarif. Ce sont les
+   intitulés encadrés (.sec-rule), calés sur le même conteneur 1240px
+   que les traits verticaux, qui séparent désormais les groupes - et
+   l'alternance de fond (.feature-block.alt) qui sépare les blocs d'un
+   même groupe. */
+.page-rails .feature-block { border-top: none; }
 .feature-block.alt { background: var(--bg-soft); }
 .feature-inner { max-width: 760px; margin: 0 auto; text-align: center; }
 .feature-icon { width: 54px; height: 54px; border-radius: 16px; background: var(--gold-wash); display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 18px; }

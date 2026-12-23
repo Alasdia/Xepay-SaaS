@@ -8,6 +8,15 @@ export function render() {
   <p>Xepay existe pour une raison simple : permettre à n'importe quel entrepreneur de la zone UEMOA d'encaisser des paiements internationaux aussi facilement qu'ailleurs — sans détour, sans friction.</p>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil, Tarif et
+     Fonctionnalités (page-rails, tracées au bord du conteneur 1240px du
+     site). Les intitulés encadrés (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Xepay en quelques mots</span></div>
+
 <div class="feat-grid">
   <div class="feat-card span2 reveal">
     <div class="section-tag">Pourquoi Xepay</div>
@@ -38,5 +47,6 @@ export function render() {
     </div>
   </div>
 </section>
+</div>
 `;
 }

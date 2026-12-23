@@ -7,6 +7,15 @@ export function render() {
   <h1>Mentions <mark>légales</mark>.</h1>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil, Tarif et
+     Fonctionnalités (page-rails, tracées au bord du conteneur 1240px du
+     site). Les intitulés encadrés (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Informations légales</span></div>
+
 <div class="prose-section reveal">
   <div class="prose-updated">Dernière mise à jour : 13 novembre 2026</div>
 
@@ -30,6 +39,7 @@ export function render() {
 
   <h2>Contact</h2>
   <p>Pour toute question relative à ces mentions légales, écrivez à <a href="mailto:support@alasdia.com">support@alasdia.com</a>.</p>
+</div>
 </div>
 `;
 }

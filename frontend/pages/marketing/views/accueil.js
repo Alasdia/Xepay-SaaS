@@ -103,6 +103,8 @@ export function render() {
 
 <!-- ─── LIGNES LATÉRALES : du bas de la barre de paiement jusqu'à la fin du contenu de la page ─── -->
 <div class="page-rails">
+
+<div class="sec-rule reveal"><span>Encaisser depuis le monde entier</span></div>
 <!-- ─── GLOBE ─── -->
 <section class="globe-section reveal">
   <canvas class="globe-bg-canvas" aria-hidden="true" data-globe-bg-canvas></canvas>
@@ -374,6 +376,8 @@ export function render() {
 </div>
 
 <!-- ─── ARCHITECTURE : schéma en 4 niveaux (Stripe / types de traitement / Xepay / Marchand) ─── -->
+<div class="sec-rule reveal"><span>Comment ça marche</span></div>
+
 <section class="arch-section reveal">
   <div class="arch-intro">
     <div class="section-tag">Architecture</div>
@@ -466,6 +470,8 @@ export function render() {
 </section>
 
 <!-- ─── FEATURE 3 : SOLDE & RETRAITS ─── -->
+<div class="sec-rule reveal"><span>Votre tableau de bord</span></div>
+
 <section class="feature-section reveal">
   <div class="feature-text">
     <div class="section-tag">Solde</div>
@@ -511,6 +517,8 @@ export function render() {
 <div class="section-glow"></div>
 
 <!-- ─── GRILLE FONCTIONNALITÉS ─── -->
+<div class="sec-rule reveal"><span>Ce qu'il faut savoir</span></div>
+
 <section class="highlights-section reveal">
   <div class="highlights-label">
     <div class="section-tag">Plateforme</div>

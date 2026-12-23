@@ -8,6 +8,15 @@ export function render() {
   <p>Nous préparons des contenus utiles sur les paiements internationaux, la zone UEMOA et les coulisses de Xepay. Rien à lire encore, mais ça arrive.</p>
 </section>
 
+<!-- ─── LIGNES LATÉRALES : mêmes repères que les vues Accueil, Tarif et
+     Fonctionnalités (page-rails, tracées au bord du conteneur 1240px du
+     site). Les intitulés encadrés (.sec-rule) sont calés sur le même
+     conteneur, donc leurs extrémités tombent exactement sur ces deux
+     traits. ─── -->
+<div class="page-rails">
+
+<div class="sec-rule reveal"><span>Bientôt ici</span></div>
+
 <section class="cta-section reveal">
   <div class="cta-inner">
     <h2>En attendant, <mark>explorez Xepay</mark>.</h2>
@@ -18,5 +27,6 @@ export function render() {
     </div>
   </div>
 </section>
+</div>
 `;
 }
