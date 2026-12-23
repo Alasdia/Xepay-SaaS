@@ -74,19 +74,24 @@ function closeToast(t) {
   setTimeout(() => t.remove(), 380);
 }
 
-function togglePw() {
-  const inp = document.getElementById('password');
-  const open = document.getElementById('eyeOpen');
-  const closed = document.getElementById('eyeClosed');
-  if (inp.type === 'password') {
-    inp.type = 'text';
-    open.style.display = 'none';
-    closed.style.display = 'block';
-  } else {
-    inp.type = 'password';
-    open.style.display = 'block';
-    closed.style.display = 'none';
-  }
+// Généralisée le 2026-12-23 : cette fonction visait les identifiants
+// 'password', 'eyeOpen' et 'eyeClosed' en dur, donc un seul champ de la
+// page pouvait porter l'oeil - les deux champs du renouvellement de mot
+// de passe en étaient privés, et leur en donner aurait dupliqué ces
+// identifiants. Elle part désormais de l'oeil cliqué et ne touche qu'au
+// champ et aux deux pictos de SON propre .input-wrap.
+function togglePw(eye) {
+  const wrap = eye.closest('.input-wrap');
+  if (!wrap) return;
+  const inp = wrap.querySelector('input');
+  const open = wrap.querySelector('.eye-open');
+  const closed = wrap.querySelector('.eye-closed');
+  if (!inp || !open || !closed) return;
+  const hidden = inp.type === 'password';
+  inp.type = hidden ? 'text' : 'password';
+  open.style.display = hidden ? 'none' : 'block';
+  closed.style.display = hidden ? 'block' : 'none';
+  eye.title = hidden ? 'Masquer' : 'Afficher';
 }
 function checkStrength(val) {
   const el = document.getElementById('pwStrength');
