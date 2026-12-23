@@ -24,7 +24,7 @@ export function render() {
   </details>
   <details class="faq-item">
     <summary>Ai-je besoin d'une entreprise pour utiliser Xepay ?</summary>
-    <p>Oui, et c'est une étape à anticiper : Stripe Connect (l'infrastructure qui traite vos paiements) exige une entité qu'il reconnaît — dans les faits, une société américaine (LLC) est la voie la plus simple. Sans elle, impossible de finaliser la vérification Stripe, donc impossible d'encaisser ou de retirer. Si vous n'en avez pas encore, vous pouvez en former une directement depuis vos paramètres Xepay (Firstbase ou Stripe Atlas) — voir la page Documentation pour le détail complet du parcours.</p>
+    <p>Oui, et c'est une étape à anticiper : Stripe Connect (l'infrastructure qui traite vos paiements) exige une entité qu'il reconnaît — dans les faits, une société américaine (LLC) est la voie la plus simple. Sans elle, impossible de finaliser la vérification Stripe, donc impossible d'encaisser ou de retirer. Si vous n'en avez pas encore, vous pouvez en former une directement depuis vos paramètres Xepay (doola, notre partenaire) — voir la page Documentation pour le détail complet du parcours.</p>
   </details>
 
   <div class="section-tag" style="margin-top:32px;">Paiements & retraits</div>
