@@ -1,112 +1,139 @@
-// Maquette animée du bloc "Suivez chaque paiement" de la vue Fonctionnalités.
+// Généré par maquettes/build-transactions.py — ne pas modifier à la main.
+// Toute retouche se fait dans le script, qui réécrit aussi l'aperçu local,
+// pour que les deux copies ne puissent pas diverger.
+// Animation de la maquette. Discrète et bornée : les lignes arrivent, le
+// curseur clique un filtre, le milieu du tableau défile, puis ça reprend.
 //
-// Illustration marketing : tableau dessiné, clients et montants fictifs
-// (example.com), interface simplifiée. Le temps est condensé - trois
-// paiements en une dizaine de secondes - et c'est le seul raccourci.
-//
-// Ce que la mise en scène ne s'autorise PAS, vérifié dans le code :
-// - les statuts sont ceux de statusMap (spa/views/transactions.js) :
-//   Payé, Remboursé, Échoué. Pas d'invention.
-// - les filtres sont les KPI réels de la vue Paiements (transactions.js,
-//   autour de la ligne 718) : Tous, Réussis, Remboursés, En échec. Il n'y
-//   a pas de filtre "En attente" dans le produit, donc il n'y en a pas ici.
-// - rien n'est écrit "en direct" ni "en temps réel" : l'arrivée des lignes
-//   est une condensation de la mise en page, pas une promesse de produit.
-//   Le marchand actualise pour voir ses nouveaux paiements.
-// - les e-mails illustrés partent AU MARCHAND : le webhook les adresse à
-//   user.email (routes/webhook/paiement.py), et leurs objets sont ceux
-//   qu'envoie backend/services/email_service.py, au mot près.
-// - chaque filtre écarte vraiment les lignes qui ne le concernent pas,
-//   d'après le statut porté par la ligne elle-même : aucun chip n'est
-//   décoratif.
-//
-// L'animation ne tourne que lorsque la maquette est visible, et
-// prefers-reduced-motion la laisse sur l'état posé dans le balisage :
-// six lignes, filtre "Tous", les trois e-mails affichés.
+// L'état posé dans le balisage est l'état FINAL - douze lignes, filtre
+// "Tous". La classe .is-anim n'est ajoutée que si l'animation va vraiment
+// jouer, donc sans JavaScript ou en animations réduites, le tableau
+// s'affiche complet et figé.
+export function mountTxnFlow(scene) {
+  const N = parseInt(scene.dataset.xtrRows, 10);
+  const chips = [...scene.querySelectorAll('[data-xtr-chip]')];
+  const lignes = [...scene.querySelectorAll('tbody tr')];
+  const scroll = scene.querySelector('[data-xtr-scroll]');
+  const curseur = scene.querySelector('.xtr-cursor');
+  const calme = matchMedia('(prefers-reduced-motion: reduce)');
+  if (calme.matches) return () => {};
 
-export function mountTxnFlow(root = document) {
-  const scene = root.querySelector("[data-xqt-scene]");
-  if (!scene) return () => {};
+  const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  let id = 0, visible = false;
 
-  // Trois lignes toujours là, trois qui arrivent. Les bornes viennent du
-  // balisage pour que l'état sans JavaScript soit exactement celui que le
-  // cycle atteint à la fin.
-  const ROWS_MIN = 3;
-  const ROWS_MAX = parseInt(scene.dataset.xqtRows, 10) || 6;
+  const poser = (filtre) => {
+    scene.dataset.xtrFilter = filtre || 'tous';
+    chips.forEach((c) => c.classList.toggle('is-on', c.dataset.xtrChip === filtre));
+    // Un vrai filtre retire les lignes ; la hauteur du panneau ne bouge
+    // pas pour autant, elle est figée sur .xtr-scroll.
+    lignes.forEach((l) => { l.hidden = Boolean(filtre) && l.dataset.xtrSt !== filtre; });
+  };
 
-  const setRows = (n) => { scene.dataset.xqtRows = String(n); };
-  const setFilter = (f) => { scene.dataset.xqtFilter = f; };
+  const viser = async (el, arrete) => {
+    const a = scene.getBoundingClientRect(), b = el.getBoundingClientRect();
+    curseur.style.opacity = '1';
+    curseur.style.transform = `translate(${b.left - a.left + b.width / 2}px, ${b.top - a.top + b.height / 2}px)`;
+    await attendre(620);
+    if (arrete()) return;
+    curseur.classList.add('is-click');
+    await attendre(80);
+    curseur.classList.remove('is-click');
+  };
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // arrete : le test de sortie de la boucle appelante. Sans lui, cette
+  // animation de défilement poursuivait ses requestAnimationFrame APRÈS
+  // la sortie de l'écran - les await de jouer() se gardent tout seuls,
+  // mais pas une boucle rAF imbriquée.
+  const glisser = async (vers, duree, arrete) => {
+    const depart = scroll.scrollLeft, delta = vers - depart, t0 = performance.now();
+    return new Promise((fin) => {
+      const pas = (t) => {
+        if (arrete()) return fin();
+        const k = Math.min(1, (t - t0) / duree);
+        scroll.scrollLeft = depart + delta * (k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k));
+        k < 1 ? requestAnimationFrame(pas) : fin();
+      };
+      requestAnimationFrame(pas);
+    });
+  };
 
-  let runId = 0;
-  let playing = false;
+  async function jouer() {
+    const moi = ++id;
+    const arrete = () => moi !== id;
+    scene.classList.add('is-anim');
 
-  async function play() {
-    const id = ++runId;
-    const stopped = () => id !== runId;
+    while (!arrete()) {
+      poser('');
+      scroll.scrollLeft = 0;
+      scene.dataset.xtrRows = '0';
+      curseur.style.opacity = '0';
+      await attendre(500);
+      if (arrete()) return;
 
-    while (!stopped()) {
-      // Reprise du cycle : on revient à trois lignes, filtre sur "Tous".
-      setFilter("tous");
-      setRows(ROWS_MIN);
-      await wait(900);
-      if (stopped()) return;
+      // 1. les lignes apparaissent l'une après l'autre
+      for (let n = 1; n <= N; n++) {
+        scene.dataset.xtrRows = String(n);
+        await attendre(110);
+        if (arrete()) return;
+      }
+      await attendre(700);
+      if (arrete()) return;
 
-      // Les paiements arrivent un par un, chacun avec son e-mail.
-      for (let n = ROWS_MIN + 1; n <= ROWS_MAX; n++) {
-        setRows(n);
-        await wait(1500);
-        if (stopped()) return;
+      // 2. le curseur passe sur CHAQUE filtre, dans l'ordre du balisage,
+      //    et le tableau se filtre réellement à chacun. La liste est lue
+      //    dans le DOM : en ajouter ou en retirer un ne demande pas de
+      //    retoucher l'animation.
+      for (const chip of chips.slice(1)) {
+        await viser(chip, arrete);
+        if (arrete()) return;
+        poser(chip.dataset.xtrChip);
+        await attendre(1400);
+        if (arrete()) return;
       }
 
-      // Puis le marchand passe d'un filtre à l'autre. Les lignes écartées
-      // s'effacent sans quitter la grille, donc la hauteur ne bouge pas, et
-      // le chip actif suit. L'ordre vient du balisage : si un filtre y est
-      // ajouté ou retiré un jour, l'animation suit sans être retouchée.
-      const filtres = [...scene.querySelectorAll("[data-xqt-chip]")]
-        .map((chip) => chip.dataset.xqtChip)
-        .filter((f) => f !== "tous");
-      for (const filtre of filtres) {
-        await wait(700);
-        if (stopped()) return;
-        setFilter(filtre);
-        await wait(1900);
-        if (stopped()) return;
+      // 3. il revient sur tous les paiements
+      const tous = chips[0];
+      if (tous) {
+        await viser(tous, arrete);
+        if (arrete()) return;
+        poser(tous.dataset.xtrChip);
       }
-      await wait(700);
+      curseur.style.opacity = '0';
+      await attendre(500);
+      if (arrete()) return;
+
+      // puis les colonnes du milieu défilent un peu, et la boucle reprend
+      const course = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+      if (course > 8) {
+        await glisser(Math.min(course, course * .72), 1500, arrete);
+        if (arrete()) return;
+        await attendre(900);
+        if (arrete()) return;
+        await glisser(0, 1100, arrete);
+      }
+      await attendre(900);
     }
   }
 
-  // play() est asynchrone : sans ce garde-fou une exception devient une
-  // promesse rejetée que personne n'écoute, et la maquette se fige sur son
-  // état de départ sans le moindre message. Voir checkoutFlow.js.
-  function run() {
-    play().catch((err) => {
-      console.error("[txnFlow] animation interrompue :", err);
-    });
-  }
+  // jouer() est asynchrone : sans ce garde-fou, la moindre exception
+  // devient une promesse rejetée que personne n'écoute et la maquette se
+  // fige sur son état de départ, sans le moindre message.
+  const lancer = () => { jouer().catch((e) => console.error('[maquette transactions]', e)); };
 
-  if (reduceMotion) return () => {};
+  const io = new IntersectionObserver((entries) => {
+    const vu = entries.some((e) => e.isIntersecting);
+    if (vu === visible) return;
+    visible = vu;
+    // Incrémenter id suffit à sortir de la boucle : chaque await vérifie
+    // au réveil, donc aucun minuteur ne survit à la sortie de l'écran.
+    if (vu) lancer(); else id++;
+  }, { threshold: .15 });
+  io.observe(scene);
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries.some((e) => e.isIntersecting);
-      if (visible === playing) return;
-      playing = visible;
-      // Incrémenter runId suffit à sortir de la boucle : chaque await
-      // vérifie stopped() au réveil, donc aucun timer ne survit à la sortie
-      // de l'écran ni au changement de route.
-      if (visible) run();
-      else runId++;
-    },
-    { threshold: 0.15 }
-  );
-  observer.observe(scene);
-
-  return function cleanup() {
-    runId++;
-    observer.disconnect();
+  return () => {
+    id++;
+    io.disconnect();
+    scene.classList.remove('is-anim');
+    poser('');
+    scene.dataset.xtrRows = String(N);
   };
 }

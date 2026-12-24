@@ -270,55 +270,46 @@ export function render() {
          "Remboursé", "Échoué" (statusMap, spa/views/transactions.js) et
          les filtres sont les KPI réels de la vue Paiements - sans "En
          attente", qui n'y figure pas. -->
-    <div class="xqt" data-xqt-scene data-xqt-rows="6" data-xqt-filter="tous" role="img"
-         aria-label="Trois paiements arrivent l'un après l'autre dans le tableau de bord Xepay, chacun accompagné de l'e-mail envoyé au marchand : un encaissement, un échec et un remboursement. La liste est ensuite filtrée tour à tour sur les paiements réussis, les remboursés, puis ceux en échec.">
-      <div class="xqt-stage">
-        <div class="xqt-dash">
-          <div class="xqt-head">
-            <img class="xqt-logo" src="/assets/xepay-logo-full.png" alt="">
-            <span class="xqt-word">xepay</span>
-            <span class="xqt-title">Paiements</span>
-          </div>
-          <div class="xqt-chips">
-            <span class="xqt-chip" data-xqt-chip="tous">Tous</span>
-            <span class="xqt-chip" data-xqt-chip="reussis">Réussis</span>
-            <span class="xqt-chip" data-xqt-chip="rembourses">Remboursés</span>
-            <span class="xqt-chip" data-xqt-chip="echec">En échec</span>
-          </div>
-          <div class="xqt-table">
-            <div class="xqt-row xqt-row--head"><span>Client</span><span class="xqt-col-pm">Moyen</span><span class="xqt-col-type">Type</span><span>Montant</span><span>Statut</span></div>
-        <div class="xqt-row xqt-row--n3" data-xqt-st="rb"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
-        <div class="xqt-row xqt-row--n2" data-xqt-st="ko"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
-        <div class="xqt-row xqt-row--n1" data-xqt-st="ok"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
-        <div class="xqt-row" data-xqt-st="ok"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
-        <div class="xqt-row" data-xqt-st="rb"><span>ines@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">33,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
-        <div class="xqt-row" data-xqt-st="ok"><span>omar@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">34,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
-          </div>
+    <!-- >>> MAQUETTE TRANSACTIONS — généré par maquettes/build-transactions.py -->
+<div class="xtr" data-xtr-scene data-xtr-rows="12" role="img"
+     aria-label="Tableau des paiements Xepay : douze paiements apparaissent l'un après l'autre, puis la liste est filtrée sur les paiements échoués, avant de revenir à tous les paiements. Les colonnes Client et Statut restent visibles pendant que les colonnes du milieu défilent.">
+  <div class="xtr-stagewrap">
+    <svg class="xtr-cursor" viewBox="0 0 17 17" aria-hidden="true"><path d="M1.5 1.2 14 8.6l-5.3.9-2.4 5z" fill="#0f1115" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    <div class="xtr-panel">
+      <div class="xtr-top">
+        <div>
+          <div class="xtr-title">Transactions</div>
+          <div class="xtr-sub">Historique de tous vos paiements</div>
         </div>
-        <div class="xqt-mails">
-          <div class="xqt-inbox-head">
-            <img class="xqt-logo" src="/assets/xepay-logo-full.png" alt="">
-            <span>boîte de réception</span>
-          </div>
-          <div class="xqt-mail xqt-mail--m3">
-            <span class="xqt-mail-mark" aria-hidden="true"></span>
-            <span class="xqt-mail-obj">Remboursement effectué</span>
-            <span class="xqt-mail-sub">120,00 USD · fatou@example.com</span>
-          </div>
-          <div class="xqt-mail xqt-mail--m2">
-            <span class="xqt-mail-mark" aria-hidden="true"></span>
-            <span class="xqt-mail-obj">Échec du paiement</span>
-            <span class="xqt-mail-sub">72,00 EUR · yao@example.com</span>
-          </div>
-          <div class="xqt-mail xqt-mail--m1">
-            <span class="xqt-mail-mark" aria-hidden="true"></span>
-            <span class="xqt-mail-obj">Nouveau paiement reçu</span>
-            <span class="xqt-mail-sub">58,00 USD · awa@example.com</span>
-          </div>
+        <div class="xtr-tools">
+          <span class="xtr-icbtn" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 8a6 6 0 1 1-1.8-4.3"/><path d="M14 2v3.4h-3.4"/></svg></span>
+          <span class="xtr-btn"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8"/><path d="M4.7 7 8 10.3 11.3 7"/><path d="M2.5 13.5h11"/></svg>Export</span>
         </div>
+      </div>
+      <div class="xtr-chips"><button class="xtr-chip is-on" data-xtr-chip="">Tous</button><button class="xtr-chip" data-xtr-chip="paid">Réussi</button><button class="xtr-chip" data-xtr-chip="pending">En attente</button><button class="xtr-chip" data-xtr-chip="expired">Échoué</button></div>
+      <div class="xtr-scroll" data-xtr-scroll>
+        <table class="xtr-table">
+          <thead><tr><th class="xtr-cli">Client</th><th>Moyen de paiement</th><th>Type</th><th class="xtr-num">Montant brut</th><th class="xtr-num">Commission globale</th><th class="xtr-num">Commission Xepay</th><th class="xtr-num">Frais Stripe</th><th class="xtr-num">Montant net marchand</th><th>Créé le</th><th>Disponible le</th><th class="xtr-st">Statut</th><th class="xtr-act">Actions</th></tr></thead>
+          <tbody>
+        <tr data-xtr-st="paid" style="--i:0"><td class="xtr-cli"><span class="xtr-mail">awa@example.com</span></td><td class="xtr-moy"><img src="../assets/visa.svg" alt="" loading="lazy">Visa</td><td>Lien</td><td class="xtr-num">58,00 USD</td><td class="xtr-num">2,44 USD</td><td class="xtr-num">1,00 USD</td><td class="xtr-num">1,44 USD</td><td class="xtr-num xtr-net">55,56 USD</td><td class="xtr-dat">24 déc. 2026 14:32</td><td class="xtr-dat">26 déc. 2026 14:32</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:1"><td class="xtr-cli"><span class="xtr-mail">koffi@example.com</span></td><td class="xtr-moy"><img src="../assets/mastercard.svg" alt="" loading="lazy">Mastercard</td><td>Facture</td><td class="xtr-num">25,00 USD</td><td class="xtr-num">1,33 USD</td><td class="xtr-num">0,50 USD</td><td class="xtr-num">0,83 USD</td><td class="xtr-num xtr-net">23,67 USD</td><td class="xtr-dat">24 déc. 2026 11:08</td><td class="xtr-dat">26 déc. 2026 11:08</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="expired" style="--i:2"><td class="xtr-cli"><span class="xtr-mail">yao@example.com</span></td><td class="xtr-moy"><img src="../assets/mastercard.svg" alt="" loading="lazy">Mastercard</td><td>Abonnement</td><td class="xtr-num">72,00 USD</td><td class="xtr-num">2,98 USD</td><td class="xtr-num">1,20 USD</td><td class="xtr-num">1,78 USD</td><td class="xtr-num xtr-net">69,02 USD</td><td class="xtr-dat">23 déc. 2026 19:51</td><td class="xtr-dat">-</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ko">Échoué</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="refunded" style="--i:3"><td class="xtr-cli"><span class="xtr-mail">ines@example.com</span></td><td class="xtr-moy"><img src="../assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</td><td>Lien</td><td class="xtr-num">33,00 USD</td><td class="xtr-num">1,66 USD</td><td class="xtr-num">0,66 USD</td><td class="xtr-num">1,00 USD</td><td class="xtr-num xtr-net">31,34 USD</td><td class="xtr-dat">23 déc. 2026 16:20</td><td class="xtr-dat">25 déc. 2026 16:20</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ko">Remboursé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:4"><td class="xtr-cli"><span class="xtr-mail">omar@example.com</span></td><td class="xtr-moy"><img src="../assets/link.svg" alt="" loading="lazy">Link</td><td>Facture</td><td class="xtr-num">34,00 USD</td><td class="xtr-num">1,70 USD</td><td class="xtr-num">0,68 USD</td><td class="xtr-num">1,02 USD</td><td class="xtr-num xtr-net">32,30 USD</td><td class="xtr-dat">23 déc. 2026 09:44</td><td class="xtr-dat">25 déc. 2026 09:44</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="pending" style="--i:5"><td class="xtr-cli"><span class="xtr-mail">fatou@example.com</span></td><td class="xtr-moy"><img src="../assets/cashapp.svg" alt="" loading="lazy">Cash App</td><td>Lien</td><td class="xtr-num">120,00 USD</td><td class="xtr-num">4,78 USD</td><td class="xtr-num">2,40 USD</td><td class="xtr-num">2,38 USD</td><td class="xtr-num xtr-net">115,22 USD</td><td class="xtr-dat">22 déc. 2026 21:13</td><td class="xtr-dat">-</td><td class="xtr-st"><span class="xtr-pill xtr-pill--wa">En attente</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:6"><td class="xtr-cli"><span class="xtr-mail">mariam@example.com</span></td><td class="xtr-moy"><img src="../assets/visa.svg" alt="" loading="lazy">Visa</td><td>Abonnement</td><td class="xtr-num">49,00 USD</td><td class="xtr-num">2,11 USD</td><td class="xtr-num">0,98 USD</td><td class="xtr-num">1,13 USD</td><td class="xtr-num xtr-net">46,89 USD</td><td class="xtr-dat">22 déc. 2026 15:02</td><td class="xtr-dat">24 déc. 2026 15:02</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:7"><td class="xtr-cli"><span class="xtr-mail">ibrahim@example.com</span></td><td class="xtr-moy"><img src="../assets/google-pay.svg" alt="" loading="lazy">Google Pay</td><td>Lien</td><td class="xtr-num">16,50 USD</td><td class="xtr-num">0,96 USD</td><td class="xtr-num">0,33 USD</td><td class="xtr-num">0,63 USD</td><td class="xtr-num xtr-net">15,54 USD</td><td class="xtr-dat">22 déc. 2026 10:37</td><td class="xtr-dat">24 déc. 2026 10:37</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:8"><td class="xtr-cli"><span class="xtr-mail">adjoa@example.com</span></td><td class="xtr-moy"><img src="../assets/mastercard.svg" alt="" loading="lazy">Mastercard</td><td>Facture</td><td class="xtr-num">210,00 USD</td><td class="xtr-num">8,05 USD</td><td class="xtr-num">4,20 USD</td><td class="xtr-num">3,85 USD</td><td class="xtr-num xtr-net">201,95 USD</td><td class="xtr-dat">21 déc. 2026 18:26</td><td class="xtr-dat">23 déc. 2026 18:26</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:9"><td class="xtr-cli"><span class="xtr-mail">seydou@example.com</span></td><td class="xtr-moy"><img src="../assets/visa.svg" alt="" loading="lazy">Visa</td><td>Lien</td><td class="xtr-num">87,40 USD</td><td class="xtr-num">3,57 USD</td><td class="xtr-num">1,75 USD</td><td class="xtr-num">1,82 USD</td><td class="xtr-num xtr-net">83,83 USD</td><td class="xtr-dat">21 déc. 2026 13:19</td><td class="xtr-dat">23 déc. 2026 13:19</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:10"><td class="xtr-cli"><span class="xtr-mail">nafi@example.com</span></td><td class="xtr-moy"><img src="../assets/link.svg" alt="" loading="lazy">Link</td><td>Abonnement</td><td class="xtr-num">42,00 USD</td><td class="xtr-num">1,90 USD</td><td class="xtr-num">0,84 USD</td><td class="xtr-num">1,06 USD</td><td class="xtr-num xtr-net">40,10 USD</td><td class="xtr-dat">20 déc. 2026 20:05</td><td class="xtr-dat">22 déc. 2026 20:05</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+        <tr data-xtr-st="paid" style="--i:11"><td class="xtr-cli"><span class="xtr-mail">boubacar@example.com</span></td><td class="xtr-moy"><img src="../assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</td><td>Facture</td><td class="xtr-num">64,75 USD</td><td class="xtr-num">2,70 USD</td><td class="xtr-num">1,30 USD</td><td class="xtr-num">1,40 USD</td><td class="xtr-num xtr-net">62,05 USD</td><td class="xtr-dat">20 déc. 2026 08:48</td><td class="xtr-dat">22 déc. 2026 08:48</td><td class="xtr-st"><span class="xtr-pill xtr-pill--ok">Payé</span></td><td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
+</div>
+<!-- <<< MAQUETTE TRANSACTIONS -->
 </section>
 
 <section id="rapports-financiers" class="feature-block alt reveal">

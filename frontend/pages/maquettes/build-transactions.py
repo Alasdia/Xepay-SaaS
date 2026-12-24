@@ -104,20 +104,20 @@ def lignes_html():
         cli, svg, moy, typ, brut, glob, xep, fee, cree, dispo, st = l
         net = round(brut - glob, 2)
         cells = [
-            f'<td class="t-cli"><span class="t-mail">{cli}</span></td>',
-            f'<td class="t-moy"><img src="../assets/{svg}.svg" alt="" loading="lazy">{moy}</td>',
+            f'<td class="xtr-cli"><span class="xtr-mail">{cli}</span></td>',
+            f'<td class="xtr-moy"><img src="../assets/{svg}.svg" alt="" loading="lazy">{moy}</td>',
             f'<td>{typ}</td>',
-            f'<td class="t-num">{montant(brut)}</td>',
-            f'<td class="t-num">{montant(glob)}</td>',
-            f'<td class="t-num">{montant(xep)}</td>',
-            f'<td class="t-num">{montant(fee)}</td>',
-            f'<td class="t-num t-net">{montant(net)}</td>',
-            f'<td class="t-dat">{cree}</td>',
-            f'<td class="t-dat">{dispo if dispo else "-"}</td>',
-            f'<td class="t-st"><span class="t-pill t-pill--{TON[st]}">{STATUTS[st]}</span></td>',
-            '<td class="t-act"><span class="t-dots" aria-hidden="true">···</span></td>',
+            f'<td class="xtr-num">{montant(brut)}</td>',
+            f'<td class="xtr-num">{montant(glob)}</td>',
+            f'<td class="xtr-num">{montant(xep)}</td>',
+            f'<td class="xtr-num">{montant(fee)}</td>',
+            f'<td class="xtr-num xtr-net">{montant(net)}</td>',
+            f'<td class="xtr-dat">{cree}</td>',
+            f'<td class="xtr-dat">{dispo if dispo else "-"}</td>',
+            f'<td class="xtr-st"><span class="xtr-pill xtr-pill--{TON[st]}">{STATUTS[st]}</span></td>',
+            '<td class="xtr-act"><span class="xtr-dots" aria-hidden="true">···</span></td>',
         ]
-        out.append(f'<tr data-t-st="{st}" style="--i:{i}">' + "".join(cells) + "</tr>")
+        out.append(f'<tr data-xtr-st="{st}" style="--i:{i}">' + "".join(cells) + "</tr>")
     return "\n        ".join(out)
 
 
@@ -126,17 +126,17 @@ def main():
     tokens = re.search(r":root\s*\{(.*?)\}", (PAGES / "marketing.css").read_text(encoding="utf-8"), re.S).group(1)
 
     thead = "".join(
-        f'<th class="t-{k}">{nom}</th>' if k in ("cli", "st", "act", "num") else f'<th>{nom}</th>'
+        f'<th class="xtr-{k}">{nom}</th>' if k in ("cli", "st", "act", "num") else f'<th>{nom}</th>'
         for nom, k in COLONNES
     )
     chips = "".join(
-        f'<button class="t-chip{" is-on" if v == "" else ""}" data-t-chip="{v}">{lab}</button>'
+        f'<button class="xtr-chip{" is-on" if v == "" else ""}" data-xtr-chip="{v}">{lab}</button>'
         for v, lab in FILTRES
     )
     # Les lignes se révèlent une à une : une règle par rang, pour que
     # l'état SANS JavaScript reste le tableau complet.
     reveal = "\n".join(
-        f'.t[data-t-rows="{n}"] tbody tr:nth-child(-n+{n}) {{ opacity: 1; transform: none; }}'
+        f'.xtr[data-xtr-rows="{n}"] tbody tr:nth-child(-n+{n}) {{ opacity: 1; transform: none; }}'
         for n in range(1, len(LIGNES) + 1)
     )
 
@@ -146,7 +146,9 @@ def main():
         assert cle in scene, cle
         scene = scene.replace(cle, val)
 
-    page = TEMPLATE.replace("__SCENE__", scene).replace("__MODULE__", MODULE)
+    page = (TEMPLATE.replace("__SCENE__", scene)
+                    .replace("__MODULE__", MODULE)
+                    .replace("__STYLE__", STYLE_MAQUETTE))
     for cle, val in (
         ("__TOKENS__", tokens.strip()),
         ("__REVEAL__", reveal),
@@ -159,7 +161,7 @@ def main():
     sortie.write_text(page, encoding="utf-8")
 
     rendu = sortie.read_text(encoding="utf-8")
-    assert rendu.count("<tr data-t-st=") == 2 * len(LIGNES), rendu.count("<tr data-t-st=")
+    assert rendu.count("<tr data-xtr-st=") == 2 * len(LIGNES), rendu.count("<tr data-xtr-st=")
     # "<thead>" commence lui aussi par "<th" : on exige le délimiteur,
     # sinon le compte est faussé de deux et le contrôle ne prouve rien.
     entetes = re.findall(r"<th[ >]", rendu)
@@ -178,25 +180,28 @@ def main():
     print(f"  {len(LIGNES)} lignes, statuts {compte}, tout en {DEVISE}")
     print(f"  filtres : {', '.join(lab for _, lab in FILTRES)}")
 
+    for nom, taille in integrer(scene, MODULE, reveal):
+        print(f"  site -> {nom} ({taille} o)")
 
-SCENE = r"""<div class="t" data-t-scene data-t-rows="__NROWS__" role="img"
+
+SCENE = r"""<div class="xtr" data-xtr-scene data-xtr-rows="__NROWS__" role="img"
      aria-label="Tableau des paiements Xepay : douze paiements apparaissent l'un après l'autre, puis la liste est filtrée sur les paiements échoués, avant de revenir à tous les paiements. Les colonnes Client et Statut restent visibles pendant que les colonnes du milieu défilent.">
-  <div class="t-stagewrap">
-    <svg class="t-cursor" viewBox="0 0 17 17" aria-hidden="true"><path d="M1.5 1.2 14 8.6l-5.3.9-2.4 5z" fill="#0f1115" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
-    <div class="t-panel">
-      <div class="t-top">
+  <div class="xtr-stagewrap">
+    <svg class="xtr-cursor" viewBox="0 0 17 17" aria-hidden="true"><path d="M1.5 1.2 14 8.6l-5.3.9-2.4 5z" fill="#0f1115" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    <div class="xtr-panel">
+      <div class="xtr-top">
         <div>
-          <div class="t-title">Transactions</div>
-          <div class="t-sub">Historique de tous vos paiements</div>
+          <div class="xtr-title">Transactions</div>
+          <div class="xtr-sub">Historique de tous vos paiements</div>
         </div>
-        <div class="t-tools">
-          <span class="t-icbtn" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 8a6 6 0 1 1-1.8-4.3"/><path d="M14 2v3.4h-3.4"/></svg></span>
-          <span class="t-btn"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8"/><path d="M4.7 7 8 10.3 11.3 7"/><path d="M2.5 13.5h11"/></svg>Export</span>
+        <div class="xtr-tools">
+          <span class="xtr-icbtn" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 8a6 6 0 1 1-1.8-4.3"/><path d="M14 2v3.4h-3.4"/></svg></span>
+          <span class="xtr-btn"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8"/><path d="M4.7 7 8 10.3 11.3 7"/><path d="M2.5 13.5h11"/></svg>Export</span>
         </div>
       </div>
-      <div class="t-chips">__CHIPS__</div>
-      <div class="t-scroll" data-t-scroll>
-        <table class="t-table">
+      <div class="xtr-chips">__CHIPS__</div>
+      <div class="xtr-scroll" data-xtr-scroll>
+        <table class="xtr-table">
           <thead><tr>__THEAD__</tr></thead>
           <tbody>
         __ROWS__
@@ -216,11 +221,11 @@ MODULE = r"""// Animation de la maquette. Discrète et bornée : les lignes arri
 // jouer, donc sans JavaScript ou en animations réduites, le tableau
 // s'affiche complet et figé.
 function monterTableau(scene) {
-  const N = parseInt(scene.dataset.tRows, 10);
-  const chips = [...scene.querySelectorAll('[data-t-chip]')];
+  const N = parseInt(scene.dataset.xtrRows, 10);
+  const chips = [...scene.querySelectorAll('[data-xtr-chip]')];
   const lignes = [...scene.querySelectorAll('tbody tr')];
-  const scroll = scene.querySelector('[data-t-scroll]');
-  const curseur = scene.querySelector('.t-cursor');
+  const scroll = scene.querySelector('[data-xtr-scroll]');
+  const curseur = scene.querySelector('.xtr-cursor');
   const calme = matchMedia('(prefers-reduced-motion: reduce)');
   if (calme.matches) return () => {};
 
@@ -228,11 +233,11 @@ function monterTableau(scene) {
   let id = 0, visible = false;
 
   const poser = (filtre) => {
-    scene.dataset.tFilter = filtre || 'tous';
-    chips.forEach((c) => c.classList.toggle('is-on', c.dataset.tChip === filtre));
+    scene.dataset.xtrFilter = filtre || 'tous';
+    chips.forEach((c) => c.classList.toggle('is-on', c.dataset.xtrChip === filtre));
     // Un vrai filtre retire les lignes ; la hauteur du panneau ne bouge
-    // pas pour autant, elle est figée sur .t-scroll.
-    lignes.forEach((l) => { l.hidden = Boolean(filtre) && l.dataset.tSt !== filtre; });
+    // pas pour autant, elle est figée sur .xtr-scroll.
+    lignes.forEach((l) => { l.hidden = Boolean(filtre) && l.dataset.xtrSt !== filtre; });
   };
 
   const viser = async (el, arrete) => {
@@ -271,36 +276,38 @@ function monterTableau(scene) {
     while (!arrete()) {
       poser('');
       scroll.scrollLeft = 0;
-      scene.dataset.tRows = '0';
+      scene.dataset.xtrRows = '0';
       curseur.style.opacity = '0';
       await attendre(500);
       if (arrete()) return;
 
       // 1. les lignes apparaissent l'une après l'autre
       for (let n = 1; n <= N; n++) {
-        scene.dataset.tRows = String(n);
+        scene.dataset.xtrRows = String(n);
         await attendre(110);
         if (arrete()) return;
       }
       await attendre(700);
       if (arrete()) return;
 
-      // 2. le curseur clique sur "Échoué" : le tableau se filtre
-      const echoue = chips.find((c) => c.dataset.tChip === 'expired');
-      if (echoue) {
-        await viser(echoue, arrete);
+      // 2. le curseur passe sur CHAQUE filtre, dans l'ordre du balisage,
+      //    et le tableau se filtre réellement à chacun. La liste est lue
+      //    dans le DOM : en ajouter ou en retirer un ne demande pas de
+      //    retoucher l'animation.
+      for (const chip of chips.slice(1)) {
+        await viser(chip, arrete);
         if (arrete()) return;
-        poser('expired');
-        await attendre(1700);
+        poser(chip.dataset.xtrChip);
+        await attendre(1400);
         if (arrete()) return;
+      }
 
-        // 3. il revient sur tous les paiements
-        const tous = chips.find((c) => c.dataset.tChip === '');
-        if (tous) {
-          await viser(tous, arrete);
-          if (arrete()) return;
-          poser('');
-        }
+      // 3. il revient sur tous les paiements
+      const tous = chips[0];
+      if (tous) {
+        await viser(tous, arrete);
+        if (arrete()) return;
+        poser(tous.dataset.xtrChip);
       }
       curseur.style.opacity = '0';
       await attendre(500);
@@ -339,8 +346,167 @@ function monterTableau(scene) {
     io.disconnect();
     scene.classList.remove('is-anim');
     poser('');
-    scene.dataset.tRows = String(N);
+    scene.dataset.xtrRows = String(N);
   };
+}
+"""
+
+
+
+# ── Intégration au site ──────────────────────────────────────────────
+DEBUT_CSS = "/* >>> MAQUETTE TRANSACTIONS — généré par maquettes/build-transactions.py */"
+FIN_CSS = "/* <<< MAQUETTE TRANSACTIONS */"
+DEBUT_HTML = "<!-- >>> MAQUETTE TRANSACTIONS — généré par maquettes/build-transactions.py -->"
+FIN_HTML = "<!-- <<< MAQUETTE TRANSACTIONS -->"
+
+
+def style_site(reveal):
+    """Le bloc .xtr- de l'aperçu, plus ce que seul le site requiert : la
+    maquette y vit dans .feature-inner, plafonné à 760 px, trop étroit
+    pour douze colonnes - elle déborde donc des deux côtés au-delà de
+    1240 px de fenêtre, comme les autres maquettes de la vue."""
+    bloc = STYLE_MAQUETTE.replace("__REVEAL__", reveal).strip()
+    return f"""{DEBUT_CSS}
+{bloc}
+
+/* Dans la vue, la maquette est enfermée dans .feature-inner (760 px). Au
+   delà de 1240 px de fenêtre elle déborde de 170 px de chaque côté, comme
+   les maquettes voisines : douze colonnes denses n'ont rien à faire dans
+   760 px. En dessous, le panneau prend la largeur disponible et c'est le
+   tableau qui défile. */
+.xtr {{ margin-top: 26px; text-align: left; }}
+@media (min-width: 1240px) {{ .xtr {{ margin-inline: -170px; }} }}
+{FIN_CSS}"""
+
+
+def integrer(scene, module, reveal):
+    remplacements = []
+
+    # 1. la feuille de style
+    css_path = PAGES / "marketing.css"
+    css = css_path.read_text(encoding="utf-8")
+    neuf = style_site(reveal)
+    if DEBUT_CSS in css:
+        i, j = css.index(DEBUT_CSS), css.index(FIN_CSS) + len(FIN_CSS)
+        css = css[:i] + neuf + css[j:]
+    else:
+        css = css.rstrip() + "\n\n" + neuf + "\n"
+    css_path.write_text(css, encoding="utf-8")
+    remplacements.append(("marketing.css", len(neuf)))
+
+    # 2. le balisage de la vue
+    vue_path = PAGES / "marketing" / "views" / "fonctionnalite.js"
+    vue = vue_path.read_text(encoding="utf-8")
+    bloc = DEBUT_HTML + "\n" + scene.strip() + "\n" + FIN_HTML
+    assert DEBUT_HTML in vue, (
+        "bornes absentes de fonctionnalite.js : poser "
+        f"{DEBUT_HTML} et {FIN_HTML} dans #transactions-en-direct"
+    )
+    i, j = vue.index(DEBUT_HTML), vue.index(FIN_HTML) + len(FIN_HTML)
+    vue = vue[:i] + bloc + vue[j:]
+    vue_path.write_text(vue, encoding="utf-8")
+    # Le gabarit de la vue doit rester littéral, sinon generate-seo-pages.py
+    # ne sait plus le synchroniser.
+    gab = re.search(r"return `(.*)`;", vue, re.S).group(1)
+    assert "${" not in gab, "interpolation introduite dans le gabarit de la vue"
+    remplacements.append(("views/fonctionnalite.js", len(bloc)))
+
+    # 3. le module
+    mod_path = PAGES / "marketing" / "txnFlow.js"
+    mod_path.write_text(
+        "// Généré par maquettes/build-transactions.py — ne pas modifier à la main.\n"
+        "// Toute retouche se fait dans le script, qui réécrit aussi l'aperçu local,\n"
+        "// pour que les deux copies ne puissent pas diverger.\n"
+        + module.strip().replace("function monterTableau(", "export function mountTxnFlow(")
+        + "\n",
+        encoding="utf-8",
+    )
+    remplacements.append(("marketing/txnFlow.js", mod_path.stat().st_size))
+    return remplacements
+
+STYLE_MAQUETTE = r"""/* ── MAQUETTE "SUIVEZ CHAQUE PAIEMENT" ──────────────────────────────
+   Un panneau, pas un appareil : pas de cadre d'ordinateur, pas de
+   téléphone, pas de fond orange. Le panneau est posé sur le fond clair
+   de la page avec une ombre large et douce.
+   Cuivre (--gold-deep) UNIQUEMENT sur le filtre actif et les liens. */
+.xtr { container-type: inline-size; font-family: var(--font-body); color: var(--text); }
+.xtr-panel { border-radius: 14px; background: var(--bg); box-shadow: 0 40px 80px -36px rgba(15,17,21,.28), 0 2px 6px rgba(15,17,21,.04); overflow: hidden; }
+
+.xtr-top { display: flex; align-items: center; gap: 14px; padding: 18px 20px 14px; }
+.xtr-title { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.xtr-sub { font-size: 12.5px; color: var(--muted); }
+.xtr-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+/* "Actualiser" est une icône seule dans le produit, sans libellé. */
+.xtr-icbtn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--muted); }
+.xtr-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--text); }
+.xtr-btn svg, .xtr-icbtn svg { display: block; }
+
+.xtr-chips { display: flex; gap: 6px; padding: 0 20px 14px; flex-wrap: wrap; }
+.xtr-chip { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .25s, color .25s, border-color .25s; }
+.xtr-chip.is-on { background: var(--gold-deep); border-color: var(--gold-deep); color: #fff; }
+
+/* Hauteur FIGÉE : les lignes se révèlent dans une place déjà réservée,
+   et le filtre en retire sans que le panneau change de taille. */
+.xtr-scroll { height: 476px; overflow-x: auto; overflow-y: hidden; border-top: 1px solid var(--border); }
+.xtr-table { width: 100%; min-width: 1180px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+.xtr-table th, .xtr-table td { height: 37px; padding: 0 12px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg); }
+.xtr-table th:last-child, .xtr-table td:last-child { border-right: 0; }
+.xtr-table th { height: 32px; font-size: 10.5px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .05em; background: var(--bg-soft); }
+.xtr-num { text-align: right; font-variant-numeric: tabular-nums; }
+.xtr-table th.xtr-num { text-align: right; }
+.xtr-net { font-weight: 700; }
+.xtr-dat { color: var(--muted); }
+.xtr-moy img { height: 13px; width: auto; max-width: 26px; object-fit: contain; vertical-align: -2px; margin-right: 7px; }
+.xtr-mail { color: var(--gold-deep); font-weight: 600; }
+.xtr-dots { color: var(--muted2); letter-spacing: 1px; }
+
+/* Client figée à gauche, Statut et Actions figées à droite. L'ombre ne
+   vit que sur leur bord intérieur, pour qu'on voie le milieu passer
+   dessous. Les en-têtes se figent aux mêmes positions. */
+.xtr-table th.xtr-cli, .xtr-table td.xtr-cli { position: sticky; left: 0; z-index: 2; box-shadow: 10px 0 10px -10px rgba(15,17,21,.22); }
+.xtr-table th.xtr-st,  .xtr-table td.xtr-st  { position: sticky; right: 54px; z-index: 2; box-shadow: -10px 0 10px -10px rgba(15,17,21,.22); }
+.xtr-table th.xtr-act, .xtr-table td.xtr-act { position: sticky; right: 0; z-index: 2; width: 54px; min-width: 54px; text-align: center; padding: 0; }
+.xtr-table th.xtr-cli, .xtr-table th.xtr-st, .xtr-table th.xtr-act { z-index: 3; }
+
+.xtr-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.xtr-pill--ok { background: #e8f6ec; color: #15803d; }
+.xtr-pill--wa { background: #fdf2dc; color: #a16207; }
+.xtr-pill--ko { background: #fdeaea; color: var(--red); }
+
+/* État de départ = tableau complet. Le module pose .is-anim pour jouer,
+   donc sans JavaScript, ou en animations réduites, les douze lignes sont
+   là, filtre sur "Tous". */
+.xtr.is-anim tbody tr { opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .3s; }
+__REVEAL__
+.xtr tbody tr[hidden] { display: none; }
+
+/* Le curseur de la démonstration. Il ne sert qu'à montrer le clic. */
+.xtr-cursor { position: absolute; top: 0; left: 0; width: 17px; height: 17px; margin: -2px 0 0 -2px; opacity: 0; pointer-events: none; z-index: 20; transition: transform .55s cubic-bezier(.3,.7,.2,1), opacity .25s; }
+.xtr-cursor::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--gold-deep); opacity: 0; transform: scale(.4); }
+.xtr-cursor.is-click::after { animation: xtr-ping .45s ease-out; }
+@keyframes xtr-ping { from { opacity: .55; transform: scale(.4); } to { opacity: 0; transform: scale(1.1); } }
+.xtr-stagewrap { position: relative; }
+
+@container (max-width: 560px) {
+  /* 360 px : Client et Statut restent visibles, le milieu défile au
+     doigt. Le panneau ne déborde jamais - c'est .xtr-scroll qui défile,
+     pas la page. */
+  .xtr-top { flex-wrap: wrap; padding: 14px 14px 10px; }
+  .xtr-title { font-size: 15px; }
+  .xtr-sub { display: none; }
+  .xtr-chips { padding: 0 14px 12px; }
+  .xtr-chip { padding: 4px 9px; font-size: 11px; }
+  .xtr-scroll { height: 452px; -webkit-overflow-scrolling: touch; }
+  .xtr-table { font-size: 11.5px; }
+  .xtr-table th, .xtr-table td { padding: 0 9px; }
+  .xtr-table th.xtr-st, .xtr-table td.xtr-st { right: 0; }
+  /* Actions sort du champ : à 360 px, trois colonnes figées ne laissent
+     plus rien à faire défiler au milieu. */
+  .xtr-table th.xtr-act, .xtr-table td.xtr-act { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xtr *, .xtr *::before, .xtr *::after { animation: none !important; transition: none !important; }
 }
 """
 
@@ -365,90 +531,7 @@ header p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
 .ap-w--d { width: 1200px; }
 .ap-w--m { width: 360px; padding: 18px 14px; }
 
-/* ── MAQUETTE "SUIVEZ CHAQUE PAIEMENT" ──────────────────────────────
-   Un panneau, pas un appareil : pas de cadre d'ordinateur, pas de
-   téléphone, pas de fond orange. Le panneau est posé sur le fond clair
-   de la page avec une ombre large et douce.
-   Cuivre (--gold-deep) UNIQUEMENT sur le filtre actif et les liens. */
-.t { container-type: inline-size; font-family: var(--font-body); color: var(--text); }
-.t-panel { border-radius: 14px; background: var(--bg); box-shadow: 0 40px 80px -36px rgba(15,17,21,.28), 0 2px 6px rgba(15,17,21,.04); overflow: hidden; }
-
-.t-top { display: flex; align-items: center; gap: 14px; padding: 18px 20px 14px; }
-.t-title { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
-.t-sub { font-size: 12.5px; color: var(--muted); }
-.t-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-/* "Actualiser" est une icône seule dans le produit, sans libellé. */
-.t-icbtn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--muted); }
-.t-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--text); }
-.t-btn svg, .t-icbtn svg { display: block; }
-
-.t-chips { display: flex; gap: 6px; padding: 0 20px 14px; flex-wrap: wrap; }
-.t-chip { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .25s, color .25s, border-color .25s; }
-.t-chip.is-on { background: var(--gold-deep); border-color: var(--gold-deep); color: #fff; }
-
-/* Hauteur FIGÉE : les lignes se révèlent dans une place déjà réservée,
-   et le filtre en retire sans que le panneau change de taille. */
-.t-scroll { height: 476px; overflow-x: auto; overflow-y: hidden; border-top: 1px solid var(--border); }
-.t-table { width: 100%; min-width: 1180px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
-.t-table th, .t-table td { height: 37px; padding: 0 12px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg); }
-.t-table th:last-child, .t-table td:last-child { border-right: 0; }
-.t-table th { height: 32px; font-size: 10.5px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .05em; background: var(--bg-soft); }
-.t-num { text-align: right; font-variant-numeric: tabular-nums; }
-th.t-num { text-align: right; }
-.t-net { font-weight: 700; }
-.t-dat { color: var(--muted); }
-.t-moy img { height: 13px; width: auto; max-width: 26px; object-fit: contain; vertical-align: -2px; margin-right: 7px; }
-.t-mail { color: var(--gold-deep); font-weight: 600; }
-.t-dots { color: var(--muted2); letter-spacing: 1px; }
-
-/* Client figée à gauche, Statut et Actions figées à droite. L'ombre ne
-   vit que sur leur bord intérieur, pour qu'on voie le milieu passer
-   dessous. Les en-têtes se figent aux mêmes positions. */
-.t-table th.t-cli, .t-table td.t-cli { position: sticky; left: 0; z-index: 2; box-shadow: 10px 0 10px -10px rgba(15,17,21,.22); }
-.t-table th.t-st,  .t-table td.t-st  { position: sticky; right: 54px; z-index: 2; box-shadow: -10px 0 10px -10px rgba(15,17,21,.22); }
-.t-table th.t-act, .t-table td.t-act { position: sticky; right: 0; z-index: 2; width: 54px; min-width: 54px; text-align: center; padding: 0; }
-.t-table th.t-cli, .t-table th.t-st, .t-table th.t-act { z-index: 3; }
-
-.t-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-.t-pill--ok { background: #e8f6ec; color: #15803d; }
-.t-pill--wa { background: #fdf2dc; color: #a16207; }
-.t-pill--ko { background: #fdeaea; color: var(--red); }
-
-/* État de départ = tableau complet. Le module pose .is-anim pour jouer,
-   donc sans JavaScript, ou en animations réduites, les douze lignes sont
-   là, filtre sur "Tous". */
-.t.is-anim tbody tr { opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .3s; }
-__REVEAL__
-.t tbody tr[hidden] { display: none; }
-
-/* Le curseur de la démonstration. Il ne sert qu'à montrer le clic. */
-.t-cursor { position: absolute; top: 0; left: 0; width: 17px; height: 17px; margin: -2px 0 0 -2px; opacity: 0; pointer-events: none; z-index: 20; transition: transform .55s cubic-bezier(.3,.7,.2,1), opacity .25s; }
-.t-cursor::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--gold-deep); opacity: 0; transform: scale(.4); }
-.t-cursor.is-click::after { animation: t-ping .45s ease-out; }
-@keyframes t-ping { from { opacity: .55; transform: scale(.4); } to { opacity: 0; transform: scale(1.1); } }
-.t-stagewrap { position: relative; }
-
-@container (max-width: 560px) {
-  /* 360 px : Client et Statut restent visibles, le milieu défile au
-     doigt. Le panneau ne déborde jamais - c'est .t-scroll qui défile,
-     pas la page. */
-  .t-top { flex-wrap: wrap; padding: 14px 14px 10px; }
-  .t-title { font-size: 15px; }
-  .t-sub { display: none; }
-  .t-chips { padding: 0 14px 12px; }
-  .t-chip { padding: 4px 9px; font-size: 11px; }
-  .t-scroll { height: 452px; -webkit-overflow-scrolling: touch; }
-  .t-table { font-size: 11.5px; }
-  .t-table th, .t-table td { padding: 0 9px; }
-  .t-table th.t-st, .t-table td.t-st { right: 0; }
-  /* Actions sort du champ : à 360 px, trois colonnes figées ne laissent
-     plus rien à faire défiler au milieu. */
-  .t-table th.t-act, .t-table td.t-act { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .t *, .t *::before, .t *::after { animation: none !important; transition: none !important; }
-}
+__STYLE__
 </style></head>
 <body>
 <header><b>Aperçu local — rien n'est intégré au site, rien n'est poussé.</b>
@@ -465,7 +548,7 @@ __REVEAL__
 <script type="module">
 __MODULE__
 
-const scenes = [...document.querySelectorAll('[data-t-scene]')];
+const scenes = [...document.querySelectorAll('[data-xtr-scene]')];
 const arrets = scenes.map((s) => monterTableau(s));
 
 const erreurs = [];
@@ -481,9 +564,9 @@ document.getElementById('diag').innerHTML = [
 
 setInterval(() => {
   document.getElementById('etat').textContent = scenes.map((s, i) => {
-    const f = s.dataset.tFilter || 'tous';
+    const f = s.dataset.xtrFilter || 'tous';
     const vis = [...s.querySelectorAll('tbody tr')].filter((r) => !r.hidden).length;
-    return `${i ? 'mobile' : 'desktop'} : ${s.dataset.tRows}/__NROWS__ lignes · filtre ${f} · ${vis} visibles`;
+    return `${i ? 'mobile' : 'desktop'} : ${s.dataset.xtrRows}/__NROWS__ lignes · filtre ${f} · ${vis} visibles`;
   }).join('   |   ') + (erreurs.length ? '   ⚠ ' + erreurs[0] : '');
 }, 200);
 </script>
