@@ -1,104 +1,75 @@
-// Révélation en escalier du schéma en couches de la section architecture
-// (Stripe -> Xepay -> Marchand -> Client du marchand), et succession
-// dynamique des icônes dans le cadre "Moyens de paiement" (le défilement
-// vertical du cadre commission est en CSS pur, voir marketing.css
-// .xp-arch-commission-track). Ce module déclenche la classe "is-visible"
-// une fois au scroll, puis pilote le remplacement périodique des icônes.
+// Section "Comment ça marche" : le trajet d'un paiement.
+//
+// Le schéma est entièrement en SVG dans le balisage et ses flux sont animés
+// en CSS. Ce module ne fait qu'une chose : mettre l'animation en PAUSE quand
+// la section sort de l'écran. Une animation CSS continue sinon de tourner
+// indéfiniment, même invisible.
+//
+// En animations réduites, la feuille de style coupe déjà l'animation
+// (@media prefers-reduced-motion) : le schéma reste une image fixe, et ce
+// module n'a alors rien à faire.
 
-const ICON_POOL = [
-  { icon: "mastercard", label: "Mastercard" },
-  { icon: "visa", label: "Visa" },
-  { icon: "apple-pay", label: "Apple Pay" },
-  { icon: "google-pay", label: "Google Pay" },
-  { icon: "cashapp", label: "Cash App" },
-  { icon: "klarna-logo", label: "Klarna" },
-  { icon: "bancontact", label: "Bancontact" },
-  { icon: "ideal", label: "iDEAL" },
-  { icon: "carte_bancaire", label: "Carte bancaire" },
-  { icon: "link", label: "Link" },
-];
-const ICON_STEP_MS = 1700;
-const ICON_FADE_MS = 220;
+export function mountArchitecture(root) {
+  const section = root.querySelector("[data-xp-trajet]");
+  if (!section) return () => {};
 
-function mountIconSuccession(root, reduceMotion) {
-  const frame = root.querySelector(".xp-arch-frame");
-  const slots = frame ? Array.from(frame.querySelectorAll("img")) : [];
-  if (!slots.length || reduceMotion) return () => {};
+  const calme = matchMedia("(prefers-reduced-motion: reduce)");
+  if (calme.matches) return () => {};
 
-  let poolIndex = slots.length % ICON_POOL.length;
-  let slotIndex = 0;
-  let intervalId = null;
-  const pendingTimeouts = new Set();
+  // Au montage, la section est presque toujours hors écran : on la met en
+  // pause tout de suite plutôt que d'attendre le premier appel de
+  // l'observateur, qui est asynchrone.
+  section.classList.add("xp-arret");
 
-  function later(fn, ms) {
-    const id = window.setTimeout(() => {
-      pendingTimeouts.delete(id);
-      fn();
-    }, ms);
-    pendingTimeouts.add(id);
-  }
+  const io = new IntersectionObserver((entrees) => {
+    section.classList.toggle("xp-arret", !entrees.some((e) => e.isIntersecting));
+  }, { threshold: 0.1 });
+  io.observe(section);
 
-  function swapNext() {
-    const slot = slots[slotIndex % slots.length];
-    const next = ICON_POOL[poolIndex % ICON_POOL.length];
-    slotIndex++;
-    poolIndex++;
-    slot.classList.add("is-swapping");
-    later(() => {
-      slot.src = `/assets/${next.icon}.svg`;
-      slot.alt = next.label;
-      slot.classList.remove("is-swapping");
-    }, ICON_FADE_MS);
-  }
-
-  function start() {
-    if (intervalId !== null) return;
-    intervalId = window.setInterval(swapNext, ICON_STEP_MS);
-  }
-  function stop() {
-    if (intervalId !== null) window.clearInterval(intervalId);
-    intervalId = null;
-  }
-
-  const section = frame.closest(".arch-section") || frame;
-  const observer = new IntersectionObserver((entries) => {
-    const visible = entries.some((entry) => entry.isIntersecting);
-    if (visible) start();
-    else stop();
-  }, { threshold: 0.3 });
-  observer.observe(section);
-
-  return function cleanup() {
-    stop();
-    observer.disconnect();
-    pendingTimeouts.forEach((id) => window.clearTimeout(id));
-    pendingTimeouts.clear();
+  return () => {
+    io.disconnect();
+    section.classList.remove("xp-arret");
   };
 }
 
-export function mountArchitecture(root) {
-  const section = root.querySelector(".arch-section");
-  if (!section) return () => {};
+// ── Interrupteur nuit / clair ───────────────────────────────────────────
+// Il ne touche QUE cette section : la classe est posee sur elle, jamais sur
+// <html> ni <body>. Le choix est garde dans localStorage, dont la lecture
+// peut lever (navigation privee, stockage bloque) - d'ou les gardes.
+const CLE = "xepay-trajet-theme";
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cleanupIcons = mountIconSuccession(root, reduceMotion);
+function litChoix() {
+  try { return localStorage.getItem(CLE); } catch { return null; }
+}
+function ecritChoix(v) {
+  try { localStorage.setItem(CLE, v); } catch { /* sans effet */ }
+}
 
-  if (reduceMotion) {
-    section.classList.add("is-visible");
-    return cleanupIcons;
-  }
+export function mountTrajetTheme(root) {
+  const section = root.querySelector("[data-xp-trajet]");
+  const bouton = root.querySelector("[data-xp-bascule]");
+  if (!section || !bouton) return () => {};
 
-  const observer = new IntersectionObserver((entries) => {
-    const entry = entries[0];
-    if (!entry || !entry.isIntersecting) return;
-    section.classList.add("is-visible");
-    observer.unobserve(section);
-  }, { threshold: 0.3 });
+  const txt = bouton.querySelector(".xp-bascule-txt");
 
-  observer.observe(section);
+  const poser = (nuit) => {
+    section.classList.toggle("xp-clair", !nuit);
+    bouton.setAttribute("aria-checked", String(nuit));
+    if (txt) txt.textContent = nuit ? "Thème sombre" : "Thème clair";
+  };
 
-  return function cleanup() {
-    observer.disconnect();
-    cleanupIcons();
+  // Nuit par defaut : seul un choix explicite "clair" bascule.
+  poser(litChoix() !== "clair");
+
+  const auClic = () => {
+    const nuit = bouton.getAttribute("aria-checked") !== "true";
+    poser(nuit);
+    ecritChoix(nuit ? "nuit" : "clair");
+  };
+  bouton.addEventListener("click", auClic);
+
+  return () => {
+    bouton.removeEventListener("click", auClic);
+    section.classList.remove("xp-clair");
   };
 }

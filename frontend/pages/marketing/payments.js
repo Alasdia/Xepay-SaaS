@@ -1,280 +1,183 @@
-// Visuel animé "Recevez les paiements de vos clients" sur l'accueil.
-// Mise à l'échelle : la maquette (reçu + tableau de bord) est dessinée à
-// taille fixe (.xp-payments-stage, 1100px de large — doit rester synchro
-// avec la largeur CSS du même sélecteur) puis réduite via transform:scale().
-// 1100px est la largeur max réelle de .gf-wide-card sur grand écran : le
-// ratio ne dépasse donc jamais 1, et le visuel remplit toujours la largeur
-// disponible (plus d'espace mort), le facteur étant recalculé par
-// ResizeObserver à chaque largeur de conteneur.
+// Blocs "Recevez les paiements" et "Suivez toutes vos transactions".
+//
+// TOUT le contenu est dans le balisage (views/accueil.js). Ces fonctions ne
+// font que remplacer des textes déjà présents et déplacer des lignes qui
+// existent déjà : sans ce script, rien n'est vide. C'est la correction du
+// défaut précédent, où les lignes étaient fabriquées en innerHTML et où le
+// moindre accroc du script ne laissait que les en-têtes.
+//
+// Règle de calcul, recopiée du backend :
+//   commission Xepay = taux du palier x brut + 0,05 $   (commission_service,
+//                      COMMISSION_TIERS + FIXED_FEE_CENTS)
+//   frais de paiement = 2,9 % x brut + 0,30 $           (webhook/paiement.py,
+//                      _estimate_stripe_fee_amount, carte domestique US)
+// Les deux sont prélevés séparément : depuis fees_collector="stripe", Stripe
+// prend les siens directement sur le compte connecté, en plus de la nôtre.
 
-const STAGE_WIDTH = 1100;
-const STEP_MS = 3000;
-const ROW_COUNT = 9;
+const PALIERS = [[0, 0.03], [5000, 0.025], [20000, 0.02], [75000, 0.015]];
+const PART_FIXE = 0.05;
+const STRIPE_TAUX = 0.029;
+const STRIPE_FIXE = 0.30;
 
-// Événements hors Afrique (la table statique initiale couvre déjà
-// l'UEMOA) : montre que les clients de Xepay viennent du monde entier,
-// avec un moyen de paiement différent à chaque fois.
-const EVENTS = [
-  { initials: "SW", avatarClass: "xp-dash-avatar-1", name: "Sarah Williams", order: "#CMD-10587", date: "29 oct. 2026", country: "🇺🇸 US", amount: "150,00 USD", status: "conteste", method: { icon: "mastercard", label: "Mastercard" } },
-  { initials: "LB", avatarClass: "xp-dash-avatar-2", name: "Lukas Becker", order: "#CMD-10602", date: "28 oct. 2026", country: "🇩🇪 DE", amount: "640,00 USD", status: "reussi", method: { icon: "klarna-logo", label: "Klarna" } },
-  { initials: "HS", avatarClass: "xp-dash-avatar-3", name: "Haruto Sato", order: "#CMD-10619", date: "27 oct. 2026", country: "🇯🇵 JP", amount: "980,00 USD", status: "reussi", method: { icon: "visa", label: "Visa" } },
-  { initials: "NV", avatarClass: "xp-dash-avatar-1", name: "Noor Van Dijck", order: "#CMD-10634", date: "26 oct. 2026", country: "🇧🇪 BE", amount: "210,00 USD", status: "reussi", method: { icon: "bancontact", label: "Bancontact" } },
-  { initials: "CM", avatarClass: "xp-dash-avatar-2", name: "Carlos Mendes", order: "#CMD-10651", date: "25 oct. 2026", country: "🇧🇷 BR", amount: "320,00 USD", status: "conteste", method: { icon: "link", label: "Link" } },
-  { initials: "EC", avatarClass: "xp-dash-avatar-3", name: "Emily Carter", order: "#CMD-10668", date: "24 oct. 2026", country: "🇬🇧 GB", amount: "455,00 USD", status: "reussi", method: { icon: "apple-pay", label: "Apple Pay" } },
-  { initials: "JT", avatarClass: "xp-dash-avatar-1", name: "Jake Thompson", order: "#CMD-10682", date: "23 oct. 2026", country: "🇨🇦 CA", amount: "530,00 USD", status: "reussi", method: { icon: "google-pay", label: "Google Pay" } },
-  { initials: "OB", avatarClass: "xp-dash-avatar-2", name: "Olivia Baker", order: "#CMD-10699", date: "22 oct. 2026", country: "🇦🇺 AU", amount: "190,00 USD", status: "reussi", method: { icon: "cashapp", label: "Cash App" } },
-];
+const c2 = (x) => Math.round((x + 1e-9) * 100) / 100;
 
-const STATUS_LABEL = { reussi: "Réussi", conteste: "Contesté" };
-
-function rowHtml(event) {
-  return `
-    <span class="xp-dash-client">
-      <span class="xp-dash-avatar ${event.avatarClass}">${event.initials}</span>
-      <span class="xp-dash-client-info">
-        <span class="xp-dash-client-name">${event.name}</span>
-        <span class="xp-dash-client-date">${event.date}</span>
-      </span>
-    </span>
-    <span class="xp-dash-country">${event.country}</span>
-    <span class="xp-dash-amount">${event.amount}</span>
-    <span class="xp-dash-method"><img src="/assets/${event.method.icon}.svg" alt="${event.method.label}"></span>
-    <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--${event.status}">${STATUS_LABEL[event.status]}</span></span>
-  `;
+export function tauxDuPalier(volumeAvant) {
+  let t = PALIERS[0][1];
+  for (const [seuil, taux] of PALIERS) if (volumeAvant >= seuil) t = taux;
+  return t;
 }
 
+export function calculer(brut, volumeAvant = 0) {
+  const xepay = c2(brut * tauxDuPalier(volumeAvant) + PART_FIXE);
+  const stripe = c2(brut * STRIPE_TAUX + STRIPE_FIXE);
+  return { xepay, stripe, frais: c2(xepay + stripe), net: c2(brut - xepay - stripe) };
+}
+
+// Espace fine insécable entre les milliers, comme toLocaleString("fr-FR").
+export function f(x) {
+  return Math.abs(x).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, " ");
+}
+
+// Ventes fictives. Les moyens retenus sont ceux dont le produit a une
+// trace : cartes, portefeuilles adossés à la carte, et Link.
+const VENTES = [
+  ["Leona Bravo", "visa", "Visa", 180],
+  ["Noor Van Dijck", "link", "Link", 210],
+  ["David Osei", "apple-pay", "Apple Pay", 320],
+  ["Fatou Camara", "mastercard", "Mastercard", 680],
+  ["Haruto Sato", "visa", "Visa", 980],
+  ["Awa Diop", "google-pay", "Google Pay", 95],
+];
+
+const TEINTES = ["#f3c9a0", "#d98a55", "#e9b27f"];
+const PAS_B1_MS = 4200;
+// Delai avant la toute premiere vente : sans lui, le bloc restait fige
+// pendant un intervalle entier apres etre entre dans l'ecran, et un visiteur
+// qui passe n'y voyait aucune animation.
+const PREMIER_MS = 700;
+const HAUTEUR_LIGNE = 50;
+
 export function mountPayments(root) {
-  const frame = root.querySelector(".xp-payments-frame");
-  const stage = root.querySelector(".xp-payments-stage");
-  const table = root.querySelector("[data-xp-dash-table]");
-  const receiptEl = root.querySelector("[data-xp-receipt]");
-  const receiptName = root.querySelector("[data-xp-receipt-name]");
-  const receiptOrder = root.querySelector("[data-xp-receipt-order]");
-  const receiptDate = root.querySelector("[data-xp-receipt-date]");
-  const receiptMethodIcon = root.querySelector("[data-xp-receipt-method-icon]");
-  const receiptMethodLabel = root.querySelector("[data-xp-receipt-method-label]");
-  const receiptAmount = root.querySelector("[data-xp-receipt-amount]");
-  const linkPath = root.querySelector("[data-xp-link-path]");
-  const linkChevron = root.querySelector("[data-xp-link-chevron]");
-  const dashCard = root.querySelector(".xp-dash");
-  const flyer = root.querySelector("[data-xp-flyer]");
-  const flyerIcon = root.querySelector("[data-xp-flyer-icon]");
-  const flyerAmount = root.querySelector("[data-xp-flyer-amount]");
-  if (!frame || !stage || !table || !receiptEl) return () => {};
+  const bloc = root.querySelector("[data-xp-b1]");
+  const corps = root.querySelector("[data-xp-corps]");
+  const recu = root.querySelector("[data-xp-recu]");
+  if (!bloc || !corps || !recu) return () => {};
 
-  const initialRowsHtml = table.innerHTML;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = (n) => root.querySelector(`[data-xp-${n}]`);
+  const ri = q("ri"), rq = q("rq"), ro = q("ro"), rm = q("rm"), rn = q("rn");
+  const fil = q("fil"), filM = q("fil-m"), filSvg = q("fil-svg"), jeton = q("jeton");
+  if (!ri || !rq || !ro || !rm || !rn) return () => {};
 
-  // offsetHeight reflète la boîte non transformée (transform ne change pas
-  // la mise en page) : on peut mesurer la hauteur naturelle même une fois
-  // le scale appliqué.
-  const naturalHeight = stage.offsetHeight || 260;
-  frame.style.aspectRatio = `${STAGE_WIDTH} / ${naturalHeight}`;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)");
+  let i = 0, no = 10652, minuteur = null;
+  const differes = new Set();
+  const plusTard = (fn, ms) => {
+    const t = setTimeout(() => { differes.delete(t); fn(); }, ms);
+    differes.add(t);
+    return t;
+  };
 
-  let currentScale = 1;
-  function applyScale() {
-    const containerWidth = frame.clientWidth || STAGE_WIDTH;
-    currentScale = Math.min(1, containerWidth / STAGE_WIDTH);
-    stage.style.setProperty("--xp-scale", String(currentScale));
+  const initiales = (nom) => nom.split(" ").map((m) => m[0]).join("").slice(0, 2);
+
+  function vente() {
+    const [nom, icone, moyen, brut] = VENTES[i % VENTES.length];
+    const k = calculer(brut);
+    const ini = initiales(nom);
+    const teinte = TEINTES[i++ % TEINTES.length];
+
+    // 1. le reçu se renouvelle
+    recu.classList.add("xp-off");
+    plusTard(() => {
+      ri.textContent = ini;
+      ri.style.background = teinte;
+      rq.textContent = nom;
+      ro.textContent = `#${no++}`;
+      rm.innerHTML = `<img src="/assets/${icone}.svg" alt="${moyen}" loading="lazy">`;
+      rn.textContent = `${f(brut)} $`;
+      recu.classList.remove("xp-off");
+    }, 450);
+
+    // 2. un trait part du reçu et le montant le suit jusqu'au tableau
+    plusTard(() => {
+      if (!fil || !filM || !filSvg || !jeton || !filM.animate) return;
+      const B = bloc.getBoundingClientRect();
+      const R = recu.getBoundingClientRect();
+      const C = corps.getBoundingClientRect();
+      const x0 = R.left - B.left + R.width * 0.42;
+      const y0 = R.top - B.top;
+      const x1 = C.left - B.left - 8;
+      const y1 = C.top - B.top + 25;
+      const d = `M${x0} ${y0} V${y1 + 14} Q${x0} ${y1} ${x0 + 14} ${y1} H${x1}`;
+      // Le MEME chemin sur les deux : le masque decouvre, le trait pointille
+      // apparait derriere lui.
+      fil.setAttribute("d", d);
+      filM.setAttribute("d", d);
+      const o = { duration: 1500, easing: "cubic-bezier(.5,0,.2,1)" };
+      filM.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0, offset: 0.75 }, { strokeDashoffset: 0 }], o);
+      filSvg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], o);
+      jeton.textContent = `${f(brut)} $`;
+      jeton.style.offsetPath = `path("${d}")`;
+      jeton.style.offsetRotate = "0deg";
+      jeton.animate([
+        { offsetDistance: "0%", opacity: 0 },
+        { offsetDistance: "12%", opacity: 1, offset: 0.15 },
+        { offsetDistance: "92%", opacity: 1, offset: 0.78 },
+        { offsetDistance: "100%", opacity: 0 },
+      ], o);
+    }, 1150);
+
+    // 3. la ligne arrive en tête, en surbrillance. La DERNIÈRE ligne est
+    //    réutilisée, jamais recréée : le tableau garde ses neuf lignes même
+    //    si le script s'arrête en cours de route.
+    plusTard(() => {
+      const ligne = corps.lastElementChild;
+      if (!ligne) return;
+      const cel = ligne.children;
+      const pastille = cel[0].children[0];
+      pastille.textContent = ini;
+      pastille.style.background = teinte;
+      pastille.style.color = "#3a1a17";
+      cel[0].children[1].textContent = nom;
+      cel[1].innerHTML = `<img src="/assets/${icone}.svg" alt="${moyen}" loading="lazy">`;
+      cel[2].textContent = `${f(brut)} $`;
+      cel[3].textContent = `${f(k.net)} $`;
+
+      corps.prepend(ligne);
+      const toutes = [...corps.children];
+      toutes.forEach((x) => { x.style.transition = "none"; x.style.transform = `translateY(-${HAUTEUR_LIGNE}px)`; });
+      ligne.style.opacity = "0";
+      ligne.classList.add("xp-neuf");
+      void ligne.offsetHeight;
+      toutes.forEach((x) => { x.style.transition = ""; x.style.transform = ""; });
+      ligne.style.opacity = "";
+      plusTard(() => ligne.classList.remove("xp-neuf"), 1700);
+    }, 2300);
   }
 
-  applyScale();
-  const resizeObserver = new ResizeObserver(applyScale);
-  resizeObserver.observe(frame);
+  const arreter = () => {
+    if (minuteur) clearInterval(minuteur);
+    minuteur = null;
+    differes.forEach(clearTimeout);
+    differes.clear();
+  };
 
-  // getBoundingClientRect() reflète le rendu visuel (donc le scale) ; on
-  // divise par currentScale pour revenir aux coordonnées "naturelles" du
-  // stage, celles dans lesquelles le <svg> (non transformé lui non plus)
-  // dessine son tracé.
-  function stagePoint(el, vAlign) {
-    const r = el.getBoundingClientRect();
-    const s = stage.getBoundingClientRect();
-    const y = vAlign === "bottom" ? r.bottom : r.top + r.height / 2;
-    return {
-      x: (r.left - s.left + r.width / 2) / currentScale,
-      y: (y - s.top) / currentScale,
-    };
-  }
+  const io = new IntersectionObserver((e) => {
+    arreter();
+    if (!e.some((x) => x.isIntersecting) || calme.matches) return;
+    plusTard(() => {
+      vente();
+      minuteur = setInterval(vente, PAS_B1_MS);
+    }, PREMIER_MS);
+  }, { threshold: 0.2 });
+  io.observe(bloc);
 
-  function stageX(clientX) {
-    const s = stage.getBoundingClientRect();
-    return (clientX - s.left) / currentScale;
-  }
-
-  // Connecteur "agrafe" en pointillés gris : descend depuis le reçu (pas
-  // de segment horizontal collé à sa bordure basse), passe sous le reçu
-  // ET la ligne (jamais à travers le tableau), puis remonte. Le chevron
-  // final est un <path> dessiné à la main (pas un marker SVG, plus fiable
-  // à faire apparaître) pointant vers la gauche, sur la ligne client.
-  const LINK_DROP_GAP = 24;
-
-  const FLYER_DURATION_MS = 700;
-  let flyerRafId = null;
-
-  // Fait glisser la pastille montant + moyen de paiement le long du
-  // connecteur (début = sous le reçu, fin = chevron sur la ligne),
-  // via getPointAtLength — donne l'impression qu'elle est "déposée"
-  // sur la ligne du tableau au moment où elle arrive.
-  function flyAlongPath(event) {
-    if (!flyer || !linkPath) return;
-    const totalLength = linkPath.getTotalLength();
-    if (!totalLength) return;
-
-    if (flyerIcon) {
-      flyerIcon.src = `/assets/${event.method.icon}.svg`;
-      flyerIcon.alt = event.method.label;
-    }
-    if (flyerAmount) flyerAmount.textContent = event.amount;
-
-    if (flyerRafId !== null) cancelAnimationFrame(flyerRafId);
-    const startTime = performance.now();
-    flyer.style.opacity = "1";
-
-    function step(now) {
-      const t = Math.min(1, (now - startTime) / FLYER_DURATION_MS);
-      const point = linkPath.getPointAtLength(t * totalLength);
-      flyer.style.transform = `translate(${point.x}px, ${point.y}px) translate(-50%, -50%)`;
-      if (t < 1) {
-        flyerRafId = requestAnimationFrame(step);
-      } else {
-        flyerRafId = null;
-        later(() => {
-          flyer.style.opacity = "0";
-        }, 150);
-      }
-    }
-    flyerRafId = requestAnimationFrame(step);
-  }
-
-  function drawLink(targetRow, event) {
-    if (!linkPath || !linkChevron || !dashCard) return;
-    const avatar = targetRow.querySelector(".xp-dash-avatar");
-    if (!avatar) return;
-    const from = stagePoint(receiptEl, "bottom");
-    const rowY = stagePoint(avatar, "center").y;
-    const borderX = stageX(dashCard.getBoundingClientRect().right);
-    const arrowX = borderX + 50;
-    const bottomY = Math.max(from.y, rowY) + LINK_DROP_GAP;
-    linkPath.setAttribute("d", `M${from.x},${from.y} V${bottomY} H${arrowX} V${rowY} H${borderX}`);
-    linkChevron.setAttribute("d", `M${borderX + 4},${rowY - 3} L${borderX},${rowY} L${borderX + 4},${rowY + 3}`);
-
-    // Recale la phase des pointillés (dash 6 / gap 5, cf. CSS) pour que
-    // le tout dernier pointillé tombe exactement sur l'extrémité du
-    // tracé : sinon le dernier pointillé atterrit en plein milieu d'un
-    // "gap" et paraît décroché de la ligne / du chevron.
-    const DASH = 6;
-    const PERIOD = DASH + 5;
-    const len = linkPath.getTotalLength();
-    const phase = ((DASH / 2 - len) % PERIOD + PERIOD) % PERIOD;
-    linkPath.style.strokeDashoffset = String(phase);
-
-    linkPath.classList.remove("is-visible");
-    linkChevron.classList.remove("is-visible");
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        linkPath.classList.add("is-visible");
-        linkChevron.classList.add("is-visible");
-      })
-    );
-    later(() => {
-      linkPath.classList.remove("is-visible");
-      linkChevron.classList.remove("is-visible");
-    }, 1800);
-
-    flyAlongPath(event);
-  }
-
-  let eventIndex = 0;
-  let intervalId = null;
-  const pendingTimeouts = new Set();
-
-  function later(fn, ms) {
-    const id = setTimeout(() => {
-      pendingTimeouts.delete(id);
-      fn();
-    }, ms);
-    pendingTimeouts.add(id);
-    return id;
-  }
-
-  function pulseReceipt(event) {
-    if (receiptName) receiptName.textContent = event.name;
-    if (receiptOrder) receiptOrder.textContent = event.order;
-    if (receiptDate) receiptDate.textContent = event.date;
-    if (receiptMethodIcon) {
-      receiptMethodIcon.src = `/assets/${event.method.icon}.svg`;
-      receiptMethodIcon.alt = event.method.label;
-    }
-    if (receiptMethodLabel) receiptMethodLabel.textContent = event.method.label;
-    if (receiptAmount) receiptAmount.textContent = event.amount;
-    receiptEl.classList.add("is-pulsing");
-    later(() => receiptEl.classList.remove("is-pulsing"), 900);
-  }
-
-  function pushRow(event) {
-    const row = document.createElement("div");
-    row.className = "xp-dash-row is-entering is-new";
-    row.innerHTML = rowHtml(event);
-    table.insertBefore(row, table.children[1] || null);
-
-    requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("is-entering")));
-    later(() => row.classList.remove("is-new"), 900);
-    drawLink(row, event);
-
-    const rows = Array.from(table.querySelectorAll(".xp-dash-row"));
-    rows.slice(ROW_COUNT).forEach((old) => {
-      old.classList.add("is-leaving");
-      later(() => old.remove(), 320);
+  return () => {
+    arreter();
+    io.disconnect();
+    recu.classList.remove("xp-off");
+    [...corps.children].forEach((x) => {
+      x.style.transition = ""; x.style.transform = ""; x.style.opacity = "";
+      x.classList.remove("xp-neuf");
     });
-  }
-
-  function tick() {
-    const event = EVENTS[eventIndex % EVENTS.length];
-    eventIndex++;
-    pulseReceipt(event);
-    pushRow(event);
-  }
-
-  function start() {
-    if (intervalId !== null || reduceMotion) return;
-    intervalId = setInterval(tick, STEP_MS);
-  }
-  function stop() {
-    if (intervalId !== null) clearInterval(intervalId);
-    intervalId = null;
-  }
-
-  const initialRect = frame.getBoundingClientRect();
-  const initiallyVisible = initialRect.bottom > 0 && initialRect.top < window.innerHeight;
-  if (initiallyVisible) start();
-
-  const intersectionObserver = new IntersectionObserver((entries) => {
-    const visible = entries.some((entry) => entry.isIntersecting);
-    if (visible) start();
-    else stop();
-  }, { threshold: 0.3 });
-  intersectionObserver.observe(frame);
-
-  return function cleanup() {
-    stop();
-    resizeObserver.disconnect();
-    intersectionObserver.disconnect();
-    pendingTimeouts.forEach(clearTimeout);
-    pendingTimeouts.clear();
-    table.innerHTML = initialRowsHtml;
-    receiptEl.classList.remove("is-pulsing");
-    if (linkPath) {
-      linkPath.classList.remove("is-visible");
-      linkPath.setAttribute("d", "");
-    }
-    if (linkChevron) {
-      linkChevron.classList.remove("is-visible");
-      linkChevron.setAttribute("d", "");
-    }
-    if (flyerRafId !== null) {
-      cancelAnimationFrame(flyerRafId);
-      flyerRafId = null;
-    }
-    if (flyer) flyer.style.opacity = "0";
   };
 }

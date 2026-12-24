@@ -1,124 +1,59 @@
-// Suivi des transactions en temps réel (bloc vertical "Suivez vos
-// transactions en direct"). Même mécanique d'animation que payments.js
-// (tick périodique, IntersectionObserver, prefers-reduced-motion,
-// cleanup) mais sans mise à l'échelle : ce tableau est déjà assez étroit
-// pour rester fluide (colonnes en fr) dans sa colonne de grille.
+// Card "Suivez toutes vos transactions" : le calcul d'un paiement.
+//
+// Les deux panneaux et leurs libellés sont écrits dans le balisage. Ce
+// script ne fait que remplacer des textes existants et la proportion des
+// trois segments de la barre : sans lui, la card est complète et figée.
+//
+// Le calcul est partagé avec payments.js, qui porte la règle du backend.
+// Les deux prélèvements restent séparés parce qu'ils ont deux origines
+// distinctes : la commission Xepay (taux du palier + 0,05 $) et les frais
+// que Stripe prend directement sur le compte connecté (2,9 % + 0,30 $).
+import { calculer, f } from "/marketing/payments.js";
 
-const STEP_MS = 3000;
-const ROW_COUNT = 5;
-
-// Paliers réels de backend/services/commission_service.py (COMMISSION_TIERS) —
-// pas un taux fixe. Le taux appliqué à une transaction dépend du volume déjà
-// encaissé par le marchand CE mois-ci avant elle ; chaque événement porte
-// donc son propre "cumulativeBefore" plausible plutôt qu'un taux en dur.
-const COMMISSION_TIERS = [
-  [0, 0.03],
-  [5000, 0.025],
-  [20000, 0.02],
-  [75000, 0.015],
+const EXEMPLES = [
+  ["David Osei", "Apple Pay", 320],
+  ["John Walker", "Visa", 275],
+  ["Fatou Camara", "Mastercard", 680],
 ];
 
-function resolveCommissionRate(volumeBefore) {
-  let rate = COMMISSION_TIERS[0][1];
-  for (const [threshold, tierRate] of COMMISSION_TIERS) {
-    if (volumeBefore >= threshold) rate = tierRate;
-  }
-  return rate;
-}
-
-const EVENTS = [
-  { name: "Aminata Diallo", method: { icon: "klarna-logo", label: "Klarna" }, amount: 540, cumulativeBefore: 3200 },
-  { name: "John Walker", method: { icon: "link", label: "Link" }, amount: 275, cumulativeBefore: 3740 },
-  { name: "Sophie Laurent", method: { icon: "bancontact", label: "Bancontact" }, amount: 890, cumulativeBefore: 4015 },
-  { name: "Kwame Asante", method: { icon: "carte_bancaire", label: "Carte bancaire" }, amount: 150, cumulativeBefore: 6200 },
-  { name: "Laura Fischer", method: { icon: "ideal", label: "iDEAL" }, amount: 430, cumulativeBefore: 8500 },
-];
-
-function formatUSD(amount) {
-  return `${amount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
-}
-
-function rowHtml(event) {
-  const rate = resolveCommissionRate(event.cumulativeBefore);
-  const fee = event.amount * rate;
-  const net = event.amount - fee;
-  return `
-    <span class="xp-txns-client">${event.name}</span>
-    <span class="xp-txns-method"><img src="/assets/${event.method.icon}.svg" alt="${event.method.label}"></span>
-    <span class="xp-txns-amount">${formatUSD(event.amount)}</span>
-    <span class="xp-txns-fee">${formatUSD(fee)}</span>
-    <span class="xp-txns-net">${formatUSD(net)}</span>
-  `;
-}
+const PAS_MS = 5000;
+const DATE = "24 nov. 2026";
 
 export function mountTransactions(root) {
-  const table = root.querySelector("[data-xp-txns-table]");
-  if (!table) return () => {};
+  const carte = root.querySelector("[data-xp-carte-net]");
+  if (!carte) return () => {};
+  const q = (n) => root.querySelector(`[data-xp-${n}]`);
+  const ni = q("ni"), nc = q("nc"), nm = q("nm");
+  const n0 = q("n0"), n1 = q("n1"), n2 = q("n2"), n3 = q("n3"), nb = q("nb");
+  if (!ni || !nc || !nm || !n0 || !n1 || !n2 || !n3 || !nb) return () => {};
 
-  const section = table.closest(".gf-vertical-txns") || table;
-  const initialRowsHtml = table.innerHTML;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const usd = (x) => `${f(x)} USD`;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)");
+  let i = 0, minuteur = null;
 
-  let eventIndex = 0;
-  let intervalId = null;
-  const pendingTimeouts = new Set();
-
-  function later(fn, ms) {
-    const id = setTimeout(() => {
-      pendingTimeouts.delete(id);
-      fn();
-    }, ms);
-    pendingTimeouts.add(id);
-    return id;
-  }
-
-  function pushRow(event) {
-    const row = document.createElement("div");
-    row.className = "xp-txns-row is-entering is-new";
-    row.innerHTML = rowHtml(event);
-    table.insertBefore(row, table.children[1] || null);
-
-    requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("is-entering")));
-    later(() => row.classList.remove("is-new"), 900);
-
-    const rows = Array.from(table.querySelectorAll(".xp-txns-row"));
-    rows.slice(ROW_COUNT).forEach((old) => {
-      old.classList.add("is-leaving");
-      later(() => old.remove(), 320);
+  function poser() {
+    const [nom, moyen, brut] = EXEMPLES[i++ % EXEMPLES.length];
+    const k = calculer(brut);
+    ni.textContent = nom.split(" ").map((m) => m[0]).join("");
+    nc.textContent = nom;
+    nm.textContent = `${moyen}, ${DATE}`;
+    n0.textContent = usd(brut);
+    n1.textContent = `− ${usd(k.xepay)}`;
+    n2.textContent = `− ${usd(k.stripe)}`;
+    n3.textContent = usd(k.net);
+    [k.net, k.xepay, k.stripe].forEach((v, j) => {
+      const seg = nb.children[j];
+      if (seg) seg.style.flex = String(v);
     });
   }
 
-  function tick() {
-    const event = EVENTS[eventIndex % EVENTS.length];
-    eventIndex++;
-    pushRow(event);
-  }
+  const arreter = () => { if (minuteur) clearInterval(minuteur); minuteur = null; };
 
-  function start() {
-    if (intervalId !== null || reduceMotion) return;
-    intervalId = setInterval(tick, STEP_MS);
-  }
-  function stop() {
-    if (intervalId !== null) clearInterval(intervalId);
-    intervalId = null;
-  }
+  const io = new IntersectionObserver((e) => {
+    arreter();
+    if (e.some((x) => x.isIntersecting) && !calme.matches) minuteur = setInterval(poser, PAS_MS);
+  }, { threshold: 0.35 });
+  io.observe(carte);
 
-  const initialRect = section.getBoundingClientRect();
-  const initiallyVisible = initialRect.bottom > 0 && initialRect.top < window.innerHeight;
-  if (initiallyVisible) start();
-
-  const intersectionObserver = new IntersectionObserver((entries) => {
-    const visible = entries.some((entry) => entry.isIntersecting);
-    if (visible) start();
-    else stop();
-  }, { threshold: 0.3 });
-  intersectionObserver.observe(section);
-
-  return function cleanup() {
-    stop();
-    intersectionObserver.disconnect();
-    pendingTimeouts.forEach(clearTimeout);
-    pendingTimeouts.clear();
-    table.innerHTML = initialRowsHtml;
-  };
+  return () => { arreter(); io.disconnect(); };
 }

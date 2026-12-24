@@ -1,10 +1,10 @@
 import { mountGlobe } from "/marketing/globe.js";
-import { mountArchitecture } from "/marketing/architecture.js";
+import { mountArchitecture, mountTrajetTheme } from "/marketing/architecture.js";
+import { mountSimulateur } from "/marketing/simulateur.js";
+import { mountConfiance } from "/marketing/confiance.js";
+import { mountDevises } from "/marketing/devises.js";
 import { mountPayments } from "/marketing/payments.js";
 import { mountTransactions } from "/marketing/transactions.js";
-import { mountReports } from "/marketing/reports.js";
-import { mountTeam } from "/marketing/team.js";
-import { mountCheckoutDemo } from "/marketing/checkoutDemo.js";
 
 export const title = "Xepay — Paiements fintech, de l'Afrique de l'Ouest au monde";
 
@@ -83,7 +83,6 @@ export function render() {
       <span class="payment-chip"><img src="/assets/apple-pay.svg" alt="">Apple Pay</span>
       <span class="payment-chip"><img src="/assets/google-pay.svg" alt="">Google Pay</span>
       <span class="payment-chip"><img src="/assets/cashapp.svg" alt="">Cash App</span>
-      <span class="payment-chip"><img src="/assets/klarna-logo.svg" alt="">Klarna</span>
       <span class="payment-chip"><img src="/assets/affirm.svg" alt="">Affirm</span>
       <span class="payment-chip"><img src="/assets/link.svg" alt="">Link</span>
       <span class="payment-chip"><img src="/assets/bancontact.svg" alt="">Bancontact</span>
@@ -92,7 +91,6 @@ export function render() {
       <span class="payment-chip"><img src="/assets/apple-pay.svg" alt="">Apple Pay</span>
       <span class="payment-chip"><img src="/assets/google-pay.svg" alt="">Google Pay</span>
       <span class="payment-chip"><img src="/assets/cashapp.svg" alt="">Cash App</span>
-      <span class="payment-chip"><img src="/assets/klarna-logo.svg" alt="">Klarna</span>
       <span class="payment-chip"><img src="/assets/affirm.svg" alt="">Affirm</span>
       <span class="payment-chip"><img src="/assets/link.svg" alt="">Link</span>
       <span class="payment-chip"><img src="/assets/bancontact.svg" alt="">Bancontact</span>
@@ -122,242 +120,113 @@ export function render() {
 <!-- ─── GRILLE : clients/paiements en bloc horizontal, 3 blocs verticaux ─── -->
 <section class="grid-features-section reveal">
   <div class="gf-grid">
-    <!-- Bloc horizontal : carte unique, titre en haut à gauche, grid 2 colonnes (reçu | cadre navigateur) -->
+    <!-- Bloc 1 : la soie porte le tableau et le reçu. TOUT le contenu est
+         écrit ici : le script ne fait que remplacer des textes existants.
+         Sans lui, les cinq lignes et le reçu sont déjà complets. -->
+    <!-- Bloc 1 : fenêtre du tableau de bord posée sur un décor de fils, avec
+         un reçu qui mord sur son bord gauche. Les neuf lignes, le reçu et le
+         menu sont écrits ici : le script ne fait que remplacer des textes et
+         remonter une ligne qui existe déjà. Sans lui, rien n est vide.
+         Colonne Net calculée avec la règle du code : commission Xepay (taux
+         du palier + 0,05 $) et frais de paiement Stripe (2,9 % + 0,30 $). -->
     <div class="gf-block gf-wide">
-      <div class="gf-wide-card">
-        <h2 class="gf-wide-title">Recevez les paiements<br>de vos clients.</h2>
-
-        <div class="xp-payments-frame">
-          <div class="xp-payments-stage">
-            <div class="xp-payments-layout">
-              <!-- Colonne gauche : reçu, ancré en bas -->
-              <div class="xp-payments-receipt-col">
-                <div class="xp-payments-receipt-backdrop" aria-hidden="true"></div>
-                <div class="xp-receipt" aria-hidden="true" data-xp-receipt>
-                  <div class="xp-receipt-label">Reçu de paiement</div>
-                  <div class="xp-receipt-row"><span>Client</span><strong data-xp-receipt-name>Leona Bravo</strong></div>
-                  <div class="xp-receipt-row"><span>N° facture</span><strong data-xp-receipt-order>#CMD-10432</strong></div>
-                  <div class="xp-receipt-row"><span>Date</span><strong data-xp-receipt-date>27 oct. 2026</strong></div>
-                  <div class="xp-receipt-row"><span>Moyen</span><strong><img data-xp-receipt-method-icon src="/assets/cashapp.svg" alt="Cash App"><span data-xp-receipt-method-label>Cash App</span></strong></div>
-                  <div class="xp-receipt-total"><span>Total</span><strong data-xp-receipt-amount>180,00 USD</strong></div>
-                </div>
-              </div>
-
-              <!-- Colonne droite : cadre tableau de bord, fond --gold rayé qui dépasse en haut/à droite -->
-              <div class="xp-payments-dash-col">
-                <div class="xp-payments-dash-backdrop" aria-hidden="true"></div>
-                <div class="xp-dash">
-                  <div class="xp-dash-bar">
-                    <span class="xp-dash-dots"><span></span><span></span><span></span></span>
-                    <span class="xp-dash-url">dashboard.xepay.finance</span>
-                  </div>
-                  <div class="xp-dash-table" aria-hidden="true" data-xp-dash-table>
-                    <div class="xp-dash-thead">
-                      <span>Client</span><span>Pays</span><span>Montant</span><span>Moyen</span><span>Statut</span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-1">MN</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Moussa Ndiaye</span>
-                          <span class="xp-dash-client-date">28 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇺🇸 US</span>
-                      <span class="xp-dash-amount">1 240,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/mastercard.svg" alt="Mastercard"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-2">LB</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Leona Bravo</span>
-                          <span class="xp-dash-client-date">27 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇸🇳 SN</span>
-                      <span class="xp-dash-amount">180,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/cashapp.svg" alt="Cash App"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-3">ML</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Malick Ly</span>
-                          <span class="xp-dash-client-date">25 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇨🇮 CI</span>
-                      <span class="xp-dash-amount">420,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/apple-pay.svg" alt="Apple Pay"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-1">AD</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Awa Diop</span>
-                          <span class="xp-dash-client-date">24 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇧🇯 BJ</span>
-                      <span class="xp-dash-amount">95,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/google-pay.svg" alt="Google Pay"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-2">TB</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Thierno Bah</span>
-                          <span class="xp-dash-client-date">22 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇹🇬 TG</span>
-                      <span class="xp-dash-amount">310,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/klarna-logo.svg" alt="Klarna"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--conteste">Contesté</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-3">FK</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Fatou Keita</span>
-                          <span class="xp-dash-client-date">20 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇧🇫 BF</span>
-                      <span class="xp-dash-amount">150,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/link.svg" alt="Link"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-1">IK</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Ibrahima Koné</span>
-                          <span class="xp-dash-client-date">19 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇳🇬 NG</span>
-                      <span class="xp-dash-amount">260,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/carte_bancaire.svg" alt="Carte bancaire"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-2">AS</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Aminata Sow</span>
-                          <span class="xp-dash-client-date">17 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇫🇷 FR</span>
-                      <span class="xp-dash-amount">75,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/bancontact.svg" alt="Bancontact"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--reussi">Réussi</span></span>
-                    </div>
-                    <div class="xp-dash-row">
-                      <span class="xp-dash-client">
-                        <span class="xp-dash-avatar xp-dash-avatar-3">OD</span>
-                        <span class="xp-dash-client-info">
-                          <span class="xp-dash-client-name">Omar Diallo</span>
-                          <span class="xp-dash-client-date">15 oct. 2026</span>
-                        </span>
-                      </span>
-                      <span class="xp-dash-country">🇩🇪 DE</span>
-                      <span class="xp-dash-amount">540,00 USD</span>
-                      <span class="xp-dash-method"><img src="/assets/ideal.svg" alt="iDEAL"></span>
-                      <span class="xp-dash-status"><span class="xp-dash-status-badge xp-dash-status-badge--conteste">Contesté</span></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Connecteur en pointillés (agrafe : bas -> fond -> haut -> gauche) reliant le reçu à la ligne client qui vient d'apparaître (payments.js recalcule "d" à chaque cycle) ; le chevron est un <path> séparé, dessiné à la main (pas un marker SVG) pour rester fiable -->
-              <svg class="xp-payments-link" aria-hidden="true">
-                <path class="xp-payments-link-path" data-xp-link-path d=""></path>
-                <path class="xp-payments-link-chevron" data-xp-link-chevron d=""></path>
-              </svg>
-
-              <!-- Pastille montant + moyen de paiement qui glisse le long des pointillés pour donner l'impression d'être déposée sur la ligne du tableau (payments.js anime sa position via getPointAtLength) -->
-              <div class="xp-payments-flyer" aria-hidden="true" data-xp-flyer>
-                <img data-xp-flyer-icon src="" alt="">
-                <span data-xp-flyer-amount></span>
+      <div class="xp-bloc" data-xp-b1>
+        <img class="xp-decor" src="/assets/decor-fils.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <h2 class="xp-bloc-titre">Recevez les paiements de vos clients.</h2>
+        <div class="xp-fen" aria-hidden="true">
+          <div class="xp-bar"><span>dashboard.xepay.finance</span></div>
+          <div class="xp-int">
+            <div class="xp-nav">
+              <img class="xp-nav-logo" src="/assets/xepay-logo.svg" alt="Xepay">
+              <span>Accueil</span>
+              <span>Solde</span>
+              <span class="xp-nav-on">Transactions</span>
+              <span>Liens de paiement</span>
+              <span>Commerce</span>
+              <span>Gestion</span>
+            </div>
+            <div class="xp-lst">
+              <h4>Transactions</h4>
+              <div class="xp-lg xp-lg-h"><span>Client</span><span>Moyen</span><span>Brut (USD)</span><span>Net (USD)</span><span>Statut</span></div>
+              <div class="xp-lv" data-xp-corps>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#f3c9a0;color:#3a1a17">HS</i><span>Haruto Sato</span></span><span class="xp-mo"><img src="/assets/visa.svg" alt="Visa" loading="lazy"></span><span class="xp-num">980,00 $</span><span class="xp-num xp-nt">921,83 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#d98a55;color:#3a1a17">AD</i><span>Awa Diop</span></span><span class="xp-mo"><img src="/assets/apple-pay.svg" alt="Apple Pay" loading="lazy"></span><span class="xp-num">95,00 $</span><span class="xp-num xp-nt">89,04 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#8e4630;color:#ffffff">LB</i><span>Lukas Becker</span></span><span class="xp-mo"><img src="/assets/mastercard.svg" alt="Mastercard" loading="lazy"></span><span class="xp-num">640,00 $</span><span class="xp-num xp-nt">601,89 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#e9b27f;color:#3a1a17">SW</i><span>Sarah Williams</span></span><span class="xp-mo"><img src="/assets/link.svg" alt="Link" loading="lazy"></span><span class="xp-num">150,00 $</span><span class="xp-num xp-nt">140,80 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#5a2a22;color:#ffffff">MN</i><span>Moussa Ndiaye</span></span><span class="xp-mo"><img src="/assets/visa.svg" alt="Visa" loading="lazy"></span><span class="xp-num">1 240,00 $</span><span class="xp-num xp-nt">1 166,49 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#f3c9a0;color:#3a1a17">NV</i><span>Noor Van Dijck</span></span><span class="xp-mo"><img src="/assets/mastercard.svg" alt="Mastercard" loading="lazy"></span><span class="xp-num">210,00 $</span><span class="xp-num xp-nt">197,26 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#d98a55;color:#3a1a17">AD</i><span>Aminata Diallo</span></span><span class="xp-mo"><img src="/assets/google-pay.svg" alt="Google Pay" loading="lazy"></span><span class="xp-num">540,00 $</span><span class="xp-num xp-nt">507,79 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#8e4630;color:#ffffff">JW</i><span>John Walker</span></span><span class="xp-mo"><img src="/assets/visa.svg" alt="Visa" loading="lazy"></span><span class="xp-num">275,00 $</span><span class="xp-num xp-nt">258,42 $</span><span class="xp-st">Réussi</span></div>
+                <div class="xp-lg"><span class="xp-cl"><i style="background:#e9b27f;color:#3a1a17">FC</i><span>Fatou Camara</span></span><span class="xp-mo"><img src="/assets/link.svg" alt="Link" loading="lazy"></span><span class="xp-num">680,00 $</span><span class="xp-num xp-nt">639,53 $</span><span class="xp-st">Réussi</span></div>
               </div>
             </div>
           </div>
         </div>
+        <div class="xp-rc" aria-hidden="true" data-xp-recu>
+          <div class="xp-q"><i data-xp-ri style="background:#f3c9a0;color:#3a1a17">HS</i><span data-xp-rq>Haruto Sato</span></div>
+          <p>Merci !<br>Votre paiement a bien été reçu.</p>
+          <dl>
+            <dt>Commande</dt><dd data-xp-ro>#10651</dd>
+            <dt>Date</dt><dd data-xp-rd>24 novembre</dd>
+            <dt>Moyen de paiement</dt><dd class="xp-rm" data-xp-rm><img src="/assets/visa.svg" alt="Visa" loading="lazy"></dd>
+            <dt class="xp-tot">Total</dt><dd class="xp-num xp-tot" data-xp-rn>980,00 $</dd>
+          </dl>
+        </div>
+        <svg class="xp-fil" aria-hidden="true" data-xp-fil-svg>
+          <defs>
+            <mask id="xp-fil-masque" maskUnits="userSpaceOnUse" x="-20%" y="-20%" width="140%" height="140%">
+              <path class="xp-fil-m" data-xp-fil-m pathLength="1"></path>
+            </mask>
+          </defs>
+          <path class="xp-fil-t" data-xp-fil pathLength="1" mask="url(#xp-fil-masque)"></path>
+        </svg>
+        <span class="xp-jeton xp-num" aria-hidden="true" data-xp-jeton></span>
       </div>
     </div>
 
-    <!-- Bloc vertical 1 : suivi des transactions (même mécanique d'animation que le bloc "Recevez les paiements") -->
-    <div class="gf-block gf-vertical gf-vertical-txns">
-      <h3 class="gf-vertical-title">Suivez toutes vos transactions <mark>au même endroit</mark>.</h3>
-      <p class="gf-vertical-desc">Chaque paiement reçu apparaît aussitôt dans ce tableau, commission et montant net déjà calculés.</p>
-      <div class="xp-txns-table" aria-hidden="true" data-xp-txns-table>
-        <div class="xp-txns-thead">
-          <span>Client</span><span>Moyen de paiement</span><span>Montant brut</span><span>Commission globale</span><span>Montant net</span>
+    <!-- Cards verticales. Titre, sous-titre, fond decoratif et composant
+         vivent dans UNE SEULE card : le titre n'est plus a l'exterieur.
+         Le fond n'apparait qu'en fondu vers le bas (mask-image), donc le
+         texte du haut repose toujours sur du blanc pur.
+         Tout le contenu est ecrit ici ; le script ne fait que remplacer des
+         textes deja presents. -->
+    <div class="xp-carte" data-xp-carte-net>
+      <header>
+        <h3>Suivez toutes vos transactions au même endroit.</h3>
+        <p>Voyez ce que le client paie et ce que vous gardez.</p>
+      </header>
+      <div class="xp-scene xp-calc" aria-hidden="true">
+        <div class="xp-pan">
+          <div class="xp-qui">
+            <i data-xp-ni>FC</i>
+            <div><b data-xp-nc>Fatou Camara</b><span data-xp-nm>Mastercard, 24 nov. 2026</span></div>
+          </div>
+          <div class="xp-li"><span>Montant brut</span><span class="xp-num" data-xp-n0>680,00 USD</span></div>
+          <div class="xp-li"><span>Commission Xepay<small>3 % + 0,05 $</small></span><span class="xp-num" data-xp-n1>− 20,45 USD</span></div>
+          <div class="xp-li"><span>Frais de paiement<small>2,9 % + 0,30 $</small></span><span class="xp-num" data-xp-n2>− 20,02 USD</span></div>
         </div>
-        <div class="xp-txns-row">
-          <span class="xp-txns-client">Moussa Ndiaye</span>
-          <span class="xp-txns-method"><img src="/assets/mastercard.svg" alt="Mastercard"></span>
-          <span class="xp-txns-amount">1 240,00 USD</span>
-          <span class="xp-txns-fee">74,40 USD</span>
-          <span class="xp-txns-net">1 165,60 USD</span>
-        </div>
-        <div class="xp-txns-row">
-          <span class="xp-txns-client">Fatou Camara</span>
-          <span class="xp-txns-method"><img src="/assets/cashapp.svg" alt="Cash App"></span>
-          <span class="xp-txns-amount">680,00 USD</span>
-          <span class="xp-txns-fee">40,80 USD</span>
-          <span class="xp-txns-net">639,20 USD</span>
-        </div>
-        <div class="xp-txns-row">
-          <span class="xp-txns-client">David Osei</span>
-          <span class="xp-txns-method"><img src="/assets/apple-pay.svg" alt="Apple Pay"></span>
-          <span class="xp-txns-amount">320,00 USD</span>
-          <span class="xp-txns-fee">19,20 USD</span>
-          <span class="xp-txns-net">300,80 USD</span>
-        </div>
-        <div class="xp-txns-row">
-          <span class="xp-txns-client">Aïcha Traoré</span>
-          <span class="xp-txns-method"><img src="/assets/google-pay.svg" alt="Google Pay"></span>
-          <span class="xp-txns-amount">950,00 USD</span>
-          <span class="xp-txns-fee">57,00 USD</span>
-          <span class="xp-txns-net">893,00 USD</span>
-        </div>
-        <div class="xp-txns-row">
-          <span class="xp-txns-client">Pierre Girard</span>
-          <span class="xp-txns-method"><img src="/assets/visa.svg" alt="Visa"></span>
-          <span class="xp-txns-amount">185,00 USD</span>
-          <span class="xp-txns-fee">11,10 USD</span>
-          <span class="xp-txns-net">173,90 USD</span>
+        <div class="xp-pan">
+          <span>Vous gardez</span>
+          <div class="xp-garde xp-num" data-xp-n3>639,53 USD</div>
+          <div class="xp-barre" data-xp-nb><i style="flex:639.53"></i><i style="flex:20.45"></i><i style="flex:20.02"></i></div>
+          <div class="xp-leg"><span class="xp-leg1">Net</span><span class="xp-leg2">Commission</span><span class="xp-leg3">Frais</span></div>
         </div>
       </div>
     </div>
 
-    <!-- Bloc vertical 2 : rapports financiers (vrais PDF générés par make_reports.py, aperçu dans un modal — données fictives, pas de vrai téléchargement) -->
-    <div class="gf-block gf-vertical gf-vertical-reports">
-      <h3 class="gf-vertical-title">Consultez vos rapports <mark>financiers</mark>.</h3>
-      <p class="gf-vertical-desc">Volume encaissé, commissions et performance des paiements, exportés en PDF prêt à partager.</p>
-      <div class="xp-reports-tabs" role="tablist" aria-label="Période du rapport">
-        <button type="button" class="xp-reports-tab" data-xp-report-tab="hebdo">Hebdo</button>
-        <button type="button" class="xp-reports-tab" data-xp-report-tab="mensuel">Mensuel</button>
-        <button type="button" class="xp-reports-tab" data-xp-report-tab="trimestriel">Trim.</button>
-        <button type="button" class="xp-reports-tab" data-xp-report-tab="semestriel">Semestre</button>
-        <button type="button" class="xp-reports-tab" data-xp-report-tab="annuel">Annuel</button>
+    <div class="xp-carte xp-carte-doc">
+      <header>
+        <h3>Consultez vos rapports financiers.</h3>
+        <p>Encaissements, frais, net et retraits du mois, dans un PDF prêt à partager.</p>
+      </header>
+      <div class="xp-scene xp-doc">
+        <img src="/assets/rapport-nov-v2.webp" width="1100" height="1554" loading="lazy" decoding="async"
+             alt="Exemple de rapport mensuel Xepay : encaissements, frais, moyens de paiement et ventes par jour">
       </div>
-      <button type="button" class="xp-reports-file" data-xp-report-file aria-haspopup="dialog">
-        <span class="xp-reports-file-icon">PDF</span>
-        <span class="xp-reports-file-info">
-          <span class="xp-reports-file-name" data-xp-report-name>Rapport_mensuel_Xepay_Octobre2026.pdf</span>
-          <span class="xp-reports-file-meta" data-xp-report-meta>Octobre 2026 · 6 Ko</span>
-        </span>
-        <span class="xp-reports-file-view" aria-hidden="true">↗</span>
-      </button>
+    </div>
+    </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -377,92 +246,151 @@ export function render() {
 <!-- ─── ARCHITECTURE : schéma en 4 niveaux (Stripe / types de traitement / Xepay / Marchand) ─── -->
 <div class="sec-rule reveal"><span>Comment ça marche</span></div>
 
-<section class="arch-section reveal">
-  <div class="arch-intro">
-    <h2>Derrière chaque paiement, une confiance qui se construit. Xepay relie vos clients, votre entreprise et la puissance de Stripe en une seule expérience fluide — pour que chaque vente en Afrique de l'Ouest s'ouvre, sans friction, sur le monde entier.</h2>
+<!-- Schema du trajet d'un paiement, version Nuit du modele
+     maquettes/schema-flux. La section occupe toute la largeur de l'ecran :
+     ni fond rose, ni card. Les noms des moyens de paiement sont remplaces
+     par nos logos, toutes puces au meme gabarit, sur fond blanc. Les six
+     retenus ont une trace produit ; Klarna, qui n'en a aucune, n'y figure
+     pas. Le symbole au centre est le notre.
+     « 3 % a 1,5 % selon le volume » : verifie contre COMMISSION_TIERS
+     (backend/services/commission_service.py), qui va bien de 3 % a 1,5 %. -->
+<section class="xp-trajet reveal" data-xp-trajet>
+  <svg class="xf-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="hub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c99f7d"/><stop offset="1" stop-color="#bb875e"/></linearGradient><radialGradient id="halo"><stop offset=".45" stop-color="#9e5419" stop-opacity=".26"/><stop offset="1" stop-color="#9e5419" stop-opacity="0"/></radialGradient></defs></svg>
+  <div class="xp-tete">
+    <h2><span><b>Derrière chaque paiement, une confiance qui se construit.</b> Suivez votre argent, de la carte de votre client jusqu'à votre banque locale.</span></h2>
+    <button type="button" class="xp-bascule" role="switch" aria-checked="true" data-xp-bascule>
+      <span class="xp-bascule-txt">Thème sombre</span>
+      <span class="xp-bascule-piste" aria-hidden="true">
+        <svg class="xp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="xp-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 14.4A8.4 8.4 0 0 1 9.6 3.7a8.4 8.4 0 1 0 10.7 10.7z"/></svg>
+        <span class="xp-bascule-rond"></span>
+      </span>
+    </button>
   </div>
-
-  <div class="xp-arch-layers">
-    <!-- Niveau 1 : Stripe, avec ses 2 bras horizontaux en pointillés qui
-         débutent au milieu (mi-hauteur) du cadre Stripe, à gauche et à
-         droite, puis descendent vers les 2 segments extrêmes du switch.
-         Le segment central ("Abonnements") reçoit une simple verticale,
-         déjà aligné sous Stripe. -->
-    <div class="xp-arch-connector">
-      <div class="xp-arch-level" style="transition-delay:0.1s">
-        <div class="xp-arch-box xp-arch-box--stripe">Stripe</div>
-      </div>
-      <div class="xp-arch-connector-spacer" aria-hidden="true"></div>
-      <span class="xp-arch-bus-arm xp-arch-bus-arm--left" aria-hidden="true" style="transition-delay:0.15s"></span>
-      <span class="xp-arch-bus-arm xp-arch-bus-arm--right" aria-hidden="true" style="transition-delay:0.15s"></span>
-      <span class="xp-arch-bus-drop xp-arch-bus-drop--left" aria-hidden="true" style="transition-delay:0.2s"></span>
-      <span class="xp-arch-bus-drop xp-arch-bus-drop--mid" aria-hidden="true" style="transition-delay:0.25s"></span>
-      <span class="xp-arch-bus-drop xp-arch-bus-drop--right" aria-hidden="true" style="transition-delay:0.2s"></span>
+  <form class="xp-sim-reglages" data-xp-sim-form>
+    <div class="xp-sim-champ">
+      <label for="xp-sim-montant">Montant en USD</label>
+      <input type="number" id="xp-sim-montant" name="montant" value="275" min="1" max="100000" step="1" inputmode="numeric" data-xp-sim-montant>
     </div>
-
-    <!-- Niveau 2 : types de traitement, switch plat et étiré -->
-    <div class="xp-arch-level" style="transition-delay:0.35s">
-      <div class="xp-arch-switch">
-        <div class="xp-arch-switch-item xp-arch-switch-item--framed is-active">Liens de paiement</div>
-        <div class="xp-arch-switch-item">Abonnements</div>
-        <div class="xp-arch-switch-item xp-arch-switch-item--framed">Factures</div>
+    <div class="xp-sim-champ">
+      <label for="xp-sim-carte">Carte du client</label>
+      <select id="xp-sim-carte" name="carte" data-xp-sim-carte>
+        <option value="us" selected>États-Unis</option>
+        <option value="autre">Autre pays</option>
+      </select>
+    </div>
+    <div class="xp-sim-champ">
+      <label for="xp-sim-devise">Il paie en</label>
+      <select id="xp-sim-devise" name="devise" data-xp-sim-devise>
+        <option value="usd" selected>Dollars</option>
+        <option value="eur">Euros convertis en dollars</option>
+      </select>
+    </div>
+    <div class="xp-sim-champ">
+      <label for="xp-sim-volume">Déjà encaissé ce mois</label>
+      <select id="xp-sim-volume" name="volume" data-xp-sim-volume>
+        <option value="0" selected>0 $</option>
+        <option value="5000">5 000 $</option>
+        <option value="20000">20 000 $</option>
+        <option value="75000">75 000 $</option>
+      </select>
+    </div>
+    <button type="submit" class="xp-sim-go" data-xp-sim-go>Lancer le paiement</button>
+  </form>
+  <svg class="xf-flux xf-grand" viewBox="0 0 1200 500" role="img" aria-label="Trajet d'un paiement : le client paie par carte via un lien, un abonnement ou une facture ; Stripe traite le paiement ; Xepay retire sa commission ; le marchand voit son solde et le retire en francs CFA vers sa banque locale."><path class="xf-w" d="M230 250 C275 250 275 158 318 158"/><path class="xf-f" pathLength="100" style="--d:0.0s" d="M230 250 C275 250 275 158 318 158"/><path class="xf-w" d="M482 158 C530 158 520 250 566 250"/><path class="xf-f" pathLength="100" style="--d:0.7s" d="M482 158 C530 158 520 250 566 250"/><path class="xf-w" d="M230 250 C275 250 275 250 318 250"/><path class="xf-f" pathLength="100" style="--d:0.35s" d="M230 250 C275 250 275 250 318 250"/><path class="xf-w" d="M482 250 C530 250 520 250 566 250"/><path class="xf-f" pathLength="100" style="--d:1.0499999999999998s" d="M482 250 C530 250 520 250 566 250"/><path class="xf-w" d="M230 250 C275 250 275 342 318 342"/><path class="xf-f" pathLength="100" style="--d:0.7s" d="M230 250 C275 250 275 342 318 342"/><path class="xf-w" d="M482 342 C530 342 520 250 566 250"/><path class="xf-f" pathLength="100" style="--d:1.4s" d="M482 342 C530 342 520 250 566 250"/><path class="xf-w" d="M642 100 V174"/><path class="xf-w" d="M642 326 V404"/><path class="xf-w" d="M718 250 H796"/><path class="xf-f" pathLength="100" style="--d:1.9s" d="M718 250 H796"/><path class="xf-w" d="M960 250 H1064"/><path class="xf-f" pathLength="100" style="--d:2.7s" d="M960 250 H1064"/><rect class="xf-g" x="0" y="146" width="230" height="208" rx="20"/><rect class="xf-c" x="16" y="162" width="94" height="52" rx="10"/><image href="/assets/visa.svg" x="29" y="172" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="visa" tabindex="0" role="button" aria-label="Choisir Visa"><title>Visa</title></image><rect class="xf-c" x="120" y="162" width="94" height="52" rx="10"/><image href="/assets/mastercard.svg" x="133" y="172" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="mastercard" tabindex="0" role="button" aria-label="Choisir Mastercard"><title>Mastercard</title></image><rect class="xf-c" x="16" y="224" width="94" height="52" rx="10"/><image href="/assets/apple-pay.svg" x="29" y="234" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="apple-pay" tabindex="0" role="button" aria-label="Choisir Apple Pay"><title>Apple Pay</title></image><rect class="xf-c" x="120" y="224" width="94" height="52" rx="10"/><image href="/assets/google-pay.svg" x="129.5" y="232.5" width="75" height="35" preserveAspectRatio="xMidYMid meet" data-xp-moyen="google-pay" tabindex="0" role="button" aria-label="Choisir Google Pay"><title>Google Pay</title></image><rect class="xf-c" x="16" y="286" width="94" height="52" rx="10"/><image href="/assets/link.svg" x="29" y="296" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="link" tabindex="0" role="button" aria-label="Choisir Link"><title>Link</title></image><rect class="xf-c" x="120" y="286" width="94" height="52" rx="10"/><image href="/assets/cashapp.svg" x="133" y="296" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="cashapp" tabindex="0" role="button" aria-label="Choisir Cash App"><title>Cash App</title></image><text class="xf-b" x="115" y="384" text-anchor="middle">Votre client paie</text><text class="xf-s" x="115" y="406" text-anchor="middle">par carte, en EUR ou USD</text><g class="xf-mode" data-xp-mode="lien" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Liens de paiement"><rect class="xf-n" x="318" y="133" width="164" height="50" rx="14"/><text class="xf-a" x="400" y="164" text-anchor="middle">Liens de paiement</text></g><g class="xf-mode" data-xp-mode="abonnement" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Abonnements"><rect class="xf-n" x="318" y="225" width="164" height="50" rx="14"/><text class="xf-a" x="400" y="256" text-anchor="middle">Abonnements</text></g><g class="xf-mode" data-xp-mode="facture" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Factures"><rect class="xf-n" x="318" y="317" width="164" height="50" rx="14"/><text class="xf-a" x="400" y="348" text-anchor="middle">Factures</text></g><circle class="xf-halo" cx="642.0" cy="250.0" r="139.84"/><rect class="xf-hub" x="566" y="174" width="152" height="152" rx="33.44"/><path class="xf-sym" fill-rule="evenodd" transform="translate(610.13 208.24) scale(0.1020)" d="M538.5 25.2L532.5 22.8L527.2 22.8L523.8 26.0L520.2 30.8L507.5 49.8L480.2 92.0L478.5 95.2L370.0 264.5L365.8 270.8L362.8 274.0L358.2 277.5L354.8 279.2L342.0 283.0L339.0 283.2L336.2 284.2L326.0 286.0L323.0 287.0L321.2 287.0L317.5 288.0L307.5 289.5L302.8 289.8L298.5 290.8L294.2 290.8L290.2 291.5L264.2 293.0L245.5 293.0L220.0 291.5L216.2 290.8L210.2 290.5L207.8 289.8L203.8 289.5L200.8 288.8L194.0 288.0L190.8 287.0L189.0 287.0L186.2 286.0L178.2 284.5L155.5 278.5L150.5 277.8L148.5 277.0L145.0 276.8L143.0 276.0L133.8 274.2L131.8 274.2L128.5 273.2L125.0 273.0L114.5 270.8L111.5 270.5L108.2 269.5L106.5 269.5L84.5 264.0L83.2 263.2L82.2 263.2L74.0 260.5L67.5 257.8L60.2 253.8L54.8 249.5L51.0 245.5L47.5 239.2L45.5 232.2L45.2 228.2L44.0 224.5L42.0 222.2L40.5 221.8L37.2 221.8L34.8 222.8L31.5 225.5L28.5 230.0L26.0 235.8L23.0 246.5L23.0 248.5L22.0 251.8L20.8 266.5L20.8 276.2L21.8 289.0L23.0 294.8L23.0 296.8L25.8 307.5L26.5 308.8L28.0 313.8L32.2 322.8L38.2 331.5L44.0 337.0L50.5 341.5L58.8 345.5L66.5 348.2L80.0 351.8L90.5 353.5L94.0 354.5L96.2 354.5L99.0 355.2L108.0 356.2L111.0 357.0L117.2 357.2L120.2 358.0L142.5 359.2L162.2 359.2L185.5 358.0L188.0 357.2L194.5 357.0L197.5 356.2L207.0 355.2L209.5 354.5L213.5 354.2L215.5 353.5L226.5 351.8L233.8 349.8L235.2 349.8L261.5 342.8L279.8 336.8L294.0 331.5L320.0 320.8L326.2 319.5L328.5 320.0L329.8 322.0L329.5 325.8L328.0 329.2L316.2 348.5L95.2 693.2L71.0 731.8L63.2 745.2L63.2 751.5L63.8 752.5L69.2 757.5L91.2 772.0L129.8 796.0L133.5 797.5L137.2 797.5L141.0 795.8L145.2 791.5L217.5 679.2L243.8 637.8L249.2 629.8L250.0 628.0L382.5 421.2L387.2 414.2L390.8 410.8L393.8 408.8L397.0 407.5L403.0 406.5L413.5 406.5L419.8 407.2L427.0 407.5L429.2 408.2L434.8 408.5L437.2 409.2L448.2 411.0L458.0 413.8L464.8 416.5L473.8 421.8L478.5 426.2L481.0 429.8L482.5 432.8L484.0 437.5L484.0 446.5L483.0 449.2L483.0 450.8L481.5 455.2L477.5 463.8L471.0 474.0L465.0 482.0L455.8 491.0L452.2 493.8L439.2 502.0L399.8 522.8L388.2 529.2L378.5 535.5L370.5 541.5L356.2 554.5L348.5 560.0L334.2 569.0L327.0 574.2L317.5 582.5L311.0 589.8L306.8 596.2L304.5 601.0L303.0 605.5L302.0 610.5L302.0 620.8L304.8 631.8L308.0 639.8L314.2 651.2L319.5 658.8L323.2 663.2L333.0 672.8L343.5 680.2L353.2 685.5L360.0 688.2L367.8 690.8L381.0 693.5L395.2 694.5L411.0 693.2L424.0 690.8L425.5 690.0L432.5 688.2L442.8 684.5L454.0 679.2L468.5 671.5L477.5 668.2L490.8 664.2L500.5 660.2L507.2 656.8L519.5 648.5L540.0 630.2L548.0 625.0L556.8 620.0L565.2 614.0L570.2 609.0L571.8 606.8L573.0 603.8L573.5 601.2L573.2 596.5L571.8 591.8L565.2 580.2L555.5 566.8L547.8 558.2L543.5 555.8L538.8 555.5L534.5 557.5L532.0 560.8L531.5 563.2L531.8 574.5L530.8 579.5L530.8 582.0L529.2 587.5L526.5 594.8L520.5 606.2L515.8 613.2L510.8 619.5L505.8 624.0L500.2 626.5L497.0 627.2L492.5 627.8L483.2 627.2L472.5 624.8L460.2 620.2L449.0 614.0L438.2 605.8L430.2 597.8L422.8 587.8L418.0 579.2L416.2 575.2L414.0 568.2L413.2 563.5L412.5 561.5L412.2 550.2L413.5 546.2L415.8 542.2L421.0 537.0L429.5 531.2L450.5 520.0L460.8 514.0L478.2 502.8L491.2 493.5L515.2 474.5L529.5 464.8L541.0 456.2L554.2 445.5L562.5 438.0L575.0 424.8L583.5 413.5L588.2 405.2L590.5 400.2L593.5 390.8L593.5 388.0L594.2 384.5L594.2 380.5L593.5 377.2L593.5 375.0L591.8 369.2L590.2 366.0L587.8 362.2L583.8 358.2L578.2 354.5L569.2 350.2L557.0 346.2L550.2 344.8L547.2 344.5L544.0 343.5L528.8 341.8L525.8 341.0L517.5 340.8L512.8 340.0L496.5 340.0L489.8 341.0L485.8 341.0L469.8 343.8L459.0 346.2L442.5 351.0L437.8 351.5L434.2 351.0L432.5 348.8L432.8 344.8L438.2 334.5L583.8 107.2L598.2 84.0L602.0 77.5L603.5 74.0L603.2 68.8L602.5 67.5L598.5 63.8L582.2 52.8Z"/><rect class="xf-n" x="547" y="10" width="190" height="90" rx="14"/><text class="xf-b" x="642" y="36" text-anchor="middle">Frais Stripe</text><text class="xf-k xf-val" x="642" y="66" text-anchor="middle" data-xp-sim="stripe-montant">8,28 USD</text><text class="xf-s" x="642" y="88" text-anchor="middle" data-xp-sim="stripe-taux">2,9 % + 0,30 $</text><rect class="xf-n" x="529" y="404" width="226" height="104" rx="14"/><text class="xf-b" x="642" y="430" text-anchor="middle">Commission Xepay</text><text class="xf-k xf-val" x="642" y="460" text-anchor="middle" data-xp-sim="xepay-montant">8,30 USD</text><text class="xf-s" x="642" y="482" text-anchor="middle" data-xp-sim="xepay-taux">275 $ à 3 %</text><text class="xf-s" x="642" y="499" text-anchor="middle" data-xp-sim="xepay-taux2">+ 0,05 $</text><rect class="xf-n" x="796" y="198" width="164" height="104" rx="18"/><text class="xf-s" x="878" y="230" text-anchor="middle">Votre solde</text><text class="xf-k" x="878" y="260" text-anchor="middle" data-xp-sim="net">258,42 USD</text><text class="xf-s" x="878" y="284" text-anchor="middle">disponible</text><rect class="xf-btn" x="974" y="231" width="76" height="38" rx="19"/><text class="xf-m" x="1012" y="255" text-anchor="middle">Retirer</text><text class="xf-s" x="1012" y="294" text-anchor="middle">quand vous</text><text class="xf-s" x="1012" y="312" text-anchor="middle">le décidez</text><rect class="xf-fin" x="1064" y="198" width="136" height="104" rx="18"/><text class="xf-s2" x="1132" y="230" text-anchor="middle">Banque locale</text><text class="xf-k xf-k2" x="1132" y="260" text-anchor="middle">F CFA</text><text class="xf-s2" x="1132" y="284" text-anchor="middle">zone UEMOA</text></svg>
+  <svg class="xf-flux xf-petit" viewBox="0 0 340 850" role="img" aria-label="Trajet d'un paiement, du client à la banque locale en francs CFA."><path class="xf-w" d="M170 174 C170 204 58 194 58 222"/><path class="xf-f" pathLength="100" style="--d:0.0s" d="M170 174 C170 204 58 194 58 222"/><path class="xf-w" d="M58 268 C58 304 170 288 170 322"/><path class="xf-f" pathLength="100" style="--d:0.7s" d="M58 268 C58 304 170 288 170 322"/><path class="xf-w" d="M170 174 C170 204 170 194 170 222"/><path class="xf-f" pathLength="100" style="--d:0.35s" d="M170 174 C170 204 170 194 170 222"/><path class="xf-w" d="M170 268 C170 304 170 288 170 322"/><path class="xf-f" pathLength="100" style="--d:1.0499999999999998s" d="M170 268 C170 304 170 288 170 322"/><path class="xf-w" d="M170 174 C170 204 282 194 282 222"/><path class="xf-f" pathLength="100" style="--d:0.7s" d="M170 174 C170 204 282 194 282 222"/><path class="xf-w" d="M282 268 C282 304 170 288 170 322"/><path class="xf-f" pathLength="100" style="--d:1.4s" d="M282 268 C282 304 170 288 170 322"/><path class="xf-w" d="M92 382 H110 M230 382 H248"/><path class="xf-w" d="M170 442 V502"/><path class="xf-f" pathLength="100" style="--d:1.9s" d="M170 442 V502"/><path class="xf-w" d="M170 602 V728"/><path class="xf-f" pathLength="100" style="--d:2.7s" d="M170 602 V728"/><rect class="xf-g" x="10" y="34" width="320" height="140" rx="20"/><text class="xf-b" x="170" y="18" text-anchor="middle">Votre client paie, en EUR ou USD</text><rect class="xf-c" x="22" y="46" width="94" height="54" rx="10"/><image href="/assets/visa.svg" x="35" y="57" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="visa" tabindex="0" role="button" aria-label="Choisir Visa"><title>Visa</title></image><rect class="xf-c" x="123" y="46" width="94" height="54" rx="10"/><image href="/assets/mastercard.svg" x="136" y="57" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="mastercard" tabindex="0" role="button" aria-label="Choisir Mastercard"><title>Mastercard</title></image><rect class="xf-c" x="224" y="46" width="94" height="54" rx="10"/><image href="/assets/apple-pay.svg" x="237" y="57" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="apple-pay" tabindex="0" role="button" aria-label="Choisir Apple Pay"><title>Apple Pay</title></image><rect class="xf-c" x="22" y="107" width="94" height="54" rx="10"/><image href="/assets/google-pay.svg" x="31.5" y="116.5" width="75" height="35" preserveAspectRatio="xMidYMid meet" data-xp-moyen="google-pay" tabindex="0" role="button" aria-label="Choisir Google Pay"><title>Google Pay</title></image><rect class="xf-c" x="123" y="107" width="94" height="54" rx="10"/><image href="/assets/link.svg" x="136" y="118" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="link" tabindex="0" role="button" aria-label="Choisir Link"><title>Link</title></image><rect class="xf-c" x="224" y="107" width="94" height="54" rx="10"/><image href="/assets/cashapp.svg" x="237" y="118" width="68" height="32" preserveAspectRatio="xMidYMid meet" data-xp-moyen="cashapp" tabindex="0" role="button" aria-label="Choisir Cash App"><title>Cash App</title></image><g class="xf-mode" data-xp-mode="lien" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Liens de paiement"><rect class="xf-n" x="4" y="222" width="108" height="46" rx="14"/><text class="xf-m" x="58" y="250" text-anchor="middle">Liens</text></g><g class="xf-mode" data-xp-mode="abonnement" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Abonnements"><rect class="xf-n" x="116" y="222" width="108" height="46" rx="14"/><text class="xf-m" x="170" y="250" text-anchor="middle">Abonnements</text></g><g class="xf-mode" data-xp-mode="facture" tabindex="0" role="button" aria-pressed="false" aria-label="Encaisser par Factures"><rect class="xf-n" x="228" y="222" width="108" height="46" rx="14"/><text class="xf-m" x="282" y="250" text-anchor="middle">Factures</text></g><circle class="xf-halo" cx="170.0" cy="382.0" r="110.4"/><rect class="xf-hub" x="110" y="322" width="120" height="120" rx="26.4"/><path class="xf-sym" fill-rule="evenodd" transform="translate(144.84 349.03) scale(0.0805)" d="M538.5 25.2L532.5 22.8L527.2 22.8L523.8 26.0L520.2 30.8L507.5 49.8L480.2 92.0L478.5 95.2L370.0 264.5L365.8 270.8L362.8 274.0L358.2 277.5L354.8 279.2L342.0 283.0L339.0 283.2L336.2 284.2L326.0 286.0L323.0 287.0L321.2 287.0L317.5 288.0L307.5 289.5L302.8 289.8L298.5 290.8L294.2 290.8L290.2 291.5L264.2 293.0L245.5 293.0L220.0 291.5L216.2 290.8L210.2 290.5L207.8 289.8L203.8 289.5L200.8 288.8L194.0 288.0L190.8 287.0L189.0 287.0L186.2 286.0L178.2 284.5L155.5 278.5L150.5 277.8L148.5 277.0L145.0 276.8L143.0 276.0L133.8 274.2L131.8 274.2L128.5 273.2L125.0 273.0L114.5 270.8L111.5 270.5L108.2 269.5L106.5 269.5L84.5 264.0L83.2 263.2L82.2 263.2L74.0 260.5L67.5 257.8L60.2 253.8L54.8 249.5L51.0 245.5L47.5 239.2L45.5 232.2L45.2 228.2L44.0 224.5L42.0 222.2L40.5 221.8L37.2 221.8L34.8 222.8L31.5 225.5L28.5 230.0L26.0 235.8L23.0 246.5L23.0 248.5L22.0 251.8L20.8 266.5L20.8 276.2L21.8 289.0L23.0 294.8L23.0 296.8L25.8 307.5L26.5 308.8L28.0 313.8L32.2 322.8L38.2 331.5L44.0 337.0L50.5 341.5L58.8 345.5L66.5 348.2L80.0 351.8L90.5 353.5L94.0 354.5L96.2 354.5L99.0 355.2L108.0 356.2L111.0 357.0L117.2 357.2L120.2 358.0L142.5 359.2L162.2 359.2L185.5 358.0L188.0 357.2L194.5 357.0L197.5 356.2L207.0 355.2L209.5 354.5L213.5 354.2L215.5 353.5L226.5 351.8L233.8 349.8L235.2 349.8L261.5 342.8L279.8 336.8L294.0 331.5L320.0 320.8L326.2 319.5L328.5 320.0L329.8 322.0L329.5 325.8L328.0 329.2L316.2 348.5L95.2 693.2L71.0 731.8L63.2 745.2L63.2 751.5L63.8 752.5L69.2 757.5L91.2 772.0L129.8 796.0L133.5 797.5L137.2 797.5L141.0 795.8L145.2 791.5L217.5 679.2L243.8 637.8L249.2 629.8L250.0 628.0L382.5 421.2L387.2 414.2L390.8 410.8L393.8 408.8L397.0 407.5L403.0 406.5L413.5 406.5L419.8 407.2L427.0 407.5L429.2 408.2L434.8 408.5L437.2 409.2L448.2 411.0L458.0 413.8L464.8 416.5L473.8 421.8L478.5 426.2L481.0 429.8L482.5 432.8L484.0 437.5L484.0 446.5L483.0 449.2L483.0 450.8L481.5 455.2L477.5 463.8L471.0 474.0L465.0 482.0L455.8 491.0L452.2 493.8L439.2 502.0L399.8 522.8L388.2 529.2L378.5 535.5L370.5 541.5L356.2 554.5L348.5 560.0L334.2 569.0L327.0 574.2L317.5 582.5L311.0 589.8L306.8 596.2L304.5 601.0L303.0 605.5L302.0 610.5L302.0 620.8L304.8 631.8L308.0 639.8L314.2 651.2L319.5 658.8L323.2 663.2L333.0 672.8L343.5 680.2L353.2 685.5L360.0 688.2L367.8 690.8L381.0 693.5L395.2 694.5L411.0 693.2L424.0 690.8L425.5 690.0L432.5 688.2L442.8 684.5L454.0 679.2L468.5 671.5L477.5 668.2L490.8 664.2L500.5 660.2L507.2 656.8L519.5 648.5L540.0 630.2L548.0 625.0L556.8 620.0L565.2 614.0L570.2 609.0L571.8 606.8L573.0 603.8L573.5 601.2L573.2 596.5L571.8 591.8L565.2 580.2L555.5 566.8L547.8 558.2L543.5 555.8L538.8 555.5L534.5 557.5L532.0 560.8L531.5 563.2L531.8 574.5L530.8 579.5L530.8 582.0L529.2 587.5L526.5 594.8L520.5 606.2L515.8 613.2L510.8 619.5L505.8 624.0L500.2 626.5L497.0 627.2L492.5 627.8L483.2 627.2L472.5 624.8L460.2 620.2L449.0 614.0L438.2 605.8L430.2 597.8L422.8 587.8L418.0 579.2L416.2 575.2L414.0 568.2L413.2 563.5L412.5 561.5L412.2 550.2L413.5 546.2L415.8 542.2L421.0 537.0L429.5 531.2L450.5 520.0L460.8 514.0L478.2 502.8L491.2 493.5L515.2 474.5L529.5 464.8L541.0 456.2L554.2 445.5L562.5 438.0L575.0 424.8L583.5 413.5L588.2 405.2L590.5 400.2L593.5 390.8L593.5 388.0L594.2 384.5L594.2 380.5L593.5 377.2L593.5 375.0L591.8 369.2L590.2 366.0L587.8 362.2L583.8 358.2L578.2 354.5L569.2 350.2L557.0 346.2L550.2 344.8L547.2 344.5L544.0 343.5L528.8 341.8L525.8 341.0L517.5 340.8L512.8 340.0L496.5 340.0L489.8 341.0L485.8 341.0L469.8 343.8L459.0 346.2L442.5 351.0L437.8 351.5L434.2 351.0L432.5 348.8L432.8 344.8L438.2 334.5L583.8 107.2L598.2 84.0L602.0 77.5L603.5 74.0L603.2 68.8L602.5 67.5L598.5 63.8L582.2 52.8Z"/><rect class="xf-n" x="0" y="336" width="96" height="94" rx="14"/><text class="xf-m" x="48" y="360" text-anchor="middle">Frais Stripe</text><text class="xf-b xf-val" x="48" y="390" text-anchor="middle" data-xp-sim="stripe-montant-m">8,28</text><text class="xf-s" x="48" y="414" text-anchor="middle" data-xp-sim="stripe-taux-m">2,9 %</text><rect class="xf-n" x="232" y="330" width="108" height="106" rx="14"/><text class="xf-m" x="286" y="354" text-anchor="middle">Comm. Xepay</text><text class="xf-b xf-val" x="286" y="384" text-anchor="middle" data-xp-sim="xepay-montant-m">8,30</text><text class="xf-s" x="286" y="406" text-anchor="middle" data-xp-sim="xepay-taux-m">275 $ à 3 %</text><text class="xf-s" x="286" y="423" text-anchor="middle" data-xp-sim="xepay-taux2-m">+ 0,05 $</text><rect class="xf-n" x="70" y="502" width="200" height="100" rx="18"/><text class="xf-s" x="170" y="532" text-anchor="middle">Votre solde</text><text class="xf-k" x="170" y="562" text-anchor="middle" data-xp-sim="net-m">258,42 USD</text><text class="xf-s" x="170" y="585" text-anchor="middle">disponible</text><rect class="xf-btn" x="126" y="628" width="88" height="40" rx="20"/><text class="xf-m" x="170" y="653" text-anchor="middle">Retirer</text><text class="xf-s xf-h" x="170" y="694" text-anchor="middle">quand vous le décidez</text><rect class="xf-fin" x="70" y="728" width="200" height="100" rx="18"/><text class="xf-s2" x="170" y="758" text-anchor="middle">Banque locale</text><text class="xf-k xf-k2" x="170" y="788" text-anchor="middle">F CFA</text><text class="xf-s2" x="170" y="811" text-anchor="middle">zone UEMOA</text></svg>
+  <div class="xp-sim-resultat" data-xp-sim-resultat>
+    <div class="xp-sim-garde">
+      <span>Vous gardez</span>
+      <strong data-xp-sim="garde">258,42 USD</strong>
+      <em data-xp-sim="part">94,0 % du montant</em>
+    </div>
+    <div class="xp-sim-barre" data-xp-sim-barre>
+      <i class="xp-sim-b1" style="flex:258.42"></i><i class="xp-sim-b2" style="flex:8.28"></i><i class="xp-sim-b3" style="flex:8.30"></i>
+    </div>
+    <ul class="xp-sim-leg">
+      <li class="xp-sim-l1"><span>Vous</span><b data-xp-sim="leg-net">258,42 USD</b><small data-xp-sim="leg-net-d">94,0 % du montant</small></li>
+      <li class="xp-sim-l2"><span>Stripe</span><b data-xp-sim="leg-stripe">8,28 USD</b><small data-xp-sim="leg-stripe-d">2,9 % + 0,30 $</small></li>
+      <li class="xp-sim-l3"><span>Xepay</span><b data-xp-sim="leg-xepay">8,30 USD</b><small data-xp-sim="leg-xepay-d">3 % + 0,05 $</small></li>
+    </ul>
+    <p class="xp-sim-note">Estimation selon les tarifs publiés. Taux de change du retrait non inclus.</p>
+  </div>
+</section>
+<!-- Vos devises. Quatre composants separes poses sur les fils, relies
+     par des traces CALCULES sur leur position reelle (traces() dans
+     devises.js) : justes a toutes les tailles, et bascules en vertical
+     des que les composants s empilent.
+     Classes et identifiants prefixes xd- : ceux du modele entreraient
+     en collision partout ailleurs.
+     Le taux de base vient de TAUX_XOF (marketing/tarifs.js), lu a un
+     seul endroit ; chaque retrait applique sa propre variation.
+     Tout le contenu, drapeaux compris, est ecrit ici. -->
+<section class="xd-dev reveal" data-xd-dev>
+  <div class="xd-card">
+    <div class="xd-txt">
+      <h2><span>Retirez vos dollars</span><span>en francs CFA.</span></h2>
+      <p><b>Votre argent reste en dollars jusqu'à votre décision.</b> Choisissez un montant et lancez le retrait depuis votre tableau de bord.</p>
+      <p>Vous voyez le débit, la conversion et le virement, jusqu'au crédit sur votre banque locale, dans la zone UEMOA.</p>
+      <div class="xd-bt">
+        <a href="/signup" class="btn-primary">Ouvrir mon compte</a>
+        <a href="/fonctionnalite" class="btn-ghost">Voir comment ça marche</a>
       </div>
     </div>
-
-    <div class="xp-arch-vline xp-arch-vline--single" aria-hidden="true" style="transition-delay:0.45s"></div>
-
-    <!-- Niveau 3 : cadre moyens de paiement tout à gauche, Xepay au centre, commission globale tout à droite.
-         Paliers réels de backend/services/commission_service.py (COMMISSION_TIERS), pas des chiffres inventés. -->
-    <div class="xp-arch-level" style="transition-delay:0.5s">
-      <div class="xp-arch-row">
-        <div class="xp-arch-row-side xp-arch-row-side--left">
-          <div class="xp-arch-frame">
-            <img src="/assets/mastercard.svg" alt="Mastercard">
-            <img src="/assets/visa.svg" alt="Visa">
-            <img src="/assets/apple-pay.svg" alt="Apple Pay">
-            <img src="/assets/google-pay.svg" alt="Google Pay">
-            <img src="/assets/cashapp.svg" alt="Cash App">
-            <img src="/assets/klarna-logo.svg" alt="Klarna">
-          </div>
-          <span class="xp-arch-hline" aria-hidden="true"></span>
-          <div class="xp-arch-label-box">Moyens de paiement</div>
-          <span class="xp-arch-hline" aria-hidden="true"></span>
+    <div class="xd-sc" id="xd-sc" aria-hidden="true">
+      <svg class="xd-li">
+        <defs><marker id="xd-fleche" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M1 1.5L8 5 1 8.5" fill="none" stroke="#9E5419" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <g id="xd-l1"><path class="xd-d" marker-end="url(#xd-fleche)"></path><path class="xd-p" pathLength="1"></path></g>
+        <g id="xd-l2"><path class="xd-d" marker-end="url(#xd-fleche)"></path><path class="xd-p" pathLength="1"></path></g>
+        <g id="xd-l3"><path class="xd-d" marker-end="url(#xd-fleche)"></path><path class="xd-p" pathLength="1"></path></g>
+      </svg>
+      <div class="xd-co xd-a" id="xd-A">
+        <h3>Solde principal</h3>
+        <div class="xd-gr xd-num"><span id="xd-so">12 480,00</span> <i>USD</i></div>
+        <div class="xd-mini">
+          <div class="xd-mini-l"><span>Disponible</span><b class="xd-num" id="xd-dispo">11 480,00</b></div>
+          <div class="xd-mini-j"><i id="xd-jauge" style="width:92%"></i></div>
+          <div class="xd-mini-l xd-mini-s"><span>Verrouillé</span><b class="xd-num">1 000,00</b></div>
         </div>
-        <div class="xp-arch-box xp-arch-box--xepay">Xepay</div>
-        <div class="xp-arch-row-side xp-arch-row-side--right">
-          <span class="xp-arch-hline" aria-hidden="true"></span>
-          <div class="xp-arch-label-box">Commission globale</div>
-          <span class="xp-arch-hline" aria-hidden="true"></span>
-          <div class="xp-arch-commission">
-            <div class="xp-arch-commission-track" data-xp-commission-track>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>0 $</strong></span><strong>3 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>5 000 $</strong></span><strong>2,5 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>20 000 $</strong></span><strong>2 %</strong></div>
-              <div class="xp-arch-commission-row"><span>À partir de <strong>75 000 $</strong></span><strong>1,5 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>0 $</strong></span><strong>3 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>5 000 $</strong></span><strong>2,5 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>20 000 $</strong></span><strong>2 %</strong></div>
-              <div class="xp-arch-commission-row" aria-hidden="true"><span>À partir de <strong>75 000 $</strong></span><strong>1,5 %</strong></div>
-            </div>
-          </div>
+        <button class="xd-go" id="xd-go" type="button">Retirer des fonds</button>
+        <div class="xd-pop" id="xd-pop">
+          <span class="xd-pop-t">Montant à retirer</span>
+          <div class="xd-pop-s"><b class="xd-num" id="xd-saisie">1 000</b><i>USD</i><span class="xd-caret"></span></div>
+          <div class="xd-pop-b"><span class="xd-pop-x">Annuler</span><span class="xd-pop-ok" id="xd-ok">Confirmer</span></div>
         </div>
       </div>
-    </div>
-
-    <div class="xp-arch-vline xp-arch-vline--single" aria-hidden="true" style="transition-delay:0.65s"></div>
-
-    <!-- Niveau 4 : marchand relié à ses activités par des pointillés en éventail -->
-    <div class="xp-arch-level" style="transition-delay:0.7s">
-      <div class="xp-arch-box xp-arch-box--marchand">Marchand</div>
-      <div class="xp-arch-vline xp-arch-vline--single xp-arch-vline--short" aria-hidden="true"></div>
-      <div class="xp-arch-tags-wrap">
-        <div class="xp-arch-tags-bus" aria-hidden="true"></div>
-        <div class="xp-arch-tags">
-          <div class="xp-arch-tag-col"><span class="xp-arch-tag-drop" aria-hidden="true"></span><span class="xp-arch-tag">Clients</span></div>
-          <div class="xp-arch-tag-col"><span class="xp-arch-tag-drop" aria-hidden="true"></span><span class="xp-arch-tag">Produits</span></div>
-          <div class="xp-arch-tag-col"><span class="xp-arch-tag-drop" aria-hidden="true"></span><span class="xp-arch-tag">Paiements</span></div>
+      <div class="xd-co xd-b" id="xd-B">
+        <h3>Conversion <span class="xd-tend" id="xd-tend">▲</span></h3>
+        <div class="xd-lg"><span>USD</span><b class="xd-num" id="xd-us">1 000,00</b></div>
+        <div class="xd-sep"><div class="xd-rot" id="xd-ro"><svg viewBox="0 0 24 24"><path d="M8 4v15M4.5 15.5L8 19l3.5-3.5M16 20V5M12.5 8.5L16 5l3.5 3.5"/></svg></div></div>
+        <div class="xd-lg"><span>F CFA</span><b class="xd-num" id="xd-xo">582 405</b></div>
+        <svg class="xd-spark" viewBox="0 0 220 34" preserveAspectRatio="none"><path id="xd-sparkl" d="M4.0 30.0L46.4 13.4L88.8 7.2L131.2 22.5L173.6 18.0L216.0 4.0" fill="none" stroke="#bb875e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle id="xd-sparkp" cx="216.0" cy="4.0" r="3" fill="#9e5419"></circle></svg>
+        <small>1 USD = <b class="xd-num" id="xd-tx">582,405</b> F CFA</small>
+      </div>
+      <div class="xd-co xd-v" id="xd-V">
+        <h3>Virement, zone UEMOA</h3>
+        <div class="xd-co-l"><span>Titulaire</span><b id="xd-tit">Aminata Diallo</b></div>
+        <div class="xd-co-l"><span>BIC</span><b class="xd-num" id="xd-bic">XPAYCIAB</b></div>
+        <div class="xd-co-l"><span>IBAN</span><b class="xd-num" id="xd-ib">CI •••• 4417</b></div>
+        <div class="xd-co-l"><span>Guichet</span><b class="xd-num" id="xd-gui">00812</b></div>
+        <div class="xd-ue" id="xd-ue"><span class="xd-fl" role="img" aria-label="Bénin" data-xd-n="Bénin"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#fcd116" d="M0 0h30v10h-30z"/><path fill="#e8112d" d="M0 10h30v10h-30z"/><path fill="#008751" d="M0 0h12v20h-12z"/></svg></span><span class="xd-fl" role="img" aria-label="Burkina Faso" data-xd-n="Burkina Faso"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#ef2b2d" d="M0 0h30v10h-30z"/><path fill="#009e49" d="M0 10h30v10h-30z"/><path fill="#fcd116" d="M15.0 5.8L16.0 8.6L19.0 8.7L16.6 10.5L17.5 13.4L15.0 11.7L12.5 13.4L13.4 10.5L11.0 8.7L14.0 8.6z"/></svg></span><span class="xd-fl" role="img" aria-label="Côte d'Ivoire" data-xd-n="Côte d'Ivoire"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#f77f00" d="M0 0h10v20h-10z"/><path fill="#fff" d="M10 0h10v20h-10z"/><path fill="#009e60" d="M20 0h10v20h-10z"/></svg></span><span class="xd-fl" role="img" aria-label="Guinée-Bissau" data-xd-n="Guinée-Bissau"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#fcd116" d="M0 0h30v10h-30z"/><path fill="#009e49" d="M0 10h30v10h-30z"/><path fill="#ce1126" d="M0 0h10v20h-10z"/><path fill="#000" d="M5.0 6.6L5.8 8.9L8.2 8.9L6.3 10.4L7.0 12.8L5.0 11.4L3.0 12.8L3.7 10.4L1.8 8.9L4.2 8.9z"/></svg></span><span class="xd-fl" role="img" aria-label="Mali" data-xd-n="Mali"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#14b53a" d="M0 0h10v20h-10z"/><path fill="#fcd116" d="M10 0h10v20h-10z"/><path fill="#ce1126" d="M20 0h10v20h-10z"/></svg></span><span class="xd-fl" role="img" aria-label="Niger" data-xd-n="Niger"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#e05206" d="M0 0h30v7h-30z"/><path fill="#fff" d="M0 6.6h30v7h-30z"/><path fill="#0db02b" d="M0 13.3h30v7h-30z"/><circle cx="15" cy="10" r="2.6" fill="#e05206"/></svg></span><span class="xd-fl" role="img" aria-label="Sénégal" data-xd-n="Sénégal"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#00853f" d="M0 0h10v20h-10z"/><path fill="#fdef42" d="M10 0h10v20h-10z"/><path fill="#e31b23" d="M20 0h10v20h-10z"/><path fill="#00853f" d="M15.0 6.4L15.8 8.8L18.4 8.9L16.4 10.4L17.1 12.9L15.0 11.4L12.9 12.9L13.6 10.4L11.6 8.9L14.2 8.8z"/></svg></span><span class="xd-fl" role="img" aria-label="Togo" data-xd-n="Togo"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#006a4e" d="M0 0h30v20h-30z"/><path fill="#ffce00" d="M0 4h30v4h-30z"/><path fill="#ffce00" d="M0 12h30v4h-30z"/><path fill="#d21034" d="M0 0h12v12h-12z"/><path fill="#fff" d="M6.0 2.0L6.9 4.7L9.8 4.8L7.5 6.5L8.4 9.2L6.0 7.6L3.6 9.2L4.5 6.5L2.2 4.8L5.1 4.7z"/></svg></span></div>
+      </div>
+      <div class="xd-co xd-c" id="xd-C">
+        <h3><span class="xd-lb"><span class="xd-fl" id="xd-dr"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><path fill="#f77f00" d="M0 0h10v20h-10z"/><path fill="#fff" d="M10 0h10v20h-10z"/><path fill="#009e60" d="M20 0h10v20h-10z"/></svg></span><span id="xd-pa">Banque, Côte d'Ivoire</span></span></h3>
+        <div class="xd-gr xd-num"><span id="xd-ba">1 786 905</span> <i>F CFA</i></div>
+        <div class="xd-notif xd-ouv" id="xd-notif">
+          <span class="xd-notif-ic">
+            <svg class="xd-notif-fl" viewBox="0 0 24 24"><path d="M12 4.5v10m-4.2-4.2L12 14.7l4.2-4.4M5 19h14"/></svg>
+            <svg class="xd-notif-ok" viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7"/></svg>
+          </span>
+          <span class="xd-notif-c">
+            <span class="xd-notif-h">Votre banque<em id="xd-et">Crédité</em></span>
+            <b class="xd-num xd-notif-m" id="xd-cd">+ 582 405 F CFA</b>
+            <small>Vers <span class="xd-num" id="xd-ni">CI •••• 4417</span></small>
+          </span>
         </div>
       </div>
+      <div class="xd-jt xd-num" id="xd-j"></div>
+      <svg class="xd-cu" id="xd-cu" viewBox="0 0 24 24"><path d="M5 2.5l14.5 11-6.700 1-3.600 6.200z" fill="#0f1115" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
     </div>
   </div>
 </section>
@@ -516,79 +444,93 @@ export function render() {
 <!-- ─── GRILLE FONCTIONNALITÉS ─── -->
 <div class="sec-rule reveal"><span>Ce qu'il faut savoir</span></div>
 
-<section class="highlights-section reveal">
-  <div class="highlights-label">
-    <h3>Tout ce dont vous avez besoin.</h3>
+<!-- Cinq cards de confiance, a defilement horizontal natif. Tout le
+     contenu est ecrit ici : le script n anime que ce qui est deja la.
+     Verifications du 2026-12-24, card par card, dans le code produit.
+     La card 5 est MASQUEE : webhook/verto.py:146 et :171 avalent les
+     deux cas d echec du virement local (bénéficiaire absent, appel
+     Verto en erreur) sur un logger, sans passer le retrait a failed ni
+     prevenir le marchand. Promettre un suivi complet serait faux. -->
+<section class="xp-conf reveal" data-xp-conf>
+  <div class="xp-conf-tete">
+    <h2>Votre argent est protégé, à chaque étape.</h2>
+    <div class="xp-conf-fleches">
+      <button type="button" class="xp-conf-fl" data-xp-conf-prec aria-label="Cards précédentes" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="xp-conf-fl" data-xp-conf-suiv aria-label="Cards suivantes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
   </div>
-  <div class="highlights-grid">
-    <div class="highlight-card">
-      <div class="hl-image hl-image--frame">
-        <div class="hl-frame">
-          <div class="hl-frame-bar">
-            <span class="hl-frame-dot hl-frame-dot--red"></span>
-            <span class="hl-frame-dot hl-frame-dot--yellow"></span>
-            <span class="hl-frame-dot hl-frame-dot--green"></span>
+  <div class="xp-conf-piste" data-xp-conf-piste tabindex="0" role="group" aria-label="Cinq garanties, faites défiler horizontalement">
+    <article class="xp-cc xp-cc-1">
+      <header><h3>Vous savez où est votre argent.</h3><p>Montant disponible et montant verrouillé, séparés et toujours visibles.</p></header>
+      <div class="xp-cc-scene">
+        <div class="xp-cc-pan">
+          <span class="xp-cc-k">Solde principal</span>
+          <strong class="xp-cc-total xp-num">1 847,30 USD</strong>
+          <div class="xp-cc-duo">
+            <div><span class="xp-cc-k">Montant disponible</span><b class="xp-num" data-xp-cc-dispo>1 440,90 USD</b></div>
+            <div><span class="xp-cc-k">Montant verrouillé</span><b class="xp-num" data-xp-cc-verr>406,40 USD</b></div>
           </div>
-          <div class="hl-frame-body" data-xp-checkout-demo>
-            <img class="hl-frame-step is-active" src="/assets/stripe-checkout-screenshot.png" alt="Page de paiement Stripe">
-            <img class="hl-frame-step" src="/assets/stripe-checkout-step2.png" alt="">
-            <img class="hl-frame-step" src="/assets/stripe-checkout-step3.png" alt="">
-            <img class="hl-frame-step" src="/assets/stripe-checkout-step4.png" alt="">
-            <img class="hl-frame-step" src="/assets/stripe-checkout-step5.png" alt="">
-            <span class="hl-frame-cursor" data-xp-checkout-cursor aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M4 2 L4 20 L9 15.5 L12.5 22 L15 20.7 L11.3 14 L18 14 Z" fill="#171310" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            </span>
-            <span class="hl-frame-type hl-frame-type--number" data-xp-checkout-type="number" aria-hidden="true"></span>
-            <span class="hl-frame-type hl-frame-type--expiry" data-xp-checkout-type="expiry" aria-hidden="true"></span>
-            <span class="hl-frame-type hl-frame-type--cvc" data-xp-checkout-type="cvc" aria-hidden="true"></span>
+          <div class="xp-cc-jauge" aria-hidden="true"><i data-xp-cc-jauge style="width:78%"></i></div>
+          <span class="xp-cc-btn">Retirer des fonds</span>
+        </div>
+      </div>
+    </article>
+    <article class="xp-cc xp-cc-2">
+      <header><h3>Chaque paiement par carte est contrôlé.</h3><p>Stripe Radar analyse le risque, et 3D Secure vérifie le client si nécessaire.</p></header>
+      <div class="xp-cc-scene">
+        <div class="xp-cc-pan xp-cc-flux">
+          <div class="xp-cc-et" data-xp-cc-et="0"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Paiement par carte</b><small>Le client règle sur la page Stripe</small></span></div>
+          <div class="xp-cc-et" data-xp-cc-et="1"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>3D Secure</b><small>Vérification du client, si nécessaire</small></span></div>
+          <div class="xp-cc-et" data-xp-cc-et="2"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Analyse Stripe Radar</b><small>Évaluation du risque sur la charge</small></span></div>
+          <div class="xp-cc-et" data-xp-cc-et="3"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Payé</b><small>Statut réel du produit</small></span></div>
+        </div>
+      </div>
+    </article>
+    <article class="xp-cc xp-cc-3">
+      <header><h3>Vous seul ouvrez votre compte.</h3><p>Clé d'accès, double authentification ou connexion Google.</p></header>
+      <div class="xp-cc-scene xp-cc-tel-scene">
+        <div class="xp-cc-tel">
+          <div class="xp-cc-tel-ec">
+            <img class="xp-cc-tel-logo" src="/assets/xepay-logo.svg" alt="Xepay">
+            <span class="xp-cc-tel-t">Connexion</span>
+            <span class="xp-cc-tel-b xp-cc-tel-b1" data-xp-cc-passkey>Continuer avec une clé d'accès</span>
+            <span class="xp-cc-tel-ou">ou</span>
+            <span class="xp-cc-tel-b">Continuer avec Google</span>
+            <span class="xp-cc-tel-b">Code à usage unique</span>
           </div>
         </div>
       </div>
-      <div class="hl-title">Paiements confirmés instantanément</div>
-      <div class="hl-desc">Le paiement de votre client est validé en quelques secondes. Retirez vos fonds à la demande vers votre compte bancaire.</div>
-    </div>
-    <div class="highlight-card">
-      <div class="hl-image hl-image--dash">
-        <div class="hl-dash">
-          <div class="hl-dash-top">
-            <span class="hl-dash-title">Équipe</span>
-            <button type="button" class="hl-dash-invite-btn" data-xp-team-invite>+ Inviter</button>
-          </div>
-          <div class="hl-dash-invite-row">
-            <span class="hl-dash-invite-field">email@exemple.com</span>
-            <span class="hl-dash-invite-role">Manager</span>
-          </div>
-          <div class="hl-dash-table" data-xp-team-table>
-            <div class="hl-dash-row hl-dash-row--head"><span>Membre</span><span>Rôle</span></div>
-            <div class="hl-dash-row"><span class="hl-dash-member"><span class="hl-dash-avatar">A</span>Aminata D.</span><span class="hl-dash-badge hl-dash-badge--admin">Admin</span></div>
-            <div class="hl-dash-row"><span class="hl-dash-member"><span class="hl-dash-avatar">K</span>Kwame A.</span><span class="hl-dash-badge hl-dash-badge--manager">Manager</span></div>
-            <div class="hl-dash-row"><span class="hl-dash-member"><span class="hl-dash-avatar">S</span>Sophie L.</span><span class="hl-dash-badge hl-dash-badge--read">Lecture</span></div>
-          </div>
+    </article>
+    <article class="xp-cc xp-cc-4">
+      <header><h3>Déléguez sans donner toutes les clés.</h3><p>De lecteur à administrateur, chacun voit et fait ce que vous autorisez.</p></header>
+      <div class="xp-cc-scene">
+        <div class="xp-cc-pan">
+          <div class="xp-cc-eq-tete"><span>Équipe</span><span class="xp-cc-eq-inv">+ Inviter</span></div>
+          <div class="xp-cc-eq-h"><span>Membre</span><span>Rôle</span></div>
+          <div class="xp-cc-eq"><span class="xp-cc-eq-n"><i>A</i>Aminata D.</span><span class="xp-cc-eq-r">Owner</span></div>
+          <div class="xp-cc-eq"><span class="xp-cc-eq-n"><i>K</i>Kwame A.</span><span class="xp-cc-eq-r" data-xp-cc-role>Manager</span></div>
+          <div class="xp-cc-eq"><span class="xp-cc-eq-n"><i>S</i>Sophie L.</span><span class="xp-cc-eq-r">Lecteur</span></div>
         </div>
       </div>
-      <div class="hl-title">Équipe & rôles</div>
-      <div class="hl-desc">Invitez votre équipe avec des rôles définis (admin, manager, lecture) — accès tracés et sécurisés.</div>
-    </div>
-    <div class="highlight-card">
-      <div class="hl-image"><img src="/assets/illu-account-security.svg" alt=""></div>
-      <div class="hl-title">Sécurité du compte</div>
-      <div class="hl-desc">Double authentification, clés d'accès (passkeys) et connexion Google pour protéger votre compte.</div>
-    </div>
-    <div class="highlight-card">
-      <div class="hl-image"><img src="/assets/illu-payment-security.svg" alt=""></div>
-      <div class="hl-title">Sécurité des paiements</div>
-      <div class="hl-desc">Paiements traités par Stripe, certifié PCI DSS niveau 1. 3D Secure et détection de fraude Stripe Radar.</div>
-    </div>
-    <div class="highlight-card">
-      <div class="hl-image"><img src="/assets/illu-webhooks.svg" alt=""></div>
-      <div class="hl-title">Webhooks</div>
-      <div class="hl-desc">Recevez vos événements de paiement en temps réel pour vos propres intégrations.</div>
-    </div>
-    <div class="highlight-card">
-      <div class="hl-image"><video src="/assets/illu-company-formation-preview.mp4" autoplay muted loop playsinline></video></div>
-      <div class="hl-title">Pas encore de société reconnue par Stripe ?</div>
-      <div class="hl-desc">C'est le point de passage obligatoire pour encaisser et retirer sur Xepay. Formez votre LLC via doola, notre partenaire, directement depuis vos paramètres Xepay.</div>
-    </div>
+    </article>
+    <article class="xp-cc xp-cc-5" hidden data-xp-cc-masquee>
+      <header><h3>Suivez chaque retrait.</h3><p>De votre solde à votre banque locale, avec l'historique complet.</p></header>
+      <div class="xp-cc-scene">
+        <div class="xp-cc-pan xp-cc-flux">
+          <div class="xp-cc-et"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Solde</b><small>Montant disponible</small></span></div>
+          <div class="xp-cc-et"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Retrait demandé</b><small>processing</small></span></div>
+          <div class="xp-cc-et"><span class="xp-cc-pt" aria-hidden="true"></span><span><b>Banque locale</b><small>F CFA, zone UEMOA</small></span></div>
+        </div>
+      </div>
+    </article>
+  </div>
+  <div class="xp-conf-doola">
+    <h3>Pas encore de société américaine ? On vous accompagne.</h3>
+    <p>C'est le point de passage obligatoire pour encaisser et retirer sur Xepay. Formez votre LLC via doola, notre partenaire, directement depuis vos paramètres Xepay.</p>
   </div>
 </section>
 
@@ -642,19 +584,21 @@ export function mount(root) {
   const cleanupEtoffe = mountEtoffeHero(root);
   const cleanupGlobe = mountGlobe(root);
   const cleanupArchitecture = mountArchitecture(root);
+  const cleanupTheme = mountTrajetTheme(root);
+  const cleanupSim = mountSimulateur(root);
+  const cleanupConf = mountConfiance(root);
+  const cleanupDev = mountDevises(root);
   const cleanupPayments = mountPayments(root);
   const cleanupTransactions = mountTransactions(root);
-  const cleanupReports = mountReports(root);
-  const cleanupTeam = mountTeam(root);
-  const cleanupCheckoutDemo = mountCheckoutDemo(root);
   return function cleanupAll() {
     cleanupEtoffe();
     cleanupGlobe();
     cleanupArchitecture();
+    cleanupTheme();
+    cleanupSim();
+    cleanupConf();
+    cleanupDev();
     cleanupPayments();
     cleanupTransactions();
-    cleanupReports();
-    cleanupTeam();
-    cleanupCheckoutDemo();
   };
 }
