@@ -889,6 +889,25 @@ footer .logo { font-size: 18px; }
   .flag-row { grid-template-columns:repeat(4, 1fr); gap:8px; }
 }
 
+/* Les onze moyens de paiement du bloc "Moyens de paiement", avec leur
+   logo plutôt qu'en texte brut. La liste vient de PAYMENT_METHOD_ICONS
+   dans spa/views/commerce.js - c'est elle que le tableau de bord utilise
+   pour illustrer les moyens d'un compte connecté - moins mastercard, qui
+   est un réseau de cartes et non un moyen à part, et cartes_bancaires,
+   indisponible sur un compte américain.
+   auto-fill plutôt qu'un nombre de colonnes fixe : onze tuiles ne se
+   répartissent proprement ni en 3, ni en 4, ni en 5 colonnes - on laisse
+   la grille en poser autant que la largeur permet, et la dernière ligne
+   se complète d'elle-même. */
+.pm-logos { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:12px; margin-top:22px; }
+.pm-logo { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:16px 10px; border-radius:12px; background:var(--bg-soft); }
+.pm-logo img { height:26px; width:auto; max-width:74px; object-fit:contain; }
+.pm-logo span { font-size:11.5px; font-weight:600; color:var(--muted); text-align:center; line-height:1.3; }
+@media (max-width: 768px) {
+  .pm-logos { grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; }
+  .pm-logo { padding:12px 8px; }
+}
+
 /* ── GRILLE FONCTIONNALITÉS ── */
 .feat-grid { max-width:1240px; margin:0 auto; padding:0 48px 110px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
 .feat-card { grid-column: span 1; background:#fff; border:1px solid var(--border); border-radius:18px; padding:28px; }
