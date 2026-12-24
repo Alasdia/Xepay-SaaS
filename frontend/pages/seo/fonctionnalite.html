@@ -261,17 +261,16 @@
               </span>
             </div>
 
-            <!-- Page de paiement : captures du vrai checkout Xepay en mode
-                 test. L'e-mail et le numéro de téléphone de la seconde ont
-                 été caviardés DANS LE FICHIER image (mosaïque, pas un flou
-                 CSS qui se désactive d'un clic). -->
+            <!-- Page de paiement : capture du vrai checkout Xepay en mode
+                 test. Les champs se remplissent par-dessus, sur un calque
+                 calé au pixel près (voir .xpf-layer dans marketing.css). -->
             <img class="xpf-shot xpf-shot--a" src="/assets/checkout-carte.png" alt="" loading="lazy" width="452" height="664">
             <span class="xpf-layer" aria-hidden="true">
-              <span class="xpf-type" data-xpf-type></span>
+              <span class="xpf-type xpf-type--card" data-xpf-f="card"></span>
+              <span class="xpf-type xpf-type--exp" data-xpf-f="exp"></span>
+              <span class="xpf-type xpf-type--cvc" data-xpf-f="cvc"></span>
               <span class="xpf-paybtn" data-xpf-paybtn>Payer</span>
             </span>
-            <img class="xpf-shot xpf-shot--b" src="/assets/checkout-link.png" alt="" loading="lazy" width="452" height="612">
-            <span class="xpf-shot-amount" data-xpf-amount>18,00 USD</span>
 
             <div class="xpf-face xpf-face--ok">
               <span class="xpf-ok-mark">&#10003;</span>

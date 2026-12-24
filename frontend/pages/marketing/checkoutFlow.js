@@ -1,18 +1,15 @@
 // Maquette animée du bloc "Paiement en ligne" de la vue Fonctionnalités.
 //
 // Illustration marketing composée : le tableau de bord est dessiné et
-// fictif (example.com), tandis que l'écran du téléphone est fait de DEUX
-// CAPTURES du vrai checkout Xepay en mode test, suivies d'un écran de
-// confirmation. Le temps est condensé, et le raccourci de mise en scène
+// fictif (example.com), tandis que l'écran du téléphone est une CAPTURE
+// du vrai checkout Xepay en mode test, dont les champs se remplissent
+// par-dessus, suivie d'un écran de confirmation. Le temps est condensé, et le raccourci de mise en scène
 // assumé est la ligne qui apparaît dans le tableau de bord juste après
 // le paiement - dans le produit, le marchand actualise pour la voir.
 //
 // Ce sur quoi la mise en scène ne triche PAS, vérifié dans le code :
 // - la page de paiement est une page Stripe DISTINCTE du site du
-//   marchand : ce sont deux CAPTURES du vrai checkout Xepay en mode
-//   test, le formulaire carte puis l'étape Link. L'e-mail et le numéro
-//   de téléphone de la seconde ont été caviardés dans le fichier image
-//   lui-même - une mosaïque, pas un flou CSS qui se désactive d'un clic.
+//   marchand : c'est une capture du vrai checkout Xepay en mode test.
 // - le statut affiché est "Payé", le libellé réel de la colonne
 //   (statusMap dans spa/views/transactions.js). Les chips de filtre
 //   disent "Réussi" pour la même valeur - c'est la colonne qui est
@@ -41,14 +38,12 @@ export function mountCheckoutFlow(root = document) {
   // s'ajouter : chaque ligne révélable porte le sien en
   // data-xpf-row-amount. Le téléphone annonce donc toujours le paiement
   // qu'on verra atterrir dans le tableau juste après.
-  const amountEl = scene.querySelector("[data-xpf-amount]");
-  const typeEl = scene.querySelector("[data-xpf-type]");
+  // Les trois champs de la carte, remplis l'un après l'autre par-dessus
+  // la capture. Valeurs de TEST Stripe : 4242... est la carte de test
+  // publique, aucune donnée réelle.
+  const fields = ["card", "exp", "cvc"].map((k) => scene.querySelector(`[data-xpf-f="${k}"]`));
+  const VALUES = ["4242 4242 4242 4242", "05 / 29", "123"];
   const payBtn = scene.querySelector("[data-xpf-paybtn]");
-  const CARD = "4242 4242 4242 4242";
-  const amountFor = (n) => {
-    const row = scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
-    return row ? row.dataset.xpfRowAmount : "";
-  };
 
   function setRows(n) {
     rows = n;
@@ -76,41 +71,45 @@ export function mountCheckoutFlow(root = document) {
       // quatre : le tableau respire sans jamais changer de hauteur,
       // celle-ci étant figée en CSS sur huit lignes.
       if (rows >= ROWS_MAX) setRows(ROWS_MIN);
-      // Le montant est posé AVANT l'affichage de la capture, sinon on
-      // verrait l'ancien pendant la transition d'opacité.
       const montant = amountFor(rows + 1);
-      if (amountEl && montant) amountEl.textContent = montant;
 
-      // Capture 1 : on saisit le numéro, puis on appuie sur Payer. Le
-      // bouton porte le montant de la ligne qui va s'ajouter, comme la
-      // capture 2 sur desktop - les deux écrans annoncent donc la même
-      // somme que celle qu'on verra atterrir dans le tableau.
-      if (typeEl) {
-        typeEl.textContent = "";
-        typeEl.classList.remove("xpf-type--done");
-      }
+      // Capture : on remplit numéro, MM/AA puis CVC, et on appuie sur
+      // Payer. Le bouton porte le montant de la ligne qui va s'ajouter,
+      // donc l'écran annonce la somme qu'on verra atterrir juste après.
+      fields.forEach((f) => {
+        if (!f) return;
+        f.textContent = "";
+        f.classList.remove("xpf-type--on");
+      });
       if (payBtn) {
-        payBtn.classList.remove("xpf-paybtn--press");
+        payBtn.className = "xpf-paybtn";
         payBtn.textContent = montant ? `Payer ${montant}` : "Payer";
       }
       scene.dataset.xpfStep = "stripe";
-      await wait(450);
+      await wait(420);
       if (stopped()) return;
 
-      for (let i = 1; i <= CARD.length; i++) {
+      for (let i = 0; i < fields.length; i++) {
+        const f = fields[i];
+        if (!f) continue;
+        f.classList.add("xpf-type--on");
+        for (let c = 1; c <= VALUES[i].length; c++) {
+          if (stopped()) return;
+          f.textContent = VALUES[i].slice(0, c);
+          await wait(52);
+        }
+        f.classList.remove("xpf-type--on");
+        await wait(180);
         if (stopped()) return;
-        if (typeEl) typeEl.textContent = CARD.slice(0, i);
-        await wait(55);
       }
-      if (typeEl) typeEl.classList.add("xpf-type--done");
-      await wait(350);
-      if (stopped()) return;
+
       if (payBtn) payBtn.classList.add("xpf-paybtn--press");
-      await wait(400);
+      await wait(260);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "pending";
-      await wait(2200);
+      if (payBtn) payBtn.classList.add("xpf-paybtn--wait");
+      await wait(1200);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "paid";
