@@ -1672,12 +1672,15 @@ section.arch-section .arch-intro h2 {
    que les deux courbes restent concentriques.
    aspect-ratio plutôt qu'une hauteur fixe : changer la largeur dans le
    repli mobile suffit, la hauteur suit toute seule et le ratio tient. */
-.xpf-phone { position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; padding: 7px; border-radius: 44px; background: #1c1c1e; box-shadow: 0 3px 12px rgba(15,17,21,.22); }
-.xpf-screen { position: relative; border-radius: 37px; background: #fff; overflow: hidden; height: 100%; }
+.xpf-phone { position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; border-radius: 44px; box-shadow: 0 3px 14px rgba(15,17,21,.18); }
+/* Pas de contour sombre (retiré le 2026-12-24) : l'écran EST le cadre.
+   Le rayon de 44px passe donc sur .xpf-screen, qui n'a plus de rayon
+   intérieur distinct à accorder. */
+.xpf-screen { position: relative; border-radius: 44px; background: #fff; overflow: hidden; height: 100%; }
 
 /* Encoche : pilule noire 80x24 centrée, posée PAR-DESSUS la barre d'état
    et les deux faces, comme sur l'appareil réel. */
-.xpf-notch { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 80px; height: 24px; border-radius: 999px; background: #000; z-index: 4; }
+.xpf-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 80px; height: 24px; border-radius: 999px; background: #000; z-index: 4; }
 /* Barre d'état : au-dessus des faces, qui lui réservent leur padding haut.
    Les pictos héritent de currentColor, donc une seule couleur à régler. */
 .xpf-status { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #1c1c1e; font-size: 12px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
@@ -1688,7 +1691,6 @@ section.arch-section .arch-intro h2 {
    qui est visible, et rien ne bouge au changement d'état. */
 .xpf-face { position: absolute; inset: 0; padding: 50px 16px 18px; display: flex; flex-direction: column; opacity: 0; transition: opacity .35s ease; }
 .xpf[data-xpf-step="shop"] .xpf-face--shop { opacity: 1; }
-.xpf:not([data-xpf-step="shop"]) .xpf-face--stripe { opacity: 1; }
 
 .xpf-shop-name { font-size: 13px; font-weight: 700; color: var(--text); text-align: center; }
 .xpf-thumb { flex: 1; margin: 12px 0 10px; border-radius: 12px; background: repeating-linear-gradient(135deg, var(--gold-deep) 0 12px, var(--gold) 12px 24px); opacity: .9; }
@@ -1696,27 +1698,22 @@ section.arch-section .arch-intro h2 {
 .xpf-shop-price { display: block; font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--text); text-align: center; margin-top: 2px; }
 .xpf-cta { margin-top: 12px; height: 40px; border-radius: 9px; background: var(--gold-deep); color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
-/* Page Stripe : volontairement NEUTRE. Ni le doré Xepay, ni le logo ou
-   les couleurs du marchand - c'est tout l'intérêt de la montrer. */
-.xpf-host { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #6b7280; background: #f3f4f6; border-radius: 6px; padding: 5px 8px; justify-content: center; }
-.xpf-lock { font-size: 9px; }
-.xpf-amount { font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: #111827; text-align: center; margin: 14px 0 16px; }
-.xpf-label { font-size: 10.5px; font-weight: 600; color: #6b7280; margin-bottom: 5px; }
-.xpf-input { height: 38px; padding: 0 11px; border: 1px solid #d1d5db; border-radius: 8px; display: flex; align-items: center; font-size: 13.5px; color: #111827; white-space: nowrap; }
-.xpf[data-xpf-step="stripe"] .xpf-input { border-color: #635bff; box-shadow: 0 0 0 3px rgba(99,91,255,.16); }
-.xpf-caret { width: 1.5px; height: 16px; background: #635bff; margin-left: 2px; animation: xpf-blink 1s steps(2) infinite; }
-@keyframes xpf-blink { 50% { opacity: 0; } }
-.xpf-pay { position: relative; margin-top: auto; height: 42px; border-radius: 8px; background: #1a1f36; transition: background .3s; }
-.xpf-pay > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; color: #fff; font-size: 13.5px; font-weight: 700; opacity: 0; transition: opacity .2s; }
-.xpf[data-xpf-step="stripe"] .xpf-pay-idle { opacity: 1; }
-.xpf[data-xpf-step="pending"] .xpf-pay-wait { opacity: 1; }
-.xpf[data-xpf-step="paid"] .xpf-pay-ok,
-.xpf[data-xpf-step="done"] .xpf-pay-ok { opacity: 1; }
-.xpf[data-xpf-step="paid"] .xpf-pay,
-.xpf[data-xpf-step="done"] .xpf-pay { background: #15803d; }
-.xpf-pay-wait::before { content: ""; width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: xpf-spin .7s linear infinite; }
-@keyframes xpf-spin { to { transform: rotate(1turn); } }
-.xpf-powered { font-size: 9.5px; color: #9ca3af; text-align: center; margin-top: 7px; }
+/* Captures du vrai checkout, posées sous la barre d'état. object-fit
+   contain et ancrage haut : la capture garde ses proportions, et le bas
+   de l'écran reste blanc - ce que montre un vrai téléphone quand la page
+   est plus courte que l'écran. Un cover remplirait la hauteur mais
+   rognerait les champs du formulaire sur les côtés. */
+.xpf-shot { position: absolute; top: 44px; left: 0; width: 100%; height: calc(100% - 44px); object-fit: contain; object-position: top center; opacity: 0; transition: opacity .4s ease; background: #fff; }
+.xpf[data-xpf-step="stripe"] .xpf-shot--a { opacity: 1; }
+.xpf[data-xpf-step="pending"] .xpf-shot--b { opacity: 1; }
+
+/* Confirmation : reprend le vert de validation des deux captures. */
+.xpf-face--ok { align-items: center; justify-content: center; text-align: center; gap: 4px; }
+.xpf[data-xpf-step="paid"] .xpf-face--ok,
+.xpf[data-xpf-step="done"] .xpf-face--ok { opacity: 1; }
+.xpf-ok-mark { width: 54px; height: 54px; border-radius: 50%; background: #0bb763; color: #fff; font-size: 27px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.xpf-ok-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.xpf-ok-sub { font-size: 14px; font-weight: 700; color: #0bb763; font-variant-numeric: tabular-nums; }
 
 /* ── Tableau de bord ── */
 .xpf-dash { flex: 1; margin-left: -28px; padding: 16px 16px 10px 42px; border-radius: 14px; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,0.5); }

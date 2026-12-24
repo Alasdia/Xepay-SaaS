@@ -268,17 +268,17 @@
               <div class="xpf-cta">Payer</div>
             </div>
 
-            <div class="xpf-face xpf-face--stripe">
-              <div class="xpf-host"><span class="xpf-lock">&#128274;</span>checkout.stripe.com</div>
-              <div class="xpf-amount">39,00 USD</div>
-              <div class="xpf-label">Carte bancaire</div>
-              <div class="xpf-input"><span data-xpf-card>4242 4242 4242 4242</span><i class="xpf-caret" data-xpf-caret hidden></i></div>
-              <div class="xpf-pay">
-                <span class="xpf-pay-idle">Payer 39,00 USD</span>
-                <span class="xpf-pay-wait"></span>
-                <span class="xpf-pay-ok">&#10003; Paiement réussi</span>
-              </div>
-              <div class="xpf-powered">Page sécurisée par Stripe</div>
+            <!-- Page de paiement : captures du vrai checkout Xepay en mode
+                 test. L'e-mail et le numéro de téléphone de la seconde ont
+                 été caviardés DANS LE FICHIER image (mosaïque, pas un flou
+                 CSS qui se désactive d'un clic). -->
+            <img class="xpf-shot xpf-shot--a" src="/assets/checkout-carte.png" alt="" loading="lazy" width="452" height="677">
+            <img class="xpf-shot xpf-shot--b" src="/assets/checkout-link.png" alt="" loading="lazy" width="452" height="612">
+
+            <div class="xpf-face xpf-face--ok">
+              <span class="xpf-ok-mark">&#10003;</span>
+              <div class="xpf-ok-title">Paiement réussi</div>
+              <div class="xpf-ok-sub">39,00 USD</div>
             </div>
           </div>
         </div>
