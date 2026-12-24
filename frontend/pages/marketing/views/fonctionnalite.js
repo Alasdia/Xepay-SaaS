@@ -153,16 +153,22 @@ export function render() {
             <span class="xpf-dash-word">xepay</span>
           </div>
           <div class="xpf-kpis">
-            <div class="xpf-kpi xpf-kpi--on"><span>Réussis</span><b data-xpf-count>8</b></div>
+            <div class="xpf-kpi xpf-kpi--on"><span>Réussis</span><b data-xpf-count>10</b></div>
             <div class="xpf-kpi"><span>Remboursés</span><b>0</b></div>
             <div class="xpf-kpi"><span>En échec</span><b>0</b></div>
           </div>
           <div class="xpf-table">
             <div class="xpf-row xpf-row--head"><span>Client</span><span class="xpf-col-pm">Moyen</span><span class="xpf-col-type">Type</span><span>Montant</span><span>Statut</span></div>
-            <div class="xpf-row xpf-row--new"><span>awa@example.com</span><span class="xpf-col-pm"><i class="xpf-brand">VISA</i>4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><i class="xpf-brand xpf-brand--mc">MC</i>4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><i class="xpf-brand xpf-brand--ca">$</i>Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row xpf-row--trim"><span>koffi@example.com</span><span class="xpf-col-pm"><i class="xpf-brand">VISA</i>4242</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--new"><span>awa@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--trim"><span>koffi@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>mariam@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">58,00 EUR</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>ibrahim@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/link.svg" alt="" loading="lazy">Link</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">29,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>fatou@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/google-pay.svg" alt="" loading="lazy">Google Pay</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">72,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>yann@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/klarna-logo.svg" alt="" loading="lazy">Klarna</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">115,00 EUR</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>adama@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">18,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--xl"><span>laura@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/ideal.svg" alt="" loading="lazy">iDEAL</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">64,00 EUR</span><span class="xpf-ok">Payé</span></div>
           </div>
         </div>
 
