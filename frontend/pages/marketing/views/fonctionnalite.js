@@ -287,7 +287,7 @@ export function render() {
           </div>
           <div class="xqt-table">
             <div class="xqt-row xqt-row--head"><span>Client</span><span class="xqt-col-pm">Moyen</span><span class="xqt-col-type">Type</span><span>Montant</span><span>Statut</span></div>
-        <div class="xqt-row xqt-row--n3" data-xqt-ok="1"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row xqt-row--n3" data-xqt-ok="0"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
         <div class="xqt-row xqt-row--n2" data-xqt-ok="0"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
         <div class="xqt-row xqt-row--n1" data-xqt-ok="1"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
         <div class="xqt-row" data-xqt-ok="1"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
@@ -296,9 +296,9 @@ export function render() {
           </div>
         </div>
         <div class="xqt-mails">
-        <div class="xqt-mail xqt-mail--m3"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement reçu</strong><span class="xqt-mail-sub">120,00 USD · fatou@example.com</span></div>
-        <div class="xqt-mail xqt-mail--m2"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement échoué</strong><span class="xqt-mail-sub">72,00 EUR · yao@example.com</span></div>
-        <div class="xqt-mail xqt-mail--m1"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement reçu</strong><span class="xqt-mail-sub">58,00 USD · awa@example.com</span></div>
+        <div class="xqt-mail xqt-mail--m3 xqt-mail--rb"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Remboursement effectué</strong><span class="xqt-mail-sub">120,00 USD · fatou@example.com</span></div>
+        <div class="xqt-mail xqt-mail--m2 xqt-mail--ko"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Échec du paiement</strong><span class="xqt-mail-sub">72,00 EUR · yao@example.com</span></div>
+        <div class="xqt-mail xqt-mail--m1 xqt-mail--ok"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Nouveau paiement reçu</strong><span class="xqt-mail-sub">58,00 USD · awa@example.com</span></div>
         </div>
       </div>
     </div>

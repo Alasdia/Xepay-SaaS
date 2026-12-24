@@ -1917,11 +1917,29 @@ section.arch-section .arch-intro h2 {
 .xqt[data-xqt-filter="reussis"] .xqt-row[data-xqt-ok="0"] { opacity: .18; }
 
 /* Les e-mails envoyés AU MARCHAND - les seuls dont parle le texte. */
-.xqt-mails { flex: 0 0 196px; display: flex; flex-direction: column; gap: 8px; }
-.xqt-mail { padding: 9px 11px; border-radius: 10px; background: #fff; box-shadow: 0 10px 22px -12px rgba(59,22,7,.5); opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
-.xqt-mail-from { display: block; font-size: 9px; font-weight: 700; letter-spacing: .04em; color: var(--muted2); text-transform: uppercase; }
-.xqt-mail strong { display: block; font-size: 12px; font-weight: 700; color: var(--text); margin: 2px 0 1px; }
-.xqt-mail-sub { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xqt-mails { flex: 0 0 214px; display: flex; flex-direction: column; gap: 9px; }
+/* Le liseré gauche reprend la couleur du statut annoncé, comme la colonne
+   Statut du tableau : d'un coup d'œil on relie l'e-mail à sa ligne. La
+   couleur n'est pas seule porteuse de l'information - l'objet de l'e-mail
+   la dit en toutes lettres. */
+.xqt-mail { padding: 10px 13px; border-radius: 10px; border-left: 3px solid var(--border); background: #fff; box-shadow: 0 10px 22px -12px rgba(59,22,7,.5); opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
+/* En minuscules, comme l'eyebrow du dashboard : le capitale criait plus
+   fort que l'objet de l'e-mail, qui est l'information utile. */
+.xqt-mail-from { display: block; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--muted2); }
+.xqt-mail strong { display: flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--text); margin: 3px 0 2px; }
+/* La pastille est décorative : elle double le liseré, elle ne remplace
+   aucun texte. */
+.xqt-mail strong::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentcolor; }
+/* Le texte agrandi passe à la ligne plutôt que de déborder : la colonne
+   des e-mails est indépendante de la hauteur du tableau, donc une carte
+   sur deux lignes ne décale rien. */
+.xqt-mail-sub { font-size: 11.5px; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.xqt-mail--ok { border-left-color: #15803d; }
+.xqt-mail--ok strong { color: #15803d; }
+.xqt-mail--rb { border-left-color: var(--gold-deep); }
+.xqt-mail--rb strong { color: var(--gold-deep); }
+.xqt-mail--ko { border-left-color: var(--red); }
+.xqt-mail--ko strong { color: var(--red); }
 .xqt[data-xqt-rows="4"] .xqt-mail--m1,
 .xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
 .xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
@@ -1932,7 +1950,7 @@ section.arch-section .arch-intro h2 {
   .xqt-stage { padding: 24px 18px; gap: 14px; }
   .xqt-col-type { display: none; }
   .xqt-row { grid-template-columns: 1.5fr 1fr .9fr .7fr; }
-  .xqt-mails { flex-basis: 160px; }
+  .xqt-mails { flex-basis: 178px; }
 }
 @container (max-width: 680px) {
   /* Les e-mails passent sous le tableau : côte à côte ils tomberaient
