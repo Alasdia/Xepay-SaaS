@@ -1656,7 +1656,17 @@ section.arch-section .arch-intro h2 {
    marketing/checkoutFlow.js : shop -> stripe -> pending -> paid -> done.
    L'état "done" est celui écrit dans le balisage, donc celui qui
    s'affiche sans JavaScript et sous prefers-reduced-motion. */
+/* .feature-inner plafonne à 760px : sans cette sortie, .xpf ne dépassait
+   jamais 760, la requête @container (max-width:900px) s'appliquait donc
+   en permanence et gardait r5 à r8 en display:none - le compteur montait
+   pendant que le tableau restait figé à quatre lignes. On élargit la
+   maquette hors de ce plafond, et SEULEMENT au-dessus de 1240px de
+   fenêtre, là où le conteneur de 1240px laisse 192px libres de chaque
+   côté du bloc de texte : la marge de 170px y tient sans déborder. */
 .xpf { container-type: inline-size; margin-top: 26px; text-align: left; }
+@media (min-width: 1240px) {
+  .xpf { margin-inline: -170px; }
+}
 .xpf * { box-sizing: border-box; min-width: 0; }
 .xpf-stage {
   display: flex; align-items: center; gap: 0;
@@ -1705,6 +1715,11 @@ section.arch-section .arch-intro h2 {
 .xpf-shot { position: absolute; top: 44px; left: 0; width: 100%; height: calc(100% - 44px); object-fit: contain; object-position: top center; opacity: 0; transition: opacity .4s ease; background: #fff; }
 .xpf[data-xpf-step="stripe"] .xpf-shot--a { opacity: 1; }
 .xpf[data-xpf-step="pending"] .xpf-shot--b { opacity: 1; }
+/* Montant affiché par-dessus la capture, à l'emplacement exact d'où il a
+   été effacé dans le fichier image (y 66-100 sur 612, x centré). En
+   pourcentages : il suit donc la capture quelle que soit sa taille. */
+.xpf-shot-amount { position: absolute; top: calc(44px + (72 / 612) * (100% - 44px)); left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: #111827; opacity: 0; transition: opacity .4s ease; font-variant-numeric: tabular-nums; }
+.xpf[data-xpf-step="pending"] .xpf-shot-amount { opacity: 1; }
 
 /* Confirmation : reprend le vert de validation des deux captures. */
 .xpf-face--ok { align-items: center; justify-content: center; text-align: center; gap: 4px; }
@@ -1788,6 +1803,10 @@ section.arch-section .arch-intro h2 {
   .xpf-kpi:last-child { display: none; }
   .xpf-col-pm { display: none; }
   .xpf-row { grid-template-columns: 1.6fr 1fr .7fr; }
+  /* Une seule capture sur mobile : l'étape Link disparaît, l'écran
+     reste sur le formulaire carte pendant les deux premiers états. */
+  .xpf-shot--b, .xpf-shot-amount { display: none; }
+  .xpf[data-xpf-step="pending"] .xpf-shot--a { opacity: 1; }
   /* Sous 680px, on fige à 4 lignes : le cycle continue mais r5..r8
      restent hors rendu, et la hauteur tombe à 26 + 4x36. */
   .xpf-table { height: 170px; }

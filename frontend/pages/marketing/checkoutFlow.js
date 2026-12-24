@@ -37,6 +37,16 @@ export function mountCheckoutFlow(root = document) {
   const ROWS_MAX = parseInt(scene.dataset.xpfRows, 10) || 8;
   let rows = ROWS_MAX;
 
+  // Le montant affiché sur le téléphone est celui de la ligne qui va
+  // s'ajouter : chaque ligne révélable porte le sien en
+  // data-xpf-row-amount. Le téléphone annonce donc toujours le paiement
+  // qu'on verra atterrir dans le tableau juste après.
+  const amountEl = scene.querySelector("[data-xpf-amount]");
+  const amountFor = (n) => {
+    const row = scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
+    return row ? row.dataset.xpfRowAmount : "";
+  };
+
   function setRows(n) {
     rows = n;
     scene.dataset.xpfRows = String(n);
@@ -63,6 +73,10 @@ export function mountCheckoutFlow(root = document) {
       // quatre : le tableau respire sans jamais changer de hauteur,
       // celle-ci étant figée en CSS sur huit lignes.
       if (rows >= ROWS_MAX) setRows(ROWS_MIN);
+      // Le montant est posé AVANT l'affichage de la capture, sinon on
+      // verrait l'ancien pendant la transition d'opacité.
+      const montant = amountFor(rows + 1);
+      if (amountEl && montant) amountEl.textContent = montant;
 
       scene.dataset.xpfStep = "stripe";
       await wait(2200);
