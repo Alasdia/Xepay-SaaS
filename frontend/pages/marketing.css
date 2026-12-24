@@ -381,7 +381,12 @@ nav:hover .btn-nav-primary { color: #ffffff; }
 }
 
 /* ── HERO ── */
-.hero { position: relative; padding: 96px 0 90px; overflow: hidden;}
+/* isolation:isolate ajouté pour l'étoffe (marketing/heroEtoffe.js) : son
+   canvas est en z-index:-1, et sans contexte d'empilement propre à la
+   section il passerait DERRIÈRE le fond de la page au lieu de rester
+   entre ce fond et le texte. position:relative et overflow:hidden
+   étaient déjà là, rien d'autre ne change. */
+.hero { position: relative; padding: 96px 0 90px; overflow: hidden; isolation: isolate;}
 /* Colonne unique centrée (2026-12-23), même principe que .page-hero des
    autres vues : la 2e colonne de la grille ne portait qu'un halo doré
    décoratif, la moitié droite du hero était donc vide. Le halo lui-même

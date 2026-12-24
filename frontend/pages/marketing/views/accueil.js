@@ -608,7 +608,39 @@ export function render() {
 `;
 }
 
+// Étoffe de cuivre derrière la hero (marketing/heroEtoffe.js). Chargée en
+// import DYNAMIQUE et seulement après le premier rendu : le module compile
+// deux shaders et construit un maillage de 31 265 sommets, et le titre de
+// la hero n'a pas à attendre ça. Sans WebGL2, monterEtoffe rend une
+// fonction vide et la hero reste exactement comme avant.
+function mountEtoffeHero(root) {
+  const hero = root.querySelector(".hero");
+  const blocTexte = root.querySelector(".hero-text");
+  if (!hero || !blocTexte) return () => {};
+
+  let arreter = null;
+  let annule = false;
+  requestAnimationFrame(() => {
+    import("/marketing/heroEtoffe.js")
+      .then(({ monterEtoffe }) => {
+        // La route a pu changer pendant le chargement du module : sans ce
+        // garde-fou, le canvas serait créé dans une section déjà détachée
+        // et aucun cleanup ne viendrait jamais le retirer.
+        if (annule) return;
+        arreter = monterEtoffe(hero, blocTexte);
+      })
+      .catch((err) => console.error("[heroEtoffe] non chargée :", err));
+  });
+
+  return function cleanup() {
+    annule = true;
+    if (arreter) arreter();
+    arreter = null;
+  };
+}
+
 export function mount(root) {
+  const cleanupEtoffe = mountEtoffeHero(root);
   const cleanupGlobe = mountGlobe(root);
   const cleanupGlobeBg = mountGlobeBg(root);
   const cleanupArchitecture = mountArchitecture(root);
@@ -618,6 +650,7 @@ export function mount(root) {
   const cleanupTeam = mountTeam(root);
   const cleanupCheckoutDemo = mountCheckoutDemo(root);
   return function cleanupAll() {
+    cleanupEtoffe();
     cleanupGlobe();
     cleanupGlobeBg();
     cleanupArchitecture();
