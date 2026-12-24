@@ -406,16 +406,36 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         # sans jamais recréditer/débiter le wallet - déjà crédité ci-dessous
         # sur la base de ce même calcul déterministe.
         if application_fee_requested is None:
-            # Même formule que compute_application_fee_cents : pourcentage
-            # du palier PLUS la part fixe. L'oublier ici sous-estimerait la
-            # commission dans Payment.application_fee_requested et, par
-            # ricochet, surestimerait le net marchand affiché - jusqu'à ce
-            # qu'application_fee.created la corrige.
-            application_fee_requested = round(
-                amount_usd * float(commission_rate)
-                + commission_service.FIXED_FEE_CENTS / 100,
-                2,
+            # Le montant exact pose a la creation du PaymentIntent, s'il y
+            # est. Depuis le bareme PAR TRANCHES (commission_service,
+            # 2026-12-24), "montant x taux" ne decrit plus un paiement a
+            # cheval sur deux paliers : le recomposer surestimerait la
+            # commission, donc sous-estimerait le net marchand affiche.
+            # getattr et non un acces direct : les PaymentIntents crees avant
+            # le 2026-12-24 n'ont pas cette cle, et metadata leve sur un
+            # attribut absent.
+            raw_fee_cents = (
+                getattr(intent.metadata, "application_fee_cents_applied", None)
+                if intent and intent.metadata
+                else None
             )
+            if isinstance(raw_fee_cents, str) and raw_fee_cents:
+                try:
+                    application_fee_requested = round(int(raw_fee_cents) / 100, 2)
+                except (TypeError, ValueError):
+                    application_fee_requested = None
+            if application_fee_requested is None:
+                # Repli pour les intents crees avant ce champ : on rejoue le
+                # bareme par tranches depuis le volume du mois, plutot que
+                # la vieille formule a taux unique.
+                volume_before = commission_service.workspace_volume_this_month(db, user_id)
+                application_fee_requested = round(
+                    commission_service.commission_by_tranches_cents(
+                        volume_before, int(round(amount_usd * 100))
+                    )
+                    / 100,
+                    2,
+                )
         if balance_transaction_net is None:
             balance_transaction_net = _compute_balance_transaction_net(
                 amount_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated

@@ -233,6 +233,12 @@ def create_checkout_session(
                         "user_id": str(user_id),
                         "stripe_account_id": str(stripe_account_id),
                         "commission_rate_applied": str(commission_rate),
+                        # Le MONTANT, et pas seulement le taux : depuis le bareme
+                        # par tranches (commission_service, 2026-12-24), un
+                        # paiement peut chevaucher deux paliers et "montant x taux"
+                        # ne le decrit plus. Le webhook de reglement lit ce champ
+                        # plutot que de recomposer la formule.
+                        "application_fee_cents_applied": str(application_fee_amount),
                     }
                 },
                 metadata={
