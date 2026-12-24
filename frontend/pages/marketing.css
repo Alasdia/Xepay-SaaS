@@ -5,6 +5,7 @@
   --gold-light:#fbbf24;
   --gold-deep: #b45309;
   --gold-wash: #fff7e6;
+  --clay:      #6d3410;  /* bas du dégradé du globe (abricot -> cuivre -> argile) */
   --green:     #16a34a;
   --red:       #dc2626;
   --text:      #0f1115;
@@ -1181,37 +1182,80 @@ footer .logo { font-size: 18px; }
 }
 
 /* ── GLOBE (accueil) ── */
-.globe-section { position: relative; max-width: 1240px; margin: 0 auto; padding: 90px 48px; }
+.globe-section {
+  position: relative; max-width: 1240px; margin: 0 auto; padding: 90px 48px;
+  /* Le globe déborde volontairement à droite et en bas : c'est ce bord-ci
+     qui le coupe net. Les deux axes sont bornés - un seul (overflow-x)
+     forcerait l'autre en auto et fabriquerait un conteneur de défilement. */
+  overflow: hidden;
+}
 
-/* Fond animé "réseau doré" (grille + cellules qui flashent + particules
-   reliées), même principe que le fond de login.js/signup.js mais recoloré
-   en doré (globe-bg.js) — couvre presque toute la section, derrière le
-   contenu. */
-.globe-bg-canvas { position: absolute; inset: 2%; width: 96%; height: 96%; z-index: 0; pointer-events: none; }
+/* Voile abricot très léger dans le bas du bloc. Posé après les enfants et
+   sans z-index propre, il passe donc au-dessus du globe (z-index 0, plus
+   haut dans le DOM) et sous le texte (z-index 1). */
+.globe-section::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+  background: linear-gradient(to top, var(--gold-wash), rgba(255, 247, 230, 0));
+  pointer-events: none;
+}
 
-.globe-section-inner { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+/* La hauteur du bloc ne doit pas bouger alors que le globe quitte le flux.
+   Aujourd'hui la rangée fait 460 px, imposés par le globe lui-même ; on
+   réinscrit cette hauteur ici, ce qui garde aussi le texte centré à la même
+   place qu'avant plutôt que remonté en haut d'une rangée devenue courte. */
+.globe-section-inner {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 64px; align-items: center; min-height: 460px;
+}
 .globe-text h2 { font-weight: 400; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.2; letter-spacing: -0.015em; color: var(--text); margin-bottom: 18px; }
 .globe-text p { font-size: 16px; line-height: 1.75; color: var(--muted); max-width: 440px; }
-.globe-visual { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1; margin: 0 auto; }
-.globe-visual::after {
-  content: ''; position: absolute; left: 8%; right: 8%; bottom: -5%; height: 16%; z-index: -1;
-  background: radial-gradient(ellipse at center, rgba(15,17,21,0.22), transparent 70%);
-  filter: blur(7px); pointer-events: none;
+
+/* Bord gauche à 44 % de la largeur du bloc, diamètre 70 %, haut à 8 % sous
+   le haut du bloc. Ces pourcentages portent sur la boîte de remplissage de
+   la section (1240 px de large) ; `top` en pourcentage se résout, lui, sur
+   sa hauteur - c'est exactement "8 % sous le haut du bloc".
+   Le cadre EST la sphère : le module ne retranche plus 14 % de rayon, donc
+   70 % ici valent 70 % à l'écran. */
+.globe-visual {
+  position: absolute; left: 44%; top: 8%; width: 70%; aspect-ratio: 1 / 1;
+  max-width: none; margin: 0; z-index: 0;
 }
-.globe-canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+/* Deux calques. La poussière passe par putImageData, dont le coût est
+   proportionnel au nombre de pixels : son tampon est donc plafonné (voir
+   DUST_BUDGET dans globe.js). Les arcs, eux, restent à la densité native de
+   l'écran, sans quoi un trait de 1 px serait rendu à 1 px puis agrandi par
+   le navigateur - donc flou sur un écran retina. */
+.globe-dust, .globe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.globe-canvas { touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
 .globe-canvas.is-dragging { cursor: grabbing; }
-.globe-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* Les étiquettes couvrent toute la section, pas le cadre du globe : ce
+   cadre déborde et est coupé, elles ne doivent jamais l'être. Le module les
+   ramène dans ces bords, et les tient à droite du texte. */
+.globe-labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .globe-label { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; background: #ffffff; border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 13.5px 27px -12.4px rgba(50,50,93,.12), 0 8.1px 16.2px -8.1px rgba(0,0,0,.05); white-space: nowrap; will-change: transform, opacity; transition: opacity 0.1s linear; }
-.globe-label-icon { height: 14px; width: auto; max-width: 26px; object-fit: contain; display: block;}
+.globe-label-icon { height: 14px; width: 26px; object-fit: contain; display: block; flex: none; }
 .globe-label-amount { font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.4; }
 
+/* Sous 960 px : le globe repasse dans le flux, sous le texte, à 130 % de la
+   largeur de l'écran et centré sur elle. Le remplissage du bas tombe à zéro
+   pour que la coupure se fasse bien au bord du bloc, et non 60 px au-dessus
+   avec du blanc en dessous. */
 @media (max-width: 960px) {
-  .globe-section-inner { grid-template-columns: 1fr; gap: 36px; }
-  .globe-visual { max-width: 320px; }
+  .globe-section { padding-bottom: 0; }
+  .globe-section-inner { grid-template-columns: 1fr; gap: 36px; min-height: 0; }
+  .globe-visual {
+    /* `relative` et non `static` : les deux canvas sont en inset:0, donc
+       .globe-visual DOIT rester leur bloc conteneur. En static ils se
+       repositionnaient sur la section entière et recouvraient le texte. */
+    position: relative; left: auto; top: auto;
+    width: 130vw; height: 130vw; aspect-ratio: auto;
+    margin-left: calc(50% - 65vw); margin-bottom: -54vw;
+  }
 }
 
 @media (max-width: 640px) {
-  .globe-section { padding: 60px 20px; }
+  .globe-section { padding: 60px 20px 0; }
 }
 
 /* ── ARCHITECTURE (hub-and-spoke Xepay ↔ clients / Stripe / marchand) ── */

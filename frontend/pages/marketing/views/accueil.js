@@ -1,5 +1,4 @@
 import { mountGlobe } from "/marketing/globe.js";
-import { mountGlobeBg } from "/marketing/globe-bg.js";
 import { mountArchitecture } from "/marketing/architecture.js";
 import { mountPayments } from "/marketing/payments.js";
 import { mountTransactions } from "/marketing/transactions.js";
@@ -107,17 +106,17 @@ export function render() {
 <div class="sec-rule reveal"><span>Encaisser depuis le monde entier</span></div>
 <!-- ─── GLOBE ─── -->
 <section class="globe-section reveal">
-  <canvas class="globe-bg-canvas" aria-hidden="true" data-globe-bg-canvas></canvas>
   <div class="globe-section-inner">
     <div class="globe-text">
       <h2>Le monde paie.<br>L'Afrique de l'Ouest encaisse.</h2>
       <p>Vos clients vous paient par carte en euros ou en dollars, depuis n'importe quel pays. L'argent arrive sur votre compte Xepay, puis repart en francs CFA vers votre banque locale.</p>
     </div>
-    <div class="globe-visual">
-      <canvas class="globe-canvas" aria-hidden="true"></canvas>
-      <div class="globe-labels" aria-hidden="true"></div>
-    </div>
   </div>
+  <div class="globe-visual">
+    <canvas class="globe-dust" aria-hidden="true"></canvas>
+    <canvas class="globe-canvas" aria-hidden="true"></canvas>
+  </div>
+  <div class="globe-labels" aria-hidden="true"></div>
 </section>
 
 <!-- ─── GRILLE : clients/paiements en bloc horizontal, 3 blocs verticaux ─── -->
@@ -642,7 +641,6 @@ function mountEtoffeHero(root) {
 export function mount(root) {
   const cleanupEtoffe = mountEtoffeHero(root);
   const cleanupGlobe = mountGlobe(root);
-  const cleanupGlobeBg = mountGlobeBg(root);
   const cleanupArchitecture = mountArchitecture(root);
   const cleanupPayments = mountPayments(root);
   const cleanupTransactions = mountTransactions(root);
@@ -652,7 +650,6 @@ export function mount(root) {
   return function cleanupAll() {
     cleanupEtoffe();
     cleanupGlobe();
-    cleanupGlobeBg();
     cleanupArchitecture();
     cleanupPayments();
     cleanupTransactions();
