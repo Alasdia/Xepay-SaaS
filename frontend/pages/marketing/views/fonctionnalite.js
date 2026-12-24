@@ -1,3 +1,5 @@
+import { mountCheckoutFlow } from "/marketing/checkoutFlow.js";
+
 export const title = "Xepay — Fonctionnalités";
 
 export function render() {
@@ -91,12 +93,72 @@ export function render() {
 <section id="paiement-en-ligne" class="feature-block reveal">
   <div class="feature-inner">
     <h2>Paiement en ligne</h2>
-    <p class="feature-desc">Encaissez directement sur votre propre site ou application. L'ensemble du parcours de paiement est traité et sécurisé par l'infrastructure Stripe, pendant que vous gardez le contrôle total de l'expérience d'achat.</p>
+    <p class="feature-desc">Reliez Xepay à votre site : votre client paie sur une page sécurisée par Stripe, puis reçoit la confirmation de son paiement.</p>
     <ul class="fc-list">
-      <li>Checkout intégrable à votre site existant</li>
+      <li>Page de paiement hébergée, reliée à votre site</li>
       <li>Page de paiement hébergée pour les montants libres, prête à l'emploi</li>
       <li>Aucune donnée bancaire qui transite ou ne reste chez Xepay</li>
     </ul>
+    <!-- Illustration marketing (pas une capture) : données fictives,
+         interface simplifiée, temps condensé. L'état posé ici est l'état
+         FINAL - c'est lui qui s'affiche sans JavaScript et sous
+         prefers-reduced-motion. L'animation vit dans marketing/checkoutFlow.js.
+         Deux points sur lesquels la mise en scène ne triche PAS : la page
+         de paiement est une page Stripe neutre, distincte du site du
+         marchand et sans son logo ni ses couleurs (le branding marchand
+         ne sort qu'en direct charge, voir services/stripe_branding_service.py),
+         et le statut affiché est "Payé", le libellé réel de la colonne
+         (statusMap, spa/views/transactions.js). -->
+    <div class="xpf" data-xpf-scene data-xpf-step="done" role="img"
+         aria-label="Une cliente paie 39,00 USD par carte sur une page sécurisée par Stripe, sans logo ni couleurs du marchand, puis le paiement apparaît avec le statut Payé dans le tableau de bord Xepay du marchand.">
+      <div class="xpf-stage">
+
+        <div class="xpf-phone" aria-hidden="true">
+          <div class="xpf-screen">
+            <div class="xpf-face xpf-face--shop">
+              <div class="xpf-shop-name">Atelier Ndar</div>
+              <div class="xpf-thumb"></div>
+              <div class="xpf-shop-label">Robe en wax</div>
+              <strong class="xpf-shop-price">39,00 USD</strong>
+              <div class="xpf-cta">Payer</div>
+            </div>
+
+            <div class="xpf-face xpf-face--stripe">
+              <div class="xpf-host"><span class="xpf-lock">&#128274;</span>checkout.stripe.com</div>
+              <div class="xpf-amount">39,00 USD</div>
+              <div class="xpf-label">Carte bancaire</div>
+              <div class="xpf-input"><span data-xpf-card>4242 4242 4242 4242</span><i class="xpf-caret" data-xpf-caret hidden></i></div>
+              <div class="xpf-pay">
+                <span class="xpf-pay-idle">Payer 39,00 USD</span>
+                <span class="xpf-pay-wait"></span>
+                <span class="xpf-pay-ok">&#10003; Paiement réussi</span>
+              </div>
+              <div class="xpf-powered">Page sécurisée par Stripe</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="xpf-dash" aria-hidden="true">
+          <div class="xpf-dash-head">
+            <img class="xpf-dash-logo" src="/assets/xepay-logo-full.png" alt="">
+            <span class="xpf-dash-word">xepay</span>
+          </div>
+          <div class="xpf-kpis">
+            <div class="xpf-kpi xpf-kpi--on"><span>Réussis</span><b data-xpf-count>8</b></div>
+            <div class="xpf-kpi"><span>En attente</span><b>0</b></div>
+            <div class="xpf-kpi"><span>Échoués</span><b>0</b></div>
+          </div>
+          <div class="xpf-table">
+            <div class="xpf-row xpf-row--head"><span>Client</span><span class="xpf-col-pm">Moyen</span><span class="xpf-col-type">Type</span><span>Montant</span><span>Statut</span></div>
+            <div class="xpf-row xpf-row--new"><span>awa@example.com</span><span class="xpf-col-pm"><i class="xpf-brand">VISA</i>4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><i class="xpf-brand xpf-brand--mc">MC</i>4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><i class="xpf-brand xpf-brand--ca">$</i>Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--trim"><span>koffi@example.com</span><span class="xpf-col-pm"><i class="xpf-brand">VISA</i>4242</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-ok">Payé</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
   </div>
 </section>
 
@@ -273,4 +335,11 @@ export function render() {
 </section>
 </div>
 `;
+}
+
+// Cette vue n'avait aucun mount() jusqu'ici. Le routeur marketing appelle
+// mount(root) après avoir injecté le rendu, et conserve la fonction
+// retournée pour la rappeler au changement de route (voir router.js:128).
+export function mount(root) {
+  return mountCheckoutFlow(root);
 }

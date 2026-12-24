@@ -1644,3 +1644,112 @@ section.arch-section .arch-intro h2 {
 @media (max-width: 640px) {
   .feature-block { padding: 48px 24px; }
 }
+
+/* ── MAQUETTE "PAIEMENT EN LIGNE" (vue Fonctionnalités) ───────────────
+   Illustration marketing, pas une capture. Tout est préfixé .xpf- et
+   descend de .xpf : aucune de ces règles ne peut atteindre le reste du
+   site. Aucune variable nouvelle - uniquement les jetons existants.
+   container-type:inline-size plutôt que des media queries : la maquette
+   se replie selon SA largeur réelle, donc elle reste juste quel que soit
+   le conteneur qui l'accueille.
+   Les trois états viennent de data-xpf-step, posé par
+   marketing/checkoutFlow.js : shop -> stripe -> pending -> paid -> done.
+   L'état "done" est celui écrit dans le balisage, donc celui qui
+   s'affiche sans JavaScript et sous prefers-reduced-motion. */
+.xpf { container-type: inline-size; margin-top: 26px; text-align: left; }
+.xpf * { box-sizing: border-box; min-width: 0; }
+.xpf-stage {
+  display: flex; align-items: center; gap: 0;
+  padding: 36px 32px; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(155deg, #f3d9c2 0%, var(--gold-deep) 58%, #7c3907 100%);
+}
+
+/* ── Téléphone ── */
+.xpf-phone { position: relative; z-index: 2; flex: none; width: 250px; padding: 8px; border-radius: 34px; background: #1b1512; box-shadow: 0 24px 46px -14px rgba(59,22,7,0.6); }
+.xpf-screen { position: relative; border-radius: 27px; background: #fff; overflow: hidden; height: 318px; }
+/* Les deux faces se superposent : la hauteur ne dépend donc pas de celle
+   qui est visible, et rien ne bouge au changement d'état. */
+.xpf-face { position: absolute; inset: 0; padding: 18px 16px; display: flex; flex-direction: column; opacity: 0; transition: opacity .35s ease; }
+.xpf[data-xpf-step="shop"] .xpf-face--shop { opacity: 1; }
+.xpf:not([data-xpf-step="shop"]) .xpf-face--stripe { opacity: 1; }
+
+.xpf-shop-name { font-size: 13px; font-weight: 700; color: var(--text); text-align: center; }
+.xpf-thumb { flex: 1; margin: 12px 0 10px; border-radius: 12px; background: repeating-linear-gradient(135deg, var(--gold-deep) 0 12px, var(--gold) 12px 24px); opacity: .9; }
+.xpf-shop-label { font-size: 12.5px; color: var(--muted); text-align: center; }
+.xpf-shop-price { display: block; font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--text); text-align: center; margin-top: 2px; }
+.xpf-cta { margin-top: 12px; height: 40px; border-radius: 9px; background: var(--gold-deep); color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+/* Page Stripe : volontairement NEUTRE. Ni le doré Xepay, ni le logo ou
+   les couleurs du marchand - c'est tout l'intérêt de la montrer. */
+.xpf-host { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #6b7280; background: #f3f4f6; border-radius: 6px; padding: 5px 8px; justify-content: center; }
+.xpf-lock { font-size: 9px; }
+.xpf-amount { font-size: 23px; font-weight: 800; letter-spacing: -.02em; color: #111827; text-align: center; margin: 14px 0 16px; }
+.xpf-label { font-size: 10.5px; font-weight: 600; color: #6b7280; margin-bottom: 5px; }
+.xpf-input { height: 38px; padding: 0 11px; border: 1px solid #d1d5db; border-radius: 8px; display: flex; align-items: center; font-size: 13.5px; color: #111827; white-space: nowrap; }
+.xpf[data-xpf-step="stripe"] .xpf-input { border-color: #635bff; box-shadow: 0 0 0 3px rgba(99,91,255,.16); }
+.xpf-caret { width: 1.5px; height: 16px; background: #635bff; margin-left: 2px; animation: xpf-blink 1s steps(2) infinite; }
+@keyframes xpf-blink { 50% { opacity: 0; } }
+.xpf-pay { position: relative; margin-top: auto; height: 42px; border-radius: 8px; background: #1a1f36; transition: background .3s; }
+.xpf-pay > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; color: #fff; font-size: 13.5px; font-weight: 700; opacity: 0; transition: opacity .2s; }
+.xpf[data-xpf-step="stripe"] .xpf-pay-idle { opacity: 1; }
+.xpf[data-xpf-step="pending"] .xpf-pay-wait { opacity: 1; }
+.xpf[data-xpf-step="paid"] .xpf-pay-ok,
+.xpf[data-xpf-step="done"] .xpf-pay-ok { opacity: 1; }
+.xpf[data-xpf-step="paid"] .xpf-pay,
+.xpf[data-xpf-step="done"] .xpf-pay { background: #15803d; }
+.xpf-pay-wait::before { content: ""; width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: xpf-spin .7s linear infinite; }
+@keyframes xpf-spin { to { transform: rotate(1turn); } }
+.xpf-powered { font-size: 9.5px; color: #9ca3af; text-align: center; margin-top: 7px; }
+
+/* ── Tableau de bord ── */
+.xpf-dash { flex: 1; margin-left: -28px; padding: 16px 16px 10px 42px; border-radius: 14px; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,0.5); }
+.xpf-dash-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.xpf-dash-logo { height: 18px; width: auto; }
+.xpf-dash-word { font-size: 15px; font-weight: 400; letter-spacing: -.03em; color: var(--gold-deep); }
+.xpf-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
+.xpf-kpi { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; }
+.xpf-kpi--on { border-color: var(--gold-deep); background: var(--gold-wash); }
+.xpf-kpi span { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
+.xpf-kpi b { font-size: 17px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.xpf-table { font-size: 11.5px; }
+.xpf-row { display: grid; grid-template-columns: 1.5fr 1fr .8fr .9fr .6fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.xpf-row > * { overflow: hidden; text-overflow: ellipsis; }
+.xpf-row--head { height: 26px; border-top: 0; font-size: 10px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
+.xpf-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.xpf-ok { color: #15803d; font-weight: 700; }
+.xpf-brand { font-style: normal; font-size: 8.5px; font-weight: 800; color: #fff; background: #1a3a8f; border-radius: 3px; padding: 2px 4px; margin-right: 5px; }
+.xpf-brand--mc { background: #b91c1c; }
+.xpf-brand--ca { background: #15803d; }
+
+/* La ligne nouvelle : sa place est RÉSERVÉE en permanence par
+   .xpf-table::after, donc son apparition ne pousse jamais le contenu qui
+   suit - la page ne bouge pas d'un pixel pendant l'animation. */
+.xpf-row--new { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
+.xpf[data-xpf-step="done"] .xpf-row--new { height: 36px; opacity: 1; border-top-color: var(--border); background: var(--gold-wash); box-shadow: -42px 0 var(--gold-wash), 16px 0 var(--gold-wash); transition: height .45s cubic-bezier(.2,.8,.2,1), opacity .3s .12s; }
+.xpf-table::after { content: ""; display: block; height: 36px; }
+.xpf[data-xpf-step="done"] .xpf-table::after { height: 0; transition: height .45s cubic-bezier(.2,.8,.2,1); }
+
+/* ── Repli : la maquette suit SA largeur, pas celle de la fenêtre ── */
+@container (max-width: 900px) {
+  .xpf-stage { padding: 28px 20px; }
+  .xpf-dash { padding-left: 36px; }
+  .xpf-col-type { display: none; }
+  .xpf-row { grid-template-columns: 1.5fr 1fr .9fr .6fr; }
+}
+@container (max-width: 680px) {
+  .xpf-stage { flex-direction: column; padding: 24px 14px 16px; gap: 0; }
+  .xpf-phone { width: 214px; }
+  .xpf-screen { height: 290px; }
+  .xpf-dash { width: 100%; margin: -20px 0 0; padding: 26px 14px 8px; }
+  .xpf-kpis { grid-template-columns: 1fr 1fr; }
+  .xpf-kpi:last-child { display: none; }
+  .xpf-col-pm { display: none; }
+  .xpf-row { grid-template-columns: 1.6fr 1fr .7fr; }
+  .xpf-row--trim { display: none; }
+  .xpf[data-xpf-step="done"] .xpf-row--new { box-shadow: -14px 0 var(--gold-wash), 14px 0 var(--gold-wash); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xpf *, .xpf *::before, .xpf *::after { animation: none !important; transition: none !important; }
+}
