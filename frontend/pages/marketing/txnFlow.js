@@ -13,8 +13,12 @@
 // - rien n'est écrit "en direct" ni "en temps réel" : l'arrivée des lignes
 //   est une condensation de la mise en page, pas une promesse de produit.
 //   Le marchand actualise pour voir ses nouveaux paiements.
-// - les e-mails illustrés partent AU MARCHAND, ce que confirme
-//   backend/services/email_service.py.
+// - les e-mails illustrés partent AU MARCHAND : le webhook les adresse à
+//   user.email (routes/webhook/paiement.py), et leurs objets sont ceux
+//   qu'envoie backend/services/email_service.py, au mot près.
+// - chaque filtre écarte vraiment les lignes qui ne le concernent pas,
+//   d'après le statut porté par la ligne elle-même : aucun chip n'est
+//   décoratif.
 //
 // L'animation ne tourne que lorsque la maquette est visible, et
 // prefers-reduced-motion la laisse sur l'état posé dans le balisage :
@@ -57,13 +61,21 @@ export function mountTxnFlow(root = document) {
         if (stopped()) return;
       }
 
-      // Puis le marchand filtre sur les paiements réussis : les deux
-      // lignes qui ne le sont pas s'effacent sans quitter la grille, donc
-      // la hauteur ne bouge pas.
+      // Puis le marchand passe d'un filtre à l'autre. Les lignes écartées
+      // s'effacent sans quitter la grille, donc la hauteur ne bouge pas, et
+      // le chip actif suit. L'ordre vient du balisage : si un filtre y est
+      // ajouté ou retiré un jour, l'animation suit sans être retouchée.
+      const filtres = [...scene.querySelectorAll("[data-xqt-chip]")]
+        .map((chip) => chip.dataset.xqtChip)
+        .filter((f) => f !== "tous");
+      for (const filtre of filtres) {
+        await wait(700);
+        if (stopped()) return;
+        setFilter(filtre);
+        await wait(1900);
+        if (stopped()) return;
+      }
       await wait(700);
-      if (stopped()) return;
-      setFilter("reussis");
-      await wait(2600);
     }
   }
 

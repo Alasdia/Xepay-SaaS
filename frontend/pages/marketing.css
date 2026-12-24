@@ -1888,8 +1888,13 @@ section.arch-section .arch-intro h2 {
    Pas d'"En attente" : il n'existe pas sur cette vue. */
 .xqt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .xqt-chip { padding: 4px 10px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .25s, color .25s; }
+/* Une règle par filtre : le CSS ne sait pas comparer deux attributs entre
+   eux, et quatre paires explicites valent mieux qu'une classe posée en
+   JavaScript, qui ne laisserait rien de visible sans lui. */
 .xqt[data-xqt-filter="tous"] .xqt-chip[data-xqt-chip="tous"],
-.xqt[data-xqt-filter="reussis"] .xqt-chip[data-xqt-chip="reussis"] { background: var(--gold-deep); color: #fff; }
+.xqt[data-xqt-filter="reussis"] .xqt-chip[data-xqt-chip="reussis"],
+.xqt[data-xqt-filter="rembourses"] .xqt-chip[data-xqt-chip="rembourses"],
+.xqt[data-xqt-filter="echec"] .xqt-chip[data-xqt-chip="echec"] { background: var(--gold-deep); color: #fff; }
 
 /* Hauteur figée sur six lignes : les arrivantes se révèlent dans une
    place déjà réservée, donc rien ne bouge autour pendant le cycle. */
@@ -1912,9 +1917,14 @@ section.arch-section .arch-intro h2 {
 .xqt[data-xqt-rows="6"] .xqt-row--n1, .xqt[data-xqt-rows="6"] .xqt-row--n2, .xqt[data-xqt-rows="6"] .xqt-row--n3 {
   height: 36px; opacity: 1; border-top-color: var(--border);
 }
-/* Filtre "Réussis" : les lignes qui ne le sont pas s'effacent sans
-   quitter la grille, pour que la hauteur reste constante. */
-.xqt[data-xqt-filter="reussis"] .xqt-row[data-xqt-ok="0"] { opacity: .18; }
+/* Chaque filtre cible son statut. Les lignes écartées s'effacent sans
+   quitter la grille : la hauteur du tableau ne bouge pas, et on voit
+   d'où elles reviennent quand le filtre retombe sur "Tous". Les lignes
+   qui ne sont pas encore arrivées n'ont pas à être filtrées - elles sont
+   déjà repliées, d'où le :not() sur leur hauteur nulle. */
+.xqt[data-xqt-filter="reussis"] .xqt-row[data-xqt-st]:not([data-xqt-st="ok"]),
+.xqt[data-xqt-filter="rembourses"] .xqt-row[data-xqt-st]:not([data-xqt-st="rb"]),
+.xqt[data-xqt-filter="echec"] .xqt-row[data-xqt-st]:not([data-xqt-st="ko"]) { opacity: .18; }
 
 /* Les e-mails envoyés AU MARCHAND - les seuls dont parle le texte. */
 .xqt-mails { flex: 0 0 214px; display: flex; flex-direction: column; gap: 9px; }
@@ -1966,7 +1976,10 @@ section.arch-section .arch-intro h2 {
      large. On descend d'un cran plutôt que de tronquer les statuts. */
   .xqt-table { font-size: 10.5px; }
   .xqt-row { grid-template-columns: 1.6fr 1fr .85fr; }
-  .xqt-chip:nth-child(n+4) { display: none; }
+  /* Les quatre chips restent affichés : à trois, le filtre actif pouvait
+     être celui qu'on avait masqué, et la maquette semblait ne rien faire.
+     Ils passent sur deux lignes, d'où le flex-wrap déjà en place. */
+  .xqt-chip { padding: 4px 8px; font-size: 10.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

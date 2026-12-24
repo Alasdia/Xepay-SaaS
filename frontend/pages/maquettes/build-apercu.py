@@ -196,10 +196,14 @@ __MONTAGES__
         bloc_d = re.search(rf'id="ap-d{i}">(.*?)<div class="ap-frame">', corps, re.S).group(1)
         suite = corps[corps.index(f'id="ap-m{i}">'):]
         bloc_m = suite[:suite.index("</div></div>")]
-        for attr in ("data-xpf-f", "data-xqt-ok"):
+        for attr in ("data-xpf-f", "data-xqt-st", "data-xqt-chip"):
             a = re.findall(rf'{attr}="([\w@.]+)"', bloc_d)
             b = re.findall(rf'{attr}="([\w@.]+)"', bloc_m)
             assert a == b, f"{m['bloc']} : copies divergentes sur {attr} — {a} vs {b}"
+        # Au moins un attribut de la maquette doit avoir été trouvé, sinon
+        # la comparaison ci-dessus compare deux listes vides.
+        assert re.search(rf'data-{m["prefixe"]}-[\w-]+="', bloc_d), \
+            f"{m['bloc']} : aucun attribut data-{m['prefixe']}-* dans la copie desktop"
         assert f"data-{m['prefixe']}-scene" in bloc_d and f"data-{m['prefixe']}-scene" in bloc_m, \
             f"{m['bloc']} : scène manquante"
     assert rendu.count("<iframe") == 0, "une iframe ne se charge pas en file://"

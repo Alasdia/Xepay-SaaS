@@ -406,7 +406,7 @@
          les filtres sont les KPI réels de la vue Paiements - sans "En
          attente", qui n'y figure pas. -->
     <div class="xqt" data-xqt-scene data-xqt-rows="6" data-xqt-filter="tous" role="img"
-         aria-label="Trois paiements arrivent l'un après l'autre dans le tableau de bord Xepay, chacun accompagné d'un e-mail au marchand, puis la liste est filtrée sur les paiements réussis.">
+         aria-label="Trois paiements arrivent l'un après l'autre dans le tableau de bord Xepay, chacun accompagné de l'e-mail envoyé au marchand : un encaissement, un échec et un remboursement. La liste est ensuite filtrée tour à tour sur les paiements réussis, les remboursés, puis ceux en échec.">
       <div class="xqt-stage">
         <div class="xqt-dash">
           <div class="xqt-head">
@@ -422,12 +422,12 @@
           </div>
           <div class="xqt-table">
             <div class="xqt-row xqt-row--head"><span>Client</span><span class="xqt-col-pm">Moyen</span><span class="xqt-col-type">Type</span><span>Montant</span><span>Statut</span></div>
-        <div class="xqt-row xqt-row--n3" data-xqt-ok="0"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
-        <div class="xqt-row xqt-row--n2" data-xqt-ok="0"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
-        <div class="xqt-row xqt-row--n1" data-xqt-ok="1"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
-        <div class="xqt-row" data-xqt-ok="1"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
-        <div class="xqt-row" data-xqt-ok="0"><span>ines@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">33,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
-        <div class="xqt-row" data-xqt-ok="1"><span>omar@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">34,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row xqt-row--n3" data-xqt-st="rb"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
+        <div class="xqt-row xqt-row--n2" data-xqt-st="ko"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
+        <div class="xqt-row xqt-row--n1" data-xqt-st="ok"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-st="ok"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-st="rb"><span>ines@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">33,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
+        <div class="xqt-row" data-xqt-st="ok"><span>omar@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">34,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
           </div>
         </div>
         <div class="xqt-mails">
