@@ -1724,7 +1724,7 @@ section.arch-section .arch-intro h2 {
    Positions relevées par balayage des pixels : le texte des trois
    placeholders occupe y 313-327 pour le numéro, y 350-362 pour les deux
    autres, et commence à x 73 (numéro, MM/AA) et x 240 (CVC). */
-.xpf-layer { position: absolute; top: 44px; left: 0; width: 100%; aspect-ratio: 452 / 664; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.xpf-layer { container-type: inline-size; position: absolute; top: 44px; left: 0; width: 100%; aspect-ratio: 452 / 664; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
 .xpf[data-xpf-step="stripe"] .xpf-layer,
 .xpf[data-xpf-step="pending"] .xpf-layer { opacity: 1; }
 
@@ -1735,13 +1735,20 @@ section.arch-section .arch-intro h2 {
 @keyframes xpf-spin { to { transform: rotate(1turn); } }
 @keyframes xpf-blink { 50% { opacity: 0; } }
 
-.xpf-type { position: absolute; font-size: 7.5px; font-weight: 500; color: #111827; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* font-size en cqw, c'est-à-dire en pourcentage de la largeur du calque
+   - lui-même un conteneur. Le texte d'origine de la capture fait 17px
+   sur 452 de large, soit 3,76% : la saisie a donc EXACTEMENT la taille
+   du texte imprimé autour d'elle, à n'importe quelle largeur. Avec les
+   7,5px fixes d'avant, le compte tombait juste sur mobile par hasard
+   (capture rendue à 200px) mais la saisie était trop petite sur desktop,
+   où il en faut 9 - d'où l'impression qu'elle n'y était pas. */
+.xpf-type { position: absolute; font-size: 3.76cqw; font-weight: 500; color: #111827; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .xpf-type--mail { left: 12.8%; top: 23.8%; }
 .xpf-type--card { left: 16.2%; top: 47.3%; }
 .xpf-type--exp  { left: 16.2%; top: 52.9%; }
 .xpf-type--cvc  { left: 53.1%; top: 52.9%; }
 /* Le curseur ne clignote que dans le champ en cours de saisie. */
-.xpf-type--on::after { content: ""; display: inline-block; width: 1px; height: 8px; margin-left: 1px; background: #0570de; vertical-align: -1px; animation: xpf-blink 1s steps(2) infinite; }
+.xpf-type--on::after { content: ""; display: inline-block; width: 1px; height: 1.1em; margin-left: 1px; background: #0570de; vertical-align: -1px; animation: xpf-blink 1s steps(2) infinite; }
 
 /* Bouton "Payer" : recouvre le bouton bleu de la capture (x 47-406,
    y 608-656) pour pouvoir y écrire le montant, jouer l'appui, puis
@@ -1838,8 +1845,11 @@ section.arch-section .arch-intro h2 {
   /* Sous 680px, le tableau garde 4 lignes - hauteur 26 + 4x36 - mais il
      ne se CONTENTE PAS de figer les quatre premières : sinon le paiement
      qu'on vient de voir aboutir sur le téléphone n'apparaîtrait jamais
-     dans la liste juste à côté. La 4e ligne fixe cède donc sa place à la
-     ligne fraîche, et une seule des r5..r8 est visible à la fois. */
+     dans la liste juste à côté. C'est la ligne la PLUS ANCIENNE (awa,
+     18 déc.) qui cède sa place à la ligne fraîche, comme dans une vraie
+     liste qui défile - et non la plus récente, ce qui revenait à exclure
+     justement ce qu'on venait de montrer. Une seule des r5..r8 est
+     visible à la fois. */
   .xpf-table { height: 170px; }
   .xpf-row--swap { display: none; }
   .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
