@@ -75,12 +75,21 @@ mois : au moment de chaque nouveau paiement, on regarde le volume déjà
 encaissé par ce workspace depuis le début du mois en cours (AVANT cette
 transaction - ne jamais appeler resolve_commission_rate/
 compute_application_fee_cents APRÈS avoir enregistré la transaction dont on
-calcule la commission, sous peine qu'elle se compte elle-même), on en
-déduit le palier, et on applique le taux de ce palier à la TOTALITÉ de cette
-transaction. Une transaction qui chevauche deux paliers reste donc au taux
-du palier où elle démarre - imprécision mineure et délibérément acceptée :
-Stripe ne permet pas de scinder un seul application_fee_amount/
-application_fee_percent en deux taux au sein d'une même transaction.
+calcule la commission, sous peine qu'elle se compte elle-même), puis on
+répartit ce paiement entre les paliers qu'il traverse.
+
+Une transaction qui chevauche deux paliers est donc SCINDÉE : la part sous
+le seuil reste au taux du palier courant, la part au-dessus passe au taux
+suivant. C'est ce que promet le premier paragraphe de ce module, et depuis
+le 2026-12-24 c'est aussi ce que fait le code (voir
+commission_by_tranches_cents). Auparavant un seul taux frappait la totalité,
+soit 5,00 $ de trop sur un paiement de 6 000 $ parti de zéro, l'écart
+croissant avec le montant et toujours en défaveur du marchand.
+
+Cela ne pose aucun problème à Stripe sur un application_fee_AMOUNT, qui est
+un montant absolu en centimes : peu importe comment il a été obtenu. La
+limite ne vaut que pour application_fee_PERCENT, seul format accepté sur un
+abonnement - voir ci-dessous.
 
 Limite connue sur la devise : les seuils de COMMISSION_TIERS sont en USD
 (cohérent avec Payment.amount pour un paiement par lien, TOUJOURS normalisé
@@ -217,18 +226,41 @@ def resolve_commission_rate(db: Session, workspace_id: str, now: datetime | None
     return rate
 
 
+def commission_by_tranches_cents(volume_before: Decimal, amount_cents: int) -> int:
+    """Commission en centimes pour un paiement de `amount_cents`, calculée
+    PAR TRANCHES sur un volume mensuel déjà encaissé de `volume_before`
+    (en USD, comme les seuils de COMMISSION_TIERS).
+
+    Seule la part du paiement qui dépasse un seuil profite du taux de ce
+    seuil, exactement comme les tranches d'impôt.
+
+    Fonction PURE, aucun accès base : c'est elle qui porte le barème, pour
+    qu'il reste testable sans monter un workspace."""
+    amount = Decimal(amount_cents) / 100
+    total = Decimal(0)
+    for index, (threshold, tier_rate) in enumerate(COMMISSION_TIERS):
+        upper = COMMISSION_TIERS[index + 1][0] if index + 1 < len(COMMISSION_TIERS) else None
+        lower = max(volume_before, threshold)
+        ceiling = volume_before + amount if upper is None else min(volume_before + amount, upper)
+        part = ceiling - lower
+        if part > 0:
+            total += part * tier_rate
+    return int(total * 100) + FIXED_FEE_CENTS
+
+
 def compute_application_fee_cents(db: Session, workspace_id: str, amount_cents: int, now: datetime | None = None) -> int:
     """Commission (en centimes) à poser comme application_fee_amount pour
     une transaction de `amount_cents` centimes émise par ce workspace :
-    pourcentage dégressif du palier courant + FIXED_FEE_CENTS.
-    Résout le taux AVANT tout enregistrement de cette transaction (voir
-    resolve_commission_rate).
+    barème PAR TRANCHES sur le volume du mois + FIXED_FEE_CENTS.
 
-    SEUL point de calcul des frais : tout appelant qui recomposerait
-    "montant x taux" à la main oublierait la part fixe. Voir la liste des
-    appelants dans le docstring du module."""
-    rate = resolve_commission_rate(db, workspace_id, now=now)
-    return int(Decimal(amount_cents) * rate) + FIXED_FEE_CENTS
+    Lit le volume AVANT tout enregistrement de cette transaction, sous peine
+    qu'elle se compte elle-même.
+
+    SEUL point de calcul des frais : un appelant qui recomposerait
+    "montant x taux" à la main oublierait la part fixe ET se tromperait de
+    barème, un paiement pouvant chevaucher deux paliers."""
+    volume_before = workspace_volume_this_month(db, workspace_id, now=now)
+    return commission_by_tranches_cents(volume_before, amount_cents)
 
 
 def commission_tiers_public() -> list[dict]:
