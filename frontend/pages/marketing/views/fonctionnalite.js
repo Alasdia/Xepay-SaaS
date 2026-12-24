@@ -103,7 +103,20 @@ export function render() {
 <section id="mode-de-paiement" class="feature-block alt reveal">
   <div class="feature-inner">
     <h2>Moyens de paiement</h2>
-    <p class="feature-desc">Carte bancaire, Apple Pay, Google Pay — et tout moyen que vous activez sur votre compte, depuis la sous-vue Moyens de paiement. Xepay ne restreint pas la liste : ce que Stripe propose à vos clients, vous le décidez.</p>
+    <p class="feature-desc">Xepay ne restreint pas la liste : ce que Stripe propose à vos clients, vous le décidez depuis la sous-vue Moyens de paiement de votre tableau de bord. Voici ceux que votre compte reconnaît.</p>
+    <div class="pm-logos">
+      <div class="pm-logo"><img src="/assets/carte.svg" alt="" loading="lazy"><span>Carte bancaire</span></div>
+      <div class="pm-logo"><img src="/assets/apple-pay.svg" alt="" loading="lazy"><span>Apple Pay</span></div>
+      <div class="pm-logo"><img src="/assets/google-pay.svg" alt="" loading="lazy"><span>Google Pay</span></div>
+      <div class="pm-logo"><img src="/assets/link.svg" alt="" loading="lazy"><span>Link</span></div>
+      <div class="pm-logo"><img src="/assets/cashapp.svg" alt="" loading="lazy"><span>Cash App Pay</span></div>
+      <div class="pm-logo"><img src="/assets/klarna-logo.svg" alt="" loading="lazy"><span>Klarna</span></div>
+      <div class="pm-logo"><img src="/assets/affirm.svg" alt="" loading="lazy"><span>Affirm</span></div>
+      <div class="pm-logo"><img src="/assets/ideal.svg" alt="" loading="lazy"><span>iDEAL</span></div>
+      <div class="pm-logo"><img src="/assets/bancontact.svg" alt="" loading="lazy"><span>Bancontact</span></div>
+      <div class="pm-logo"><img src="/assets/eps.svg" alt="" loading="lazy"><span>EPS</span></div>
+      <div class="pm-logo"><img src="/assets/blik-logo.svg" alt="" loading="lazy"><span>BLIK</span></div>
+    </div>
   </div>
 </section>
 
