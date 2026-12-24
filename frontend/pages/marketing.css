@@ -1927,29 +1927,33 @@ section.arch-section .arch-intro h2 {
 .xqt[data-xqt-filter="echec"] .xqt-row[data-xqt-st]:not([data-xqt-st="ko"]) { opacity: .18; }
 
 /* Les e-mails envoyés AU MARCHAND - les seuls dont parle le texte. */
-.xqt-mails { flex: 0 0 214px; display: flex; flex-direction: column; gap: 9px; }
-/* Le liseré gauche reprend la couleur du statut annoncé, comme la colonne
-   Statut du tableau : d'un coup d'œil on relie l'e-mail à sa ligne. La
-   couleur n'est pas seule porteuse de l'information - l'objet de l'e-mail
-   la dit en toutes lettres. */
-.xqt-mail { padding: 10px 13px; border-radius: 10px; border-left: 3px solid var(--border); background: #fff; box-shadow: 0 10px 22px -12px rgba(59,22,7,.5); opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
-/* En minuscules, comme l'eyebrow du dashboard : le capitale criait plus
-   fort que l'objet de l'e-mail, qui est l'information utile. */
-.xqt-mail-from { display: block; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--muted2); }
-.xqt-mail strong { display: flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--text); margin: 3px 0 2px; }
-/* La pastille est décorative : elle double le liseré, elle ne remplace
-   aucun texte. */
-.xqt-mail strong::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentcolor; }
-/* Le texte agrandi passe à la ligne plutôt que de déborder : la colonne
-   des e-mails est indépendante de la hauteur du tableau, donc une carte
-   sur deux lignes ne décale rien. */
-.xqt-mail-sub { font-size: 11.5px; line-height: 1.35; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.xqt-mail--ok { border-left-color: #15803d; }
-.xqt-mail--ok strong { color: #15803d; }
-.xqt-mail--rb { border-left-color: var(--gold-deep); }
-.xqt-mail--rb strong { color: var(--gold-deep); }
-.xqt-mail--ko { border-left-color: var(--red); }
-.xqt-mail--ko strong { color: var(--red); }
+.xqt-mails { flex: 0 0 218px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 14px 28px -14px rgba(59,22,7,.5); }
+/* Une seule surface au lieu de trois cartes : les messages sont séparés
+   par un filet, pas par du vide, et la boîte se lit comme un objet et non
+   comme trois décorations posées là. */
+.xqt-inbox-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; color: var(--muted2); }
+.xqt-inbox-head .xqt-logo { height: 13px; }
+/* Les messages s'insèrent EN HAUT de la liste et poussent les précédents
+   vers le bas, comme une boîte de réception qui reçoit. D'où l'ordre du
+   balisage - le plus récent d'abord - et la révélation à rebours, du plus
+   ancien au plus récent. La hauteur est fixe pour que le repli s'anime :
+   une transition vers auto ne s'anime pas. */
+.xqt-mail { display: grid; grid-template-columns: 7px 1fr; grid-template-areas: "mark obj" ". sub"; align-items: center; gap: 0 9px; height: 0; padding: 0 12px; overflow: hidden; border-top: 1px solid transparent; transition: height .4s cubic-bezier(.2,.8,.2,1), opacity .3s, padding .4s; opacity: 0; }
+.xqt-mail-mark { grid-area: mark; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-deep); }
+.xqt-mail-obj { grid-area: obj; font-size: 13px; font-weight: 700; color: var(--text); }
+.xqt-mail-sub { grid-area: sub; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xqt-mail-obj, .xqt-mail-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xqt[data-xqt-rows="4"] .xqt-mail--m1,
+.xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
+.xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
+  height: 54px; padding: 10px 12px; opacity: 1; border-top-color: var(--border);
+}
+/* Le message le plus récent est le seul encore "non lu" : sa pastille est
+   pleine, celles des précédents s'éteignent. Un seul accent de couleur
+   dans toute la boîte, et il porte une information. */
+.xqt[data-xqt-rows="5"] .xqt-mail--m1 .xqt-mail-mark,
+.xqt[data-xqt-rows="6"] .xqt-mail--m1 .xqt-mail-mark,
+.xqt[data-xqt-rows="6"] .xqt-mail--m2 .xqt-mail-mark { background: var(--border); }
 .xqt[data-xqt-rows="4"] .xqt-mail--m1,
 .xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
 .xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
@@ -1960,15 +1964,18 @@ section.arch-section .arch-intro h2 {
   .xqt-stage { padding: 24px 18px; gap: 14px; }
   .xqt-col-type { display: none; }
   .xqt-row { grid-template-columns: 1.5fr 1fr .9fr .7fr; }
-  .xqt-mails { flex-basis: 178px; }
+  .xqt-mails { flex-basis: 186px; }
 }
 @container (max-width: 680px) {
   /* Les e-mails passent sous le tableau : côte à côte ils tomberaient
      tous deux sous 90px de large. */
   .xqt-stage { flex-direction: column; padding: 20px 14px; }
   .xqt-dash { width: 100%; }
-  .xqt-mails { flex: none; width: 100%; flex-direction: row; }
-  .xqt-mail { flex: 1; }
+  /* Sous ce palier la boîte passe SOUS le tableau : sa hauteur devient
+     celle de la maquette, donc l'arrivée du premier message décalerait la
+     page. On réserve la place de l'en-tête et de l'unique message affiché
+     (31 px + 55 px) avant qu'il arrive. */
+  .xqt-mails { flex: none; width: 100%; min-height: 86px; }
   .xqt-mail--m2, .xqt-mail--m3 { display: none; }
   .xqt-col-pm { display: none; }
   /* Trois colonnes dans ~296 px : "Remboursé" et "33,00 USD" tiennent de
