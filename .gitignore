@@ -11,3 +11,4 @@ __pycache__/
 # suivi ; ni les captures ni l'aperçu généré ne doivent l'être.
 frontend/pages/maquettes/*
 !frontend/pages/maquettes/build-apercu.py
+!frontend/pages/maquettes/build-transactions.py

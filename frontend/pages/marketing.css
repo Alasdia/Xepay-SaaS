@@ -1792,7 +1792,7 @@ section.arch-section .arch-intro h2 {
    bord (PAYMENT_METHOD_ICONS dans spa/views/commerce.js). Hauteur fixe et
    largeur libre : les huit marques n'ont pas le même rapport (Visa est
    large et plat, Cash App carré), seule une hauteur commune les aligne. */
-.xpf-pm, .xqt-pm { height: 12px; width: auto; max-width: 30px; object-fit: contain; vertical-align: -2px; margin-right: 6px; }
+.xpf-pm { height: 12px; width: auto; max-width: 30px; object-fit: contain; vertical-align: -2px; margin-right: 6px; }
 
 /* Hauteur FIXE du tableau : 26px d'en-tête + 8 lignes de 36px. Les
    lignes r5 à r8 se révèlent dans cette hauteur déjà réservée, donc ni
@@ -1869,131 +1869,108 @@ section.arch-section .arch-intro h2 {
   .xpf *, .xpf *::before, .xpf *::after { animation: none !important; transition: none !important; }
 }
 
-/* ── MAQUETTE "SUIVEZ CHAQUE PAIEMENT" (vue Fonctionnalités) ──────────
-   Mêmes règles que la maquette Paiement en ligne : tout est préfixé
-   .xqt- et descend de .xqt, aucune variable nouvelle, repli par
-   container-type plutôt que par media query.
-   Deux états pilotés par marketing/txnFlow.js : data-xqt-rows compte les
-   lignes arrivées (3 au départ, puis 4, 5, 6) et data-xqt-filter porte
-   le filtre actif. L'état écrit dans le balisage - 6 lignes, filtre
-   "tous" - est celui qui s'affiche sans JavaScript. */
-.xqt { container-type: inline-size; margin-top: 26px; text-align: left; }
-@media (min-width: 1240px) { .xqt { margin-inline: -170px; } }
-.xqt * { box-sizing: border-box; min-width: 0; }
-.xqt-stage { display: flex; align-items: flex-start; gap: 20px; padding: 32px; border-radius: 16px; background: linear-gradient(205deg, #f7e6d6 0%, var(--gold-deep) 62%, #7c3907 100%); }
+/* >>> MAQUETTE TRANSACTIONS — généré par maquettes/build-transactions.py */
+/* ── MAQUETTE "SUIVEZ CHAQUE PAIEMENT" ──────────────────────────────
+   Un panneau, pas un appareil : pas de cadre d'ordinateur, pas de
+   téléphone, pas de fond orange. Le panneau est posé sur le fond clair
+   de la page avec une ombre large et douce.
+   Cuivre (--gold-deep) UNIQUEMENT sur le filtre actif et les liens. */
+.xtr { container-type: inline-size; font-family: var(--font-body); color: var(--text); }
+.xtr-panel { border-radius: 14px; background: var(--bg); box-shadow: 0 40px 80px -36px rgba(15,17,21,.28), 0 2px 6px rgba(15,17,21,.04); overflow: hidden; }
 
-.xqt-dash { flex: 1; padding: 16px 18px 12px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,.5); }
-.xqt-head { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
-.xqt-logo { height: 18px; width: auto; }
-.xqt-word { font-size: 15px; font-weight: 400; letter-spacing: -.03em; color: var(--gold-deep); }
-.xqt-title { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted2); }
+.xtr-top { display: flex; align-items: center; gap: 14px; padding: 18px 20px 14px; }
+.xtr-title { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.xtr-sub { font-size: 12.5px; color: var(--muted); }
+.xtr-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+/* "Actualiser" est une icône seule dans le produit, sans libellé. */
+.xtr-icbtn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--muted); }
+.xtr-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--text); }
+.xtr-btn svg, .xtr-icbtn svg { display: block; }
 
-/* Quatre filtres seulement : ce sont les KPI réels de la vue Paiements,
-   moins "Contestés" et "Non capturés" qui n'apportent rien au message.
-   Pas d'"En attente" : il n'existe pas sur cette vue. */
-.xqt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.xqt-chip { padding: 4px 10px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .25s, color .25s; }
-/* Une règle par filtre : le CSS ne sait pas comparer deux attributs entre
-   eux, et quatre paires explicites valent mieux qu'une classe posée en
-   JavaScript, qui ne laisserait rien de visible sans lui. */
-.xqt[data-xqt-filter="tous"] .xqt-chip[data-xqt-chip="tous"],
-.xqt[data-xqt-filter="reussis"] .xqt-chip[data-xqt-chip="reussis"],
-.xqt[data-xqt-filter="rembourses"] .xqt-chip[data-xqt-chip="rembourses"],
-.xqt[data-xqt-filter="echec"] .xqt-chip[data-xqt-chip="echec"] { background: var(--gold-deep); color: #fff; }
+.xtr-chips { display: flex; gap: 6px; padding: 0 20px 14px; flex-wrap: wrap; }
+.xtr-chip { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .25s, color .25s, border-color .25s; }
+.xtr-chip.is-on { background: var(--gold-deep); border-color: var(--gold-deep); color: #fff; }
 
-/* Hauteur figée sur six lignes : les arrivantes se révèlent dans une
-   place déjà réservée, donc rien ne bouge autour pendant le cycle. */
-.xqt-table { height: 242px; font-size: 11.5px; }
-.xqt-row { display: grid; grid-template-columns: 1.5fr 1fr .8fr .9fr .7fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; transition: opacity .3s, height .4s cubic-bezier(.2,.8,.2,1); }
-.xqt-row > * { overflow: hidden; text-overflow: ellipsis; }
-.xqt-row--head { height: 26px; border-top: 0; font-size: 10px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
-.xqt-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
-.xqt-st { font-weight: 700; }
-.xqt-st--ok { color: #15803d; }
-.xqt-st--rb { color: var(--gold-deep); }
-.xqt-st--ko { color: var(--red); }
+/* Hauteur FIGÉE : les lignes se révèlent dans une place déjà réservée,
+   et le filtre en retire sans que le panneau change de taille. */
+.xtr-scroll { height: 476px; overflow-x: auto; overflow-y: hidden; border-top: 1px solid var(--border); }
+.xtr-table { width: 100%; min-width: 1180px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+.xtr-table th, .xtr-table td { height: 37px; padding: 0 12px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg); }
+.xtr-table th:last-child, .xtr-table td:last-child { border-right: 0; }
+.xtr-table th { height: 32px; font-size: 10.5px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .05em; background: var(--bg-soft); }
+.xtr-num { text-align: right; font-variant-numeric: tabular-nums; }
+.xtr-table th.xtr-num { text-align: right; }
+.xtr-net { font-weight: 700; }
+.xtr-dat { color: var(--muted); }
+.xtr-moy img { height: 13px; width: auto; max-width: 26px; object-fit: contain; vertical-align: -2px; margin-right: 7px; }
+.xtr-mail { color: var(--gold-deep); font-weight: 600; }
+.xtr-dots { color: var(--muted2); letter-spacing: 1px; }
 
-/* Les trois lignes du haut arrivent une par une. Elles sont en tête du
-   tableau, donc la plus récente est toujours la première - comme dans le
-   produit. */
-.xqt-row--n1, .xqt-row--n2, .xqt-row--n3 { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
-.xqt[data-xqt-rows="4"] .xqt-row--n1,
-.xqt[data-xqt-rows="5"] .xqt-row--n1, .xqt[data-xqt-rows="5"] .xqt-row--n2,
-.xqt[data-xqt-rows="6"] .xqt-row--n1, .xqt[data-xqt-rows="6"] .xqt-row--n2, .xqt[data-xqt-rows="6"] .xqt-row--n3 {
-  height: 36px; opacity: 1; border-top-color: var(--border);
-}
-/* Chaque filtre cible son statut. Les lignes écartées s'effacent sans
-   quitter la grille : la hauteur du tableau ne bouge pas, et on voit
-   d'où elles reviennent quand le filtre retombe sur "Tous". Les lignes
-   qui ne sont pas encore arrivées n'ont pas à être filtrées - elles sont
-   déjà repliées, d'où le :not() sur leur hauteur nulle. */
-.xqt[data-xqt-filter="reussis"] .xqt-row[data-xqt-st]:not([data-xqt-st="ok"]),
-.xqt[data-xqt-filter="rembourses"] .xqt-row[data-xqt-st]:not([data-xqt-st="rb"]),
-.xqt[data-xqt-filter="echec"] .xqt-row[data-xqt-st]:not([data-xqt-st="ko"]) { opacity: .18; }
+/* Client figée à gauche, Statut et Actions figées à droite. L'ombre ne
+   vit que sur leur bord intérieur, pour qu'on voie le milieu passer
+   dessous. Les en-têtes se figent aux mêmes positions. */
+.xtr-table th.xtr-cli, .xtr-table td.xtr-cli { position: sticky; left: 0; z-index: 2; box-shadow: 10px 0 10px -10px rgba(15,17,21,.22); }
+.xtr-table th.xtr-st,  .xtr-table td.xtr-st  { position: sticky; right: 54px; z-index: 2; box-shadow: -10px 0 10px -10px rgba(15,17,21,.22); }
+.xtr-table th.xtr-act, .xtr-table td.xtr-act { position: sticky; right: 0; z-index: 2; width: 54px; min-width: 54px; text-align: center; padding: 0; }
+.xtr-table th.xtr-cli, .xtr-table th.xtr-st, .xtr-table th.xtr-act { z-index: 3; }
 
-/* Les e-mails envoyés AU MARCHAND - les seuls dont parle le texte. */
-.xqt-mails { flex: 0 0 218px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 14px 28px -14px rgba(59,22,7,.5); }
-/* Une seule surface au lieu de trois cartes : les messages sont séparés
-   par un filet, pas par du vide, et la boîte se lit comme un objet et non
-   comme trois décorations posées là. */
-.xqt-inbox-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; color: var(--muted2); }
-.xqt-inbox-head .xqt-logo { height: 13px; }
-/* Les messages s'insèrent EN HAUT de la liste et poussent les précédents
-   vers le bas, comme une boîte de réception qui reçoit. D'où l'ordre du
-   balisage - le plus récent d'abord - et la révélation à rebours, du plus
-   ancien au plus récent. La hauteur est fixe pour que le repli s'anime :
-   une transition vers auto ne s'anime pas. */
-.xqt-mail { display: grid; grid-template-columns: 7px 1fr; grid-template-areas: "mark obj" ". sub"; align-items: center; gap: 0 9px; height: 0; padding: 0 12px; overflow: hidden; border-top: 1px solid transparent; transition: height .4s cubic-bezier(.2,.8,.2,1), opacity .3s, padding .4s; opacity: 0; }
-.xqt-mail-mark { grid-area: mark; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-deep); }
-.xqt-mail-obj { grid-area: obj; font-size: 13px; font-weight: 700; color: var(--text); }
-.xqt-mail-sub { grid-area: sub; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.xqt-mail-obj, .xqt-mail-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xqt[data-xqt-rows="4"] .xqt-mail--m1,
-.xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
-.xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
-  height: 54px; padding: 10px 12px; opacity: 1; border-top-color: var(--border);
-}
-/* Le message le plus récent est le seul encore "non lu" : sa pastille est
-   pleine, celles des précédents s'éteignent. Un seul accent de couleur
-   dans toute la boîte, et il porte une information. */
-.xqt[data-xqt-rows="5"] .xqt-mail--m1 .xqt-mail-mark,
-.xqt[data-xqt-rows="6"] .xqt-mail--m1 .xqt-mail-mark,
-.xqt[data-xqt-rows="6"] .xqt-mail--m2 .xqt-mail-mark { background: var(--border); }
-.xqt[data-xqt-rows="4"] .xqt-mail--m1,
-.xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
-.xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
-  opacity: 1; transform: translateY(0);
-}
+.xtr-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.xtr-pill--ok { background: #e8f6ec; color: #15803d; }
+.xtr-pill--wa { background: #fdf2dc; color: #a16207; }
+.xtr-pill--ko { background: #fdeaea; color: var(--red); }
 
-@container (max-width: 900px) {
-  .xqt-stage { padding: 24px 18px; gap: 14px; }
-  .xqt-col-type { display: none; }
-  .xqt-row { grid-template-columns: 1.5fr 1fr .9fr .7fr; }
-  .xqt-mails { flex-basis: 186px; }
-}
-@container (max-width: 680px) {
-  /* Les e-mails passent sous le tableau : côte à côte ils tomberaient
-     tous deux sous 90px de large. */
-  .xqt-stage { flex-direction: column; padding: 20px 14px; }
-  .xqt-dash { width: 100%; }
-  /* Sous ce palier la boîte passe SOUS le tableau : sa hauteur devient
-     celle de la maquette, donc l'arrivée du premier message décalerait la
-     page. On réserve la place de l'en-tête et de l'unique message affiché
-     (31 px + 55 px) avant qu'il arrive. */
-  .xqt-mails { flex: none; width: 100%; min-height: 86px; }
-  .xqt-mail--m2, .xqt-mail--m3 { display: none; }
-  .xqt-col-pm { display: none; }
-  /* Trois colonnes dans ~296 px : "Remboursé" et "33,00 USD" tiennent de
-     justesse à 11,5 px, pas du tout si la police du système est plus
-     large. On descend d'un cran plutôt que de tronquer les statuts. */
-  .xqt-table { font-size: 10.5px; }
-  .xqt-row { grid-template-columns: 1.6fr 1fr .85fr; }
-  /* Les quatre chips restent affichés : à trois, le filtre actif pouvait
-     être celui qu'on avait masqué, et la maquette semblait ne rien faire.
-     Ils passent sur deux lignes, d'où le flex-wrap déjà en place. */
-  .xqt-chip { padding: 4px 8px; font-size: 10.5px; }
+/* État de départ = tableau complet. Le module pose .is-anim pour jouer,
+   donc sans JavaScript, ou en animations réduites, les douze lignes sont
+   là, filtre sur "Tous". */
+.xtr.is-anim tbody tr { opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .3s; }
+.xtr[data-xtr-rows="1"] tbody tr:nth-child(-n+1) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="2"] tbody tr:nth-child(-n+2) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="3"] tbody tr:nth-child(-n+3) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="4"] tbody tr:nth-child(-n+4) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="5"] tbody tr:nth-child(-n+5) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="6"] tbody tr:nth-child(-n+6) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="7"] tbody tr:nth-child(-n+7) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="8"] tbody tr:nth-child(-n+8) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="9"] tbody tr:nth-child(-n+9) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="10"] tbody tr:nth-child(-n+10) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="11"] tbody tr:nth-child(-n+11) { opacity: 1; transform: none; }
+.xtr[data-xtr-rows="12"] tbody tr:nth-child(-n+12) { opacity: 1; transform: none; }
+.xtr tbody tr[hidden] { display: none; }
+
+/* Le curseur de la démonstration. Il ne sert qu'à montrer le clic. */
+.xtr-cursor { position: absolute; top: 0; left: 0; width: 17px; height: 17px; margin: -2px 0 0 -2px; opacity: 0; pointer-events: none; z-index: 20; transition: transform .55s cubic-bezier(.3,.7,.2,1), opacity .25s; }
+.xtr-cursor::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--gold-deep); opacity: 0; transform: scale(.4); }
+.xtr-cursor.is-click::after { animation: xtr-ping .45s ease-out; }
+@keyframes xtr-ping { from { opacity: .55; transform: scale(.4); } to { opacity: 0; transform: scale(1.1); } }
+.xtr-stagewrap { position: relative; }
+
+@container (max-width: 560px) {
+  /* 360 px : Client et Statut restent visibles, le milieu défile au
+     doigt. Le panneau ne déborde jamais - c'est .xtr-scroll qui défile,
+     pas la page. */
+  .xtr-top { flex-wrap: wrap; padding: 14px 14px 10px; }
+  .xtr-title { font-size: 15px; }
+  .xtr-sub { display: none; }
+  .xtr-chips { padding: 0 14px 12px; }
+  .xtr-chip { padding: 4px 9px; font-size: 11px; }
+  .xtr-scroll { height: 452px; -webkit-overflow-scrolling: touch; }
+  .xtr-table { font-size: 11.5px; }
+  .xtr-table th, .xtr-table td { padding: 0 9px; }
+  .xtr-table th.xtr-st, .xtr-table td.xtr-st { right: 0; }
+  /* Actions sort du champ : à 360 px, trois colonnes figées ne laissent
+     plus rien à faire défiler au milieu. */
+  .xtr-table th.xtr-act, .xtr-table td.xtr-act { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xqt *, .xqt *::before, .xqt *::after { animation: none !important; transition: none !important; }
+  .xtr *, .xtr *::before, .xtr *::after { animation: none !important; transition: none !important; }
 }
+
+/* Dans la vue, la maquette est enfermée dans .feature-inner (760 px). Au
+   delà de 1240 px de fenêtre elle déborde de 170 px de chaque côté, comme
+   les maquettes voisines : douze colonnes denses n'ont rien à faire dans
+   760 px. En dessous, le panneau prend la largeur disponible et c'est le
+   tableau qui défile. */
+.xtr { margin-top: 26px; text-align: left; }
+@media (min-width: 1240px) { .xtr { margin-inline: -170px; } }
+/* <<< MAQUETTE TRANSACTIONS */
