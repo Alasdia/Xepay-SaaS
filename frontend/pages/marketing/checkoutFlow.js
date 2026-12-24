@@ -44,6 +44,7 @@ export function mountCheckoutFlow(root = document) {
   const fields = ["card", "exp", "cvc"].map((k) => scene.querySelector(`[data-xpf-f="${k}"]`));
   const VALUES = ["4242 4242 4242 4242", "05 / 29", "123"];
   const payBtn = scene.querySelector("[data-xpf-paybtn]");
+  const okAmount = scene.querySelector("[data-xpf-ok-amount]");
 
   function setRows(n) {
     rows = n;
@@ -113,6 +114,9 @@ export function mountCheckoutFlow(root = document) {
       if (stopped()) return;
 
       scene.dataset.xpfStep = "paid";
+      // La confirmation reprend le montant du paiement qui vient d'être
+      // joué, et non une valeur figée dans le balisage.
+      if (okAmount && montant) okAmount.textContent = montant;
       await wait(800);
       if (stopped()) return;
       scene.dataset.xpfStep = "done";
@@ -134,7 +138,7 @@ export function mountCheckoutFlow(root = document) {
       if (visible) play();
       else runId++;
     },
-    { threshold: 0.3 }
+    { threshold: 0.15 }
   );
   observer.observe(scene);
 

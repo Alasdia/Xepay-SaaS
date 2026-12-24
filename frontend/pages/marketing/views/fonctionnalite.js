@@ -139,7 +139,7 @@ export function render() {
             <div class="xpf-face xpf-face--ok">
               <span class="xpf-ok-mark">&#10003;</span>
               <div class="xpf-ok-title">Paiement réussi</div>
-              <div class="xpf-ok-sub">39,00 USD</div>
+              <div class="xpf-ok-sub" data-xpf-ok-amount>18,00 USD</div>
             </div>
           </div>
         </div>
