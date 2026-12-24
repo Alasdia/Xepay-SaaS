@@ -397,6 +397,46 @@
       <li>Vue détaillée par paiement et par retrait</li>
       <li>Emails à l'encaissement, à l'échec, au remboursement, au retrait</li>
     </ul>
+    <!-- Illustration marketing : clients et montants fictifs
+         (example.com), interface simplifiée, temps condensé. L'état posé
+         ici est l'état FINAL - c'est lui qui s'affiche sans JavaScript et
+         sous prefers-reduced-motion. Animation : marketing/txnFlow.js.
+         Les libellés sont ceux du produit : la colonne Statut dit "Payé",
+         "Remboursé", "Échoué" (statusMap, spa/views/transactions.js) et
+         les filtres sont les KPI réels de la vue Paiements - sans "En
+         attente", qui n'y figure pas. -->
+    <div class="xqt" data-xqt-scene data-xqt-rows="6" data-xqt-filter="tous" role="img"
+         aria-label="Trois paiements arrivent l'un après l'autre dans le tableau de bord Xepay, chacun accompagné d'un e-mail au marchand, puis la liste est filtrée sur les paiements réussis.">
+      <div class="xqt-stage">
+        <div class="xqt-dash">
+          <div class="xqt-head">
+            <img class="xqt-logo" src="/assets/xepay-logo-full.png" alt="">
+            <span class="xqt-word">xepay</span>
+            <span class="xqt-title">Paiements</span>
+          </div>
+          <div class="xqt-chips">
+            <span class="xqt-chip" data-xqt-chip="tous">Tous</span>
+            <span class="xqt-chip" data-xqt-chip="reussis">Réussis</span>
+            <span class="xqt-chip" data-xqt-chip="rembourses">Remboursés</span>
+            <span class="xqt-chip" data-xqt-chip="echec">En échec</span>
+          </div>
+          <div class="xqt-table">
+            <div class="xqt-row xqt-row--head"><span>Client</span><span class="xqt-col-pm">Moyen</span><span class="xqt-col-type">Type</span><span>Montant</span><span>Statut</span></div>
+        <div class="xqt-row xqt-row--n3" data-xqt-ok="1"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row xqt-row--n2" data-xqt-ok="0"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
+        <div class="xqt-row xqt-row--n1" data-xqt-ok="1"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-ok="1"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-ok="0"><span>ines@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">33,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
+        <div class="xqt-row" data-xqt-ok="1"><span>omar@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">34,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+          </div>
+        </div>
+        <div class="xqt-mails">
+        <div class="xqt-mail xqt-mail--m3"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement reçu</strong><span class="xqt-mail-sub">120,00 USD · fatou@example.com</span></div>
+        <div class="xqt-mail xqt-mail--m2"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement échoué</strong><span class="xqt-mail-sub">72,00 EUR · yao@example.com</span></div>
+        <div class="xqt-mail xqt-mail--m1"><span class="xqt-mail-from">Xepay · e-mail</span><strong>Paiement reçu</strong><span class="xqt-mail-sub">58,00 USD · awa@example.com</span></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
