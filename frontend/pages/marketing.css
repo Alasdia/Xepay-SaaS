@@ -1834,10 +1834,19 @@ section.arch-section .arch-intro h2 {
   .xpf-kpi:last-child { display: none; }
   .xpf-col-pm { display: none; }
   .xpf-row { grid-template-columns: 1.6fr 1fr .7fr; }
-  /* Sous 680px, on fige à 4 lignes : le cycle continue mais r5..r8
-     restent hors rendu, et la hauteur tombe à 26 + 4x36. */
+  /* Sous 680px, le tableau garde 4 lignes - hauteur 26 + 4x36 - mais il
+     ne se CONTENTE PAS de figer les quatre premières : sinon le paiement
+     qu'on vient de voir aboutir sur le téléphone n'apparaîtrait jamais
+     dans la liste juste à côté. La 4e ligne fixe cède donc sa place à la
+     ligne fraîche, et une seule des r5..r8 est visible à la fois. */
   .xpf-table { height: 170px; }
+  .xpf-row--swap { display: none; }
   .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
+  .xpf[data-xpf-rows="4"] .xpf-row--swap,
+  .xpf[data-xpf-rows="5"] .xpf-row--r5,
+  .xpf[data-xpf-rows="6"] .xpf-row--r6,
+  .xpf[data-xpf-rows="7"] .xpf-row--r7,
+  .xpf[data-xpf-rows="8"] .xpf-row--r8 { display: grid; }
 }
 
 @media (prefers-reduced-motion: reduce) {
