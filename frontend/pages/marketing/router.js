@@ -46,7 +46,7 @@ const SEO = {
   "/carrieres": { title: "Carrières | Xepay", description: "Découvrez les opportunités pour rejoindre Alasdia Technologies LLC, l'entreprise derrière Xepay." },
   "/blog": { title: "Blog | Xepay", description: "Contenus à venir sur les paiements internationaux, la zone UEMOA et les coulisses de Xepay." },
   "/presse": { title: "Presse et kit média | Xepay", description: "Ressources presse Xepay : présentation de la plateforme, contact presse et kit média pour les journalistes et créateurs de contenu." },
-  "/statut": { title: "Statut de la plateforme | Xepay", description: "Disponibilité en temps réel des services Xepay : API, dashboard et paiements." }
+  "/statut": { title: "Statut de la plateforme | Xepay", description: "Comment rester informé de la disponibilité des services Xepay : API, dashboard et paiements." }
 };
 
 function updateSeo(path) {
