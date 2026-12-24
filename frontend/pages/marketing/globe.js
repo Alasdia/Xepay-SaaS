@@ -1,6 +1,26 @@
 // Globe animé de la section "Le monde paie." sur l'accueil.
-// Canvas 2D (aucune dépendance), sphère de points Fibonacci filtrés sur des
-// continents approximatifs, arcs de paiement vers l'Afrique de l'Ouest.
+//
+// Canvas 2D, aucune dépendance. Trois choix de rendu méritent d'être dits :
+//
+// 1. Les terres ne sont plus une grille (spirale de Fibonacci) mais une
+//    POUSSIÈRE : échantillonnage aléatoire par rejet sur la sphère, gardé
+//    quand le point tombe sur un polygone de continent. La répartition est
+//    donc irrégulière par construction, et un léger bruit déplace chaque
+//    point retenu, ce qui diffuse les côtes sans qu'aucun contour ne soit
+//    dessiné.
+//
+// 2. Les points sont écrits directement dans un ImageData, pas tracés en
+//    arc() un par un. À 18 000 points, 18 000 beginPath/arc/fill par image
+//    ne tiennent pas 60 im/s ; un tampon de pixels est en O(n) sans le
+//    moindre changement d'état du contexte. Le tampon est en Uint8ClampedArray,
+//    donc l'accumulation additive des points qui se superposent est bornée à
+//    255 par le type lui-même - c'est ce qui donne la densité lumineuse des
+//    zones serrées et du bord supérieur.
+//
+// 3. La densité de pixels est plafonnée à 1,5 pour ce canvas. Le globe fait
+//    70 % de 1240 px, soit 868 px : à dpr 2 le tampon ferait 3,0 Mpx et le
+//    putImageData par image deviendrait le poste le plus cher du rendu. Une
+//    poussière douce ne perd rien à 1,5, contrairement à du texte.
 
 const TAU = Math.PI * 2;
 const toRad = (deg) => (deg * Math.PI) / 180;
@@ -62,24 +82,27 @@ function pointInPolygon(lon, lat, poly) {
   return inside;
 }
 
-function isLand(lon, lat) {
-  return LANDMASSES.some((poly) => pointInPolygon(lon, lat, poly));
-}
-
-function fibonacciLandPoints(count) {
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  const points = [];
-  for (let i = 0; i < count; i++) {
-    const y = 1 - (i / (count - 1)) * 2;
-    const theta = golden * i;
-    const radius = Math.sqrt(Math.max(0, 1 - y * y));
-    const x = Math.cos(theta) * radius;
-    const z = Math.sin(theta) * radius;
-    const lat = (Math.asin(y) * 180) / Math.PI;
-    const lon = (Math.atan2(z, x) * 180) / Math.PI;
-    if (isLand(lon, lat)) points.push({ lat, lon });
+// Boîte englobante par polygone. L'échantillonnage par rejet teste des
+// dizaines de milliers de points candidats : sans ce pré-filtre, chacun
+// serait confronté aux 13 polygones et à leurs ~35 sommets. La boîte élimine
+// la quasi-totalité des polygones en deux comparaisons.
+const LAND_BOXES = LANDMASSES.map((poly) => {
+  let lonMin = Infinity, lonMax = -Infinity, latMin = Infinity, latMax = -Infinity;
+  for (const [lon, lat] of poly) {
+    if (lon < lonMin) lonMin = lon;
+    if (lon > lonMax) lonMax = lon;
+    if (lat < latMin) latMin = lat;
+    if (lat > latMax) latMax = lat;
   }
-  return points;
+  return { poly, lonMin, lonMax, latMin, latMax };
+});
+
+function isLandFast(lon, lat) {
+  for (const b of LAND_BOXES) {
+    if (lon < b.lonMin || lon > b.lonMax || lat < b.latMin || lat > b.latMax) continue;
+    if (pointInPolygon(lon, lat, b.poly)) return true;
+  }
+  return false;
 }
 
 function latLonToVec3(lat, lon) {
@@ -113,24 +136,25 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function mixRgb(a, b, t) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
 function rgba([r, g, b], a) {
   return `rgba(${r | 0},${g | 0},${b | 0},${a})`;
 }
 
-// Lumière fixe (en espace caméra, après rotation) : donne un vrai
-// terminator jour/nuit sur le globe plutôt qu'un simple fondu par
-// profondeur caméra — c'est ça qui manquait de réalisme.
-function normalize3([x, y, z]) {
-  const len = Math.sqrt(x * x + y * y + z * z) || 1;
-  return [x / len, y / len, z / len];
+// Bruit de valeur bon marché sur une maille de 6°, pour que la densité de la
+// poussière varie d'une région à l'autre au lieu d'être uniforme.
+function densityNoise(lon, lat) {
+  const i = Math.floor((lon + 180) / 6);
+  const j = Math.floor((lat + 90) / 6);
+  let h = i * 374761393 + j * 668265263;
+  h = (h ^ (h >> 13)) * 1274126177;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967295;
 }
-const LIGHT = normalize3([0.45, 0.55, 0.75]);
 
-// Villes et montants de démonstration pour les arcs de paiement — pas de données réelles.
+// Normale réduite centrée, pour déplacer légèrement un point retenu.
+function jitter(amp) {
+  return (Math.random() + Math.random() + Math.random() - 1.5) * amp;
+}
+
 const DESTINATIONS = {
   abidjan: { lat: 5.3, lon: -4.0 },
   dakar: { lat: 14.7, lon: -17.4 },
@@ -141,7 +165,8 @@ const DESTINATIONS = {
   niamey: { lat: 13.51, lon: 2.13 },
 };
 
-// Icônes réelles (/assets) pour les étiquettes de montant, cyclées par arc.
+// Icônes réelles (/assets), toutes présentes dans paymentMethodIcon() du
+// produit : aucun moyen de paiement qui ne soit réellement accepté.
 const PAYMENT_METHODS = ["visa", "mastercard", "apple-pay", "google-pay", "cashapp"];
 
 // Le monde entier paie (origines USD + EUR, tous continents), l'Afrique de
@@ -205,24 +230,122 @@ const ARC_AMOUNTS = [
 
 const DESTINATION_LIST = Object.values(DESTINATIONS);
 
-const ARC_ROUTES = ORIGINS.map((origin, i) => {
-  const amount = ARC_AMOUNTS[i % ARC_AMOUNTS.length];
-  const symbol = origin.currency === "EUR" ? "€" : "$";
-  return {
-    lat: origin.lat,
-    lon: origin.lon,
-    to: DESTINATION_LIST[i % DESTINATION_LIST.length],
-    amount: `${symbol}${amount} ${origin.currency}`,
-  };
-});
+const ARC_ROUTES = ORIGINS.map((origin, i) => ({
+  lat: origin.lat,
+  lon: origin.lon,
+  to: DESTINATION_LIST[i % DESTINATION_LIST.length],
+  // "890 USD", jamais "$890 USD" : le symbole et le code disaient deux fois
+  // la même chose.
+  amount: `${ARC_AMOUNTS[i % ARC_AMOUNTS.length]} ${origin.currency}`,
+}));
 
-const CENTER_LON = -6;
-const CENTER_LAT = 10;
-const DRAW_MS = 1400;
-const HOLD_MS = 500;
-const FADE_MS = 650;
-const SPAWN_MS = 260;
-const MAX_CONCURRENT_ARCS = 12;
+// Point de vue. Il ne vise PAS l'Afrique de l'Ouest : viser 10 N / 6 O la
+// placerait au centre du disque, donc à 62 % / 74 % de la partie réellement
+// affichée, puisque le globe déborde à droite et en bas. Le point de vue est
+// décalé pour qu'elle remonte vers le centre du visible, sans toucher au
+// cadrage que le brief fixe.
+const CENTER_LON = 4;
+const CENTER_LAT = -8;
+
+// Balancement, pas de tour complet : l'Afrique de l'Ouest ne doit jamais
+// passer derrière.
+const SWING_LON = 25;
+const SWING_LAT = 4;
+const SWING_LON_MS = 15000;
+const SWING_LAT_MS = 11000;
+
+const DRAW_MS = 2600;
+const HOLD_MS = 700;
+const FADE_MS = 900;
+const SPAWN_MS = 1100;
+const MAX_CONCURRENT_ARCS = 3;
+
+// Budgets de points. Le brief demande 15 000 à 20 000 sur ordinateur et
+// 6 000 au maximum sur mobile.
+const BUDGETS = {
+  desktop: { land: 20000, ocean: 2200, halo: 1300 },
+  mobile: { land: 6000, ocean: 900, halo: 420 },
+};
+
+// putImageData coûte 10,4 ms pour 1302x1302 sur un Iris Plus 645, contre
+// 1,25 ms pour la boucle de 18 000 points : c'est le téléversement du tampon
+// qui fixe la cadence, pas le calcul. On borne donc le tampon en NOMBRE DE
+// PIXELS plutôt qu'en densité, ce qui donne du 1,0 au grand globe de bureau
+// et du 1,5 au petit globe mobile, au lieu d'un compromis unique.
+const DUST_BUDGET = 700000;
+const DUST_DPR_MIN = 1;
+const DUST_DPR_MAX = 1.5;
+
+// Tirage uniforme sur la sphère : z uniforme puis longitude uniforme. Tirer
+// la latitude uniformément entasserait les points aux pôles.
+function randomLatLon() {
+  const z = 1 - 2 * Math.random();
+  const lat = (Math.asin(z) * 180) / Math.PI;
+  const lon = 360 * Math.random() - 180;
+  return [lon, lat];
+}
+
+function buildLandDust(count) {
+  const pts = [];
+  // Les terres couvrent moins du tiers de la sphère et les polygones sont
+  // simplifiés : il faut compter environ quatre tirages par point retenu.
+  const maxTries = count * 18;
+  for (let t = 0; t < maxTries && pts.length < count; t++) {
+    const [lon, lat] = randomLatLon();
+    if (!isLandFast(lon, lat)) continue;
+    // Densité irrégulière d'une région à l'autre.
+    if (densityNoise(lon, lat) < 0.16) continue;
+    // Le déplacement fait baver les côtes : un point tout au bord sort
+    // parfois de la terre, ce qui diffuse le trait sans qu'aucun contour ne
+    // soit tracé.
+    const jLat = lat + jitter(0.85);
+    const jLon = lon + jitter(0.85 / Math.max(0.2, Math.cos(toRad(lat))));
+    pts.push({
+      vec: latLonToVec3(jLat, jLon),
+      size: 0.8 + Math.random() * 0.8,
+      alpha: 0.42 + Math.random() * 0.46,
+    });
+  }
+  return pts;
+}
+
+function buildOceanDust(count) {
+  const pts = [];
+  const maxTries = count * 6;
+  for (let t = 0; t < maxTries && pts.length < count; t++) {
+    const [lon, lat] = randomLatLon();
+    if (isLandFast(lon, lat)) continue;
+    pts.push({
+      vec: latLonToVec3(lat === 0 ? 0.01 : lat, lon),
+      size: 0.8 + Math.random() * 0.3,
+      alpha: 0.07 + Math.random() * 0.09,
+    });
+  }
+  return pts;
+}
+
+// Poussière du bord supérieur. Elle vit en coordonnées ÉCRAN, pas sur la
+// sphère : l'effet de lumière doit rester en haut quel que soit le
+// balancement, donc ces points ne tournent pas avec le globe.
+function buildHalo(count) {
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    // Arc du haut, d'un bord à l'autre en passant par le sommet.
+    const a = (Math.random() - 0.5) * toRad(190);
+    // Bande large sous le limbe, et non un anneau fin : un anneau se lirait
+    // comme un trait de contour, ce que le brief exclut.
+    const r = 1 - Math.pow(Math.random(), 1.5) * 0.3;
+    // Au plus fort au sommet, éteint sur les côtés.
+    const versLeHaut = Math.max(0, Math.cos(a * 0.95));
+    pts.push({
+      x: Math.sin(a) * r,
+      y: -Math.cos(a) * r,
+      size: 0.8 + Math.random() * 0.6,
+      alpha: (0.05 + Math.random() * 0.17) * versLeHaut,
+    });
+  }
+  return pts;
+}
 
 export function mountGlobe(root) {
   const canvas = root.querySelector(".globe-canvas");
@@ -230,85 +353,122 @@ export function mountGlobe(root) {
   if (!canvas || !labelsEl) return () => {};
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Même borne que la bascule de disposition dans la feuille de style.
+  const mqMobile = window.matchMedia("(max-width: 960px)");
+  const dustCanvas = root.querySelector(".globe-dust");
+  if (!dustCanvas) return () => {};
   const ctx = canvas.getContext("2d");
-  const rootStyles = getComputedStyle(document.documentElement);
-  const colorDeep = hexToRgb(rootStyles.getPropertyValue("--gold-deep").trim() || "#b45309");
-  const colorGold = hexToRgb(rootStyles.getPropertyValue("--gold").trim() || "#f59e0b");
-  const colorLight = hexToRgb(rootStyles.getPropertyValue("--gold-light").trim() || "#fbbf24");
+  const dctx = dustCanvas.getContext("2d");
+  const css = getComputedStyle(document.documentElement);
+  const pick = (name, fallback) => hexToRgb(css.getPropertyValue(name).trim() || fallback);
+  // Dégradé vertical continu : abricot en haut, cuivre au milieu,
+  // brun-argile en bas. Trois variables du projet, aucune couleur inventée.
+  const ABRICOT = pick("--gold-light", "#fbbf24");
+  const CUIVRE = pick("--gold-deep", "#b45309");
+  const ARGILE = pick("--clay", "#6d3410");
+  const OR = pick("--gold", "#f59e0b");
 
-  const landPoints = fibonacciLandPoints(9500).map((p) => ({ ...p, vec: latLonToVec3(p.lat, p.lon) }));
+  let land = [];
+  let ocean = [];
+  let halo = [];
+  let profil = "";
 
-  function createLabel(methodIndex) {
-    const method = PAYMENT_METHODS[methodIndex % PAYMENT_METHODS.length];
-    const el = document.createElement("div");
-    el.className = "globe-label";
-    el.innerHTML = `<img src="/assets/${method}.svg" alt="" class="globe-label-icon"><span class="globe-label-amount"></span>`;
-    el.style.opacity = "0";
-    labelsEl.appendChild(el);
-    return { el, amountEl: el.querySelector(".globe-label-amount") };
+  function buildDust(next) {
+    if (next === profil) return;
+    profil = next;
+    const b = BUDGETS[next];
+    land = buildLandDust(b.land);
+    ocean = buildOceanDust(b.ocean);
+    halo = buildHalo(b.halo);
   }
 
-  let cssWidth = 0;
-  let cssHeight = 0;
-  let cx = 0;
-  let cy = 0;
-  let radius = 0;
+  let rafId = null, running = false;
+  // renderFrame() lit une quinzaine de variables déclarées plus bas. Les
+  // `let` ont une zone morte temporelle : y toucher depuis le premier
+  // resize() lève une ReferenceError, avalée par l'observateur. En mode
+  // normal la boucle redessinait aussitôt et masquait la panne ; en
+  // animations réduites, il n'y a pas de boucle et le globe restait vide.
+  let pret = false;
+  let cssWidth = 0, cssHeight = 0, dpr = 1, ddpr = 1;
+  let bw = 0, bh = 0, img = null, data = null;
+  let cxDev = 0, cyDev = 0, radiusDev = 0;
+  let cxCss = 0, cyCss = 0, radiusCss = 0;
+  // Décalage du canvas dans le conteneur d'étiquettes : celui-ci couvre
+  // toute la section, pour qu'une étiquette ne soit jamais coupée par le
+  // cadre du globe (qui, lui, déborde volontairement).
+  let offX = 0, offY = 0, labW = 0, labH = 0, labMinX = 4;
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     cssWidth = rect.width;
     cssHeight = rect.height;
-    cx = cssWidth / 2;
-    cy = cssHeight / 2;
-    radius = Math.min(cssWidth, cssHeight) / 2 * 0.86;
-    const dpr = window.devicePixelRatio || 1;
+    dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Densité du tampon de poussière, déduite du budget de pixels.
+    const vise = Math.sqrt(DUST_BUDGET / Math.max(1, cssWidth * cssHeight));
+    ddpr = Math.max(DUST_DPR_MIN, Math.min(DUST_DPR_MAX, Math.min(dpr, vise)));
+    dustCanvas.width = bw = Math.round(cssWidth * ddpr);
+    dustCanvas.height = bh = Math.round(cssHeight * ddpr);
+    img = dctx.createImageData(bw, bh);
+    data = img.data;
+    cxCss = cssWidth / 2;
+    cyCss = cssHeight / 2;
+    // Le cadre EST la sphère : les pourcentages de la feuille de style
+    // décrivent donc directement le diamètre voulu, sans facteur caché.
+    radiusCss = Math.min(cssWidth, cssHeight) / 2;
+    cxDev = cxCss * ddpr;
+    cyDev = cyCss * ddpr;
+    radiusDev = radiusCss * ddpr;
+
+    const lrect = labelsEl.getBoundingClientRect();
+    offX = rect.left - lrect.left;
+    offY = rect.top - lrect.top;
+    labW = lrect.width;
+    labH = lrect.height;
+    // Le texte occupe la moitié gauche : sur ordinateur, aucune étiquette
+    // ne descend sous 46 % de la largeur, donc aucune ne le recouvre.
+    labMinX = mqMobile.matches ? 4 : labW * 0.46;
+
+    buildDust(mqMobile.matches ? "mobile" : "desktop");
+
+    // Sans boucle en cours (animations réduites, ou globe hors écran), c'est
+    // le seul moment où l'image fixe peut être produite.
+    if (pret && !running) renderFrame(performance.now());
   }
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
+  resizeObserver.observe(labelsEl);
   resize();
 
-  let dragLon = 0;
-  let isDragging = false;
-  let lastX = 0;
-
-  // Survol (sans clic) : incline doucement le globe vers le curseur.
-  // Pendant un drag explicite, le survol est neutralisé au profit de dragLon.
-  let hoverLon = 0;
-  let hoverLat = 0;
-  let hoverTargetLon = 0;
-  let hoverTargetLat = 0;
-  const MAX_HOVER_LON = 42;
-  const MAX_HOVER_LAT = 16;
-
-  function updateHoverTarget(e) {
-    const rect = canvas.getBoundingClientRect();
-    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-    hoverTargetLon = Math.max(-1, Math.min(1, relX)) * MAX_HOVER_LON;
-    hoverTargetLat = -Math.max(-1, Math.min(1, relY)) * MAX_HOVER_LAT;
-  }
+  // ── Souris : inclinaison au survol + rotation au glisser, qui revient
+  //    ensuite en douceur à zéro (le globe ne doit pas rester de travers).
+  let dragLon = 0, isDragging = false, lastX = 0;
+  let hoverLon = 0, hoverLat = 0, hoverTargetLon = 0, hoverTargetLat = 0;
+  const MAX_HOVER_LON = 18;
+  const MAX_HOVER_LAT = 9;
 
   function onPointerDown(e) {
     isDragging = true;
     lastX = e.clientX;
-    hoverTargetLon = 0;
-    hoverTargetLat = 0;
-    hoverLon = 0;
-    hoverLat = 0;
+    hoverTargetLon = hoverTargetLat = hoverLon = hoverLat = 0;
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("is-dragging");
   }
   function onPointerMove(e) {
     if (isDragging) {
-      const dx = e.clientX - lastX;
+      dragLon += (e.clientX - lastX) * 0.25;
       lastX = e.clientX;
-      dragLon += dx * 0.25;
+      // Borné : même tiré à la souris, le globe ne fait pas un tour complet.
+      dragLon = Math.max(-70, Math.min(70, dragLon));
     } else {
-      updateHoverTarget(e);
+      const r = canvas.getBoundingClientRect();
+      const rx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      const ry = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      hoverTargetLon = Math.max(-1, Math.min(1, rx)) * MAX_HOVER_LON;
+      hoverTargetLat = -Math.max(-1, Math.min(1, ry)) * MAX_HOVER_LAT;
     }
     if (reduceMotion) {
       if (!isDragging) { hoverLon = hoverTargetLon; hoverLat = hoverTargetLat; }
@@ -321,8 +481,7 @@ export function mountGlobe(root) {
     try { canvas.releasePointerCapture(e.pointerId); } catch { /* noop */ }
   }
   function onPointerLeave() {
-    hoverTargetLon = 0;
-    hoverTargetLat = 0;
+    hoverTargetLon = hoverTargetLat = 0;
     if (reduceMotion) renderFrame(performance.now());
   }
 
@@ -332,163 +491,293 @@ export function mountGlobe(root) {
   canvas.addEventListener("pointercancel", onPointerUp);
   canvas.addEventListener("pointerleave", onPointerLeave);
 
+  // ── Arcs et étiquettes
   let nextRouteIndex = 0;
   let lastSpawn = -Infinity;
   const activeArcs = [];
+  // Une seule étiquette à la fois : elle paraît, suit son arc, et disparaît
+  // avant que la suivante ne paraisse. Deux ne peuvent donc pas se
+  // chevaucher, ce qui est la garantie demandée.
+  let labelBusy = false;
 
-  function spawnArc(now) {
-    const route = ARC_ROUTES[nextRouteIndex % ARC_ROUTES.length];
-    const label = createLabel(nextRouteIndex);
+  function createLabel(methodIndex) {
+    const method = PAYMENT_METHODS[methodIndex % PAYMENT_METHODS.length];
+    const el = document.createElement("div");
+    el.className = "globe-label";
+    el.innerHTML = `<img src="/assets/${method}.svg" alt="" class="globe-label-icon"><span class="globe-label-amount"></span>`;
+    el.style.opacity = "0";
+    labelsEl.appendChild(el);
+    return { el, amountEl: el.querySelector(".globe-label-amount") };
+  }
+
+  function mesurerLabel(arc) {
+    // Une seule lecture de mise en page par étiquette, au lieu d'une par
+    // image : offsetWidth force la synchronisation du calque, et sur cette
+    // page complète c'était le second poste de coût après putImageData.
+    arc.w = arc.el.offsetWidth;
+    arc.h = arc.el.offsetHeight;
+  }
+
+  function visible(lat0, lon0, lon, lat) {
+    const [, , z] = rotateVec(latLonToVec3(lat0, lon0), lon, lat);
+    return z > 0.2;
+  }
+
+  function spawnArc(now, lon, lat) {
+    // On avance jusqu'à une route dont les DEUX extrémités sont face à la
+    // caméra, sinon l'anneau de départ serait impossible à dessiner.
+    let route = null;
+    for (let k = 0; k < ARC_ROUTES.length; k++) {
+      const essai = ARC_ROUTES[(nextRouteIndex + k) % ARC_ROUTES.length];
+      if (visible(essai.lat, essai.lon, lon, lat) && visible(essai.to.lat, essai.to.lon, lon, lat)) {
+        route = essai;
+        nextRouteIndex += k;
+        break;
+      }
+    }
+    if (!route) return;
+    const withLabel = !labelBusy;
+    const arc = { route, phase: "drawing", phaseStart: now, el: null, amountEl: null };
+    if (withLabel) {
+      const l = createLabel(nextRouteIndex);
+      arc.el = l.el;
+      arc.amountEl = l.amountEl;
+      arc.amountEl.textContent = route.amount;
+      mesurerLabel(arc);
+      labelBusy = true;
+    }
     nextRouteIndex++;
-    activeArcs.push({ route, phase: "drawing", phaseStart: now, ...label });
+    activeArcs.push(arc);
   }
 
   function arcPoint(route, t) {
     const v0 = latLonToVec3(route.lat, route.lon);
     const v1 = latLonToVec3(route.to.lat, route.to.lon);
     const dir = slerp(v0, v1, t);
-    const lift = 1 + 0.22 * Math.sin(Math.PI * t);
+    const lift = 1 + 0.11 * Math.sin(Math.PI * t);
     return [dir[0] * lift, dir[1] * lift, dir[2] * lift];
   }
 
   function project(vec, lon, lat) {
     const [x, y, z] = rotateVec(vec, lon, lat);
-    return { x: cx + x * radius, y: cy - y * radius, z };
+    return { x: cxCss + x * radiusCss, y: cyCss - y * radiusCss, z };
   }
 
-  // Sphère sombre + halo doré : donne au globe un vrai volume (silhouette
-  // pleine, pas juste un nuage de points épars) et une atmosphère qui
-  // fait écho au thème doré du reste de la section.
+  function ring(x, y, r, alpha) {
+    ctx.beginPath();
+    ctx.strokeStyle = rgba(OR, alpha);
+    ctx.lineWidth = 1;
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.stroke();
+  }
+
+  // ── Rendu
+  // La rotation est développée à la main dans la boucle : rotateVec() rend
+  // un tableau, soit 18 000 allocations par image et le ramasse-miettes qui
+  // se déclenche en plein balancement.
   function renderFrame(now) {
+    if (!data) return;
     if (!reduceMotion) {
       hoverLon += (hoverTargetLon - hoverLon) * 0.08;
       hoverLat += (hoverTargetLat - hoverLat) * 0.08;
+      // Retour en douceur après un glisser.
+      if (!isDragging) dragLon *= 0.965;
     }
-    const lon = CENTER_LON + dragLon + hoverLon + (reduceMotion ? 0 : Math.sin(now / 3200) * 14);
-    const lat = CENTER_LAT + hoverLat + (reduceMotion ? 0 : Math.sin(now / 2600 + 1) * 5);
+    const swingLon = reduceMotion ? 0 : Math.sin(now / SWING_LON_MS) * SWING_LON;
+    const swingLat = reduceMotion ? 0 : Math.sin(now / SWING_LAT_MS + 1) * SWING_LAT;
+    const lon = CENTER_LON + dragLon + hoverLon + swingLon;
+    const lat = CENTER_LAT + hoverLat + swingLat;
 
-    // Pas de remplissage de sphère : le fond blanc de la page reste visible,
-    // seuls les points (terres) et les arcs de paiement sont dessinés.
-    ctx.clearRect(0, 0, cssWidth, cssHeight);
+    const a = -toRad(lon), b = toRad(lat);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const cb = Math.cos(b), sb = Math.sin(b);
 
-    for (const p of landPoints) {
-      const [rx, ry, rz] = rotateVec(p.vec, lon, lat);
-      if (rz <= 0) continue;
-      const depth = Math.min(1, rz);
-      // Profondeur caméra (depth) pour la taille/l'opacité (effet de
-      // perspective) ; produit scalaire avec LIGHT pour la couleur
-      // (terminator jour/nuit) — deux informations distinctes, là où
-      // l'ancien rendu ne faisait que du fondu par profondeur caméra.
-      const light = Math.max(0.12, rx * LIGHT[0] + ry * LIGHT[1] + rz * LIGHT[2]);
-      const x = cx + rx * radius;
-      const y = cy - ry * radius;
-      // Un peu de glace sur les terres de haute latitude (Groenland, nord
-      // du Canada/Scandinavie…) au lieu du doré partout.
-      const iceFactor = Math.min(1, Math.max(0, (Math.abs(p.lat) - 60) / 25));
-      const landColor = mixRgb(colorDeep, colorLight, light);
-      const color = iceFactor > 0 ? mixRgb(landColor, [240, 248, 255], iceFactor) : landColor;
-      ctx.beginPath();
-      ctx.fillStyle = rgba(color, 0.5 + 0.45 * depth);
-      ctx.arc(x, y, 1.0 + 1.3 * depth, 0, TAU);
-      ctx.fill();
-    }
+    data.fill(0);
 
-    if (!reduceMotion) {
-      if (now - lastSpawn >= SPAWN_MS && activeArcs.length < MAX_CONCURRENT_ARCS) {
-        spawnArc(now);
-        lastSpawn = now;
+    const plot = (sx, sy, r, g, bl, alpha, px) => {
+      if (px <= 1.25) {
+        // Sous le pixel : on atténue au lieu d'agrandir, c'est ce qui donne
+        // les points de 0,8 px annoncés.
+        const xi = sx | 0, yi = sy | 0;
+        if (xi < 0 || yi < 0 || xi >= bw || yi >= bh) return;
+        const i = (yi * bw + xi) << 2;
+        data[i] = r; data[i + 1] = g; data[i + 2] = bl;
+        data[i + 3] += 255 * alpha * px;
+        return;
+      }
+      const s = px > 2.2 ? 3 : 2;
+      const x0 = (sx - s / 2) | 0, y0 = (sy - s / 2) | 0;
+      for (let dy = 0; dy < s; dy++) {
+        const yi = y0 + dy;
+        if (yi < 0 || yi >= bh) continue;
+        for (let dx = 0; dx < s; dx++) {
+          const xi = x0 + dx;
+          if (xi < 0 || xi >= bw) continue;
+          const i = (yi * bw + xi) << 2;
+          data[i] = r; data[i + 1] = g; data[i + 2] = bl;
+          // L'opacité s'accumule, la couleur non : les zones serrées
+          // gagnent en densité sans que la teinte ne dérive vers le blanc.
+          data[i + 3] += 255 * alpha;
+        }
+      }
+    };
+
+    // Terres
+    for (let k = 0; k < land.length; k++) {
+      const p = land[k];
+      const v = p.vec;
+      const x1 = v[0] * ca + v[2] * sa;
+      const z1 = -v[0] * sa + v[2] * ca;
+      const y2 = v[1] * cb - z1 * sb;
+      const z2 = v[1] * sb + z1 * cb;
+      if (z2 <= 0) continue;
+
+      // Dégradé vertical continu, calculé sur la hauteur à l'écran.
+      const tv = (1 - y2) * 0.5;
+      let r, g, bl;
+      if (tv < 0.5) {
+        const t = tv * 2;
+        r = ABRICOT[0] + (CUIVRE[0] - ABRICOT[0]) * t;
+        g = ABRICOT[1] + (CUIVRE[1] - ABRICOT[1]) * t;
+        bl = ABRICOT[2] + (CUIVRE[2] - ABRICOT[2]) * t;
+      } else {
+        const t = (tv - 0.5) * 2;
+        r = CUIVRE[0] + (ARGILE[0] - CUIVRE[0]) * t;
+        g = CUIVRE[1] + (ARGILE[1] - CUIVRE[1]) * t;
+        bl = CUIVRE[2] + (ARGILE[2] - CUIVRE[2]) * t;
       }
 
-      for (let i = activeArcs.length - 1; i >= 0; i--) {
-        const arc = activeArcs[i];
-        const elapsed = now - arc.phaseStart;
-        let progress = 0;
-        let arcAlpha = 0;
-        let labelVisible = false;
-        let rippleT = -1;
-        let done = false;
+      // Bord supérieur : plus serré (le halo s'en charge) et plus coloré.
+      let rim = 0;
+      if (y2 > 0.25) {
+        const rho = Math.sqrt(x1 * x1 + y2 * y2);
+        const d = (rho - 0.62) / 0.38;
+        if (d > 0) rim = Math.min(1, d) * Math.min(1, (y2 - 0.25) / 0.45);
+      }
+      if (rim > 0) {
+        const m = rim * 0.6;
+        r += (ABRICOT[0] - r) * m;
+        g += (ABRICOT[1] - g) * m;
+        bl += (ABRICOT[2] - bl) * m;
+      }
 
-        let labelT = 0;
+      const alpha = Math.min(1, p.alpha * z2 * (1 + 1.1 * rim));
+      plot(cxDev + x1 * radiusDev, cyDev - y2 * radiusDev, r, g, bl, alpha, p.size * ddpr * (1 + 0.3 * rim));
+    }
 
-        if (arc.phase === "drawing") {
-          progress = Math.min(1, elapsed / DRAW_MS);
-          arcAlpha = 1;
-          labelVisible = progress > 0.06;
-          labelT = Math.min(progress, 0.985);
-          if (elapsed >= DRAW_MS) { arc.phase = "hold"; arc.phaseStart = now; }
-        } else if (arc.phase === "hold") {
-          progress = 1;
-          arcAlpha = 1;
-          labelVisible = true;
-          labelT = 1;
-          rippleT = Math.min(1, elapsed / (HOLD_MS + FADE_MS));
-          if (elapsed >= HOLD_MS) { arc.phase = "fading"; arc.phaseStart = now; }
-        } else if (arc.phase === "fading") {
-          progress = 1;
-          arcAlpha = 1 - elapsed / FADE_MS;
-          labelVisible = arcAlpha > 0;
-          labelT = 1;
-          rippleT = Math.min(1, (HOLD_MS + elapsed) / (HOLD_MS + FADE_MS));
-          if (elapsed >= FADE_MS) done = true;
+    // Océans : juste de quoi sentir la sphère.
+    for (let k = 0; k < ocean.length; k++) {
+      const p = ocean[k];
+      const v = p.vec;
+      const x1 = v[0] * ca + v[2] * sa;
+      const z1 = -v[0] * sa + v[2] * ca;
+      const y2 = v[1] * cb - z1 * sb;
+      const z2 = v[1] * sb + z1 * cb;
+      if (z2 <= 0) continue;
+      const tv = (1 - y2) * 0.5;
+      const t = Math.min(1, tv * 1.6);
+      const r = ABRICOT[0] + (CUIVRE[0] - ABRICOT[0]) * t;
+      const g = ABRICOT[1] + (CUIVRE[1] - ABRICOT[1]) * t;
+      const bl = ABRICOT[2] + (CUIVRE[2] - ABRICOT[2]) * t;
+      plot(cxDev + x1 * radiusDev, cyDev - y2 * radiusDev, r, g, bl, p.alpha * z2 * z2, p.size * ddpr);
+    }
+
+    // Halo du bord supérieur, en coordonnées écran : il ne tourne pas.
+    for (let k = 0; k < halo.length; k++) {
+      const p = halo[k];
+      plot(cxDev + p.x * radiusDev, cyDev + p.y * radiusDev, ABRICOT[0], ABRICOT[1], ABRICOT[2], p.alpha, p.size * ddpr);
+    }
+
+    // putImageData remplace les pixels : il passe donc AVANT les arcs, qui
+    // sont tracés par-dessus au contexte normal.
+    dctx.putImageData(img, 0, 0);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (reduceMotion) return;
+
+    if (now - lastSpawn >= SPAWN_MS && activeArcs.length < MAX_CONCURRENT_ARCS) {
+      spawnArc(now, lon, lat);
+      lastSpawn = now;
+    }
+
+    for (let i = activeArcs.length - 1; i >= 0; i--) {
+      const arc = activeArcs[i];
+      const elapsed = now - arc.phaseStart;
+      let progress = 0, arcAlpha = 0, labelT = 0, done = false;
+
+      if (arc.phase === "drawing") {
+        progress = Math.min(1, elapsed / DRAW_MS);
+        arcAlpha = Math.min(1, progress * 6);
+        labelT = Math.min(progress, 0.985);
+        if (elapsed >= DRAW_MS) { arc.phase = "hold"; arc.phaseStart = now; }
+      } else if (arc.phase === "hold") {
+        progress = 1; arcAlpha = 1; labelT = 1;
+        if (elapsed >= HOLD_MS) { arc.phase = "fading"; arc.phaseStart = now; }
+      } else {
+        progress = 1; labelT = 1;
+        arcAlpha = Math.max(0, 1 - elapsed / FADE_MS);
+        if (elapsed >= FADE_MS) done = true;
+      }
+
+      if (progress > 0 && arcAlpha > 0) {
+        ctx.beginPath();
+        let started = false;
+        const steps = 56;
+        const maxStep = Math.round(steps * progress);
+        for (let s = 0; s <= maxStep; s++) {
+          const { x, y, z } = project(arcPoint(arc.route, s / steps), lon, lat);
+          if (z <= 0.02) { started = false; continue; }
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
         }
+        ctx.strokeStyle = rgba(OR, arcAlpha * 0.8);
+        ctx.lineWidth = 1;
+        ctx.lineCap = "round";
+        ctx.stroke();
 
-        if (progress > 0) {
-          ctx.beginPath();
-          let started = false;
-          const steps = 48;
-          const maxStep = Math.round(steps * progress);
-          for (let s = 0; s <= maxStep; s++) {
-            const t = s / steps;
-            const { x, y, z } = project(arcPoint(arc.route, t), lon, lat);
-            if (z <= -0.15) { started = false; continue; }
-            if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = rgba(colorGold, arcAlpha * 0.85);
-          ctx.lineWidth = 2;
-          ctx.lineCap = "round";
-          ctx.stroke();
+        // Petit anneau à chaque extrémité.
+        const depart = project(latLonToVec3(arc.route.lat, arc.route.lon), lon, lat);
+        const arrivee = project(latLonToVec3(arc.route.to.lat, arc.route.to.lon), lon, lat);
+        if (depart.z > 0) ring(depart.x, depart.y, 3, arcAlpha * 0.75);
+        if (arrivee.z > 0) ring(arrivee.x, arrivee.y, 3.5, arcAlpha * (0.45 + 0.5 * progress));
 
-          const arrival = project(latLonToVec3(arc.route.to.lat, arc.route.to.lon), lon, lat);
-          if (rippleT >= 0 && rippleT <= 1 && arrival.z > 0) {
-            ctx.beginPath();
-            ctx.strokeStyle = rgba(colorLight, (1 - rippleT) * 0.7);
-            ctx.lineWidth = 1.5;
-            ctx.arc(arrival.x, arrival.y, 4 + rippleT * 16, 0, TAU);
-            ctx.stroke();
-          }
-
-          const labelPos = labelT >= 1 ? arrival : project(arcPoint(arc.route, labelT), lon, lat);
-          if (labelVisible && labelPos.z > 0) {
-            arc.el.style.opacity = String(Math.max(0, Math.min(1, arcAlpha)));
-            arc.el.style.transform = `translate3d(${labelPos.x}px, ${labelPos.y}px, 0) translate(-50%, -50%)`;
-            arc.amountEl.textContent = arc.route.amount;
+        if (arc.el) {
+          // Fondu propre à l'étiquette : pleine opacité presque tout du long,
+          // puis extinction sur les 320 dernières millisecondes.
+          const opacite = arc.phase === "fading"
+            ? Math.max(0, Math.min(1, (FADE_MS - elapsed) / 320))
+            : Math.min(1, progress * 8);
+          const pos = labelT >= 1 ? arrivee : project(arcPoint(arc.route, labelT), lon, lat);
+          if (pos.z > 0) {
+            // Les étiquettes vivent dans un conteneur qui couvre toute la
+            // section, et sont ramenées dans ses bords : le globe déborde,
+            // elles non.
+            const w = arc.w, h = arc.h;
+            const x = Math.max(labMinX, Math.min(labW - w - 4, offX + pos.x - w / 2));
+            const y = Math.max(4, Math.min(labH - h - 4, offY + pos.y - h / 2));
+            arc.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            arc.el.style.opacity = String(opacite);
           } else {
             arc.el.style.opacity = "0";
           }
         }
+      }
 
-        if (done) {
-          arc.el.remove();
-          activeArcs.splice(i, 1);
-        }
+      if (done) {
+        if (arc.el) { arc.el.remove(); labelBusy = false; }
+        activeArcs.splice(i, 1);
       }
     }
   }
 
-  let rafId = null;
-  let running = false;
-
   function loop(now) {
-    try {
-      renderFrame(now);
-    } catch (err) {
-      console.error("globe render error", err);
-    }
+    try { renderFrame(now); } catch (err) { console.error("globe render error", err); }
     if (running) rafId = requestAnimationFrame(loop);
   }
-
   function start() {
-    if (running) return;
+    if (running || reduceMotion) return;
     running = true;
     lastSpawn = -Infinity;
     rafId = requestAnimationFrame(loop);
@@ -497,24 +786,20 @@ export function mountGlobe(root) {
     running = false;
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
-    for (const arc of activeArcs) arc.el.remove();
+    for (const arc of activeArcs) if (arc.el) arc.el.remove();
     activeArcs.length = 0;
+    labelBusy = false;
   }
 
+  pret = true;
   renderFrame(performance.now());
 
   const sectionEl = canvas.closest(".globe-section") || canvas;
-
-  // Vérification synchrone au montage : ne pas dépendre uniquement du premier
-  // callback (async) d'IntersectionObserver pour démarrer la boucle.
   const initialRect = sectionEl.getBoundingClientRect();
-  const initiallyVisible = initialRect.bottom > 0 && initialRect.top < window.innerHeight;
-  if (initiallyVisible && !reduceMotion) start();
+  if (initialRect.bottom > 0 && initialRect.top < window.innerHeight) start();
 
   const intersectionObserver = new IntersectionObserver((entries) => {
-    const visible = entries.some((entry) => entry.isIntersecting);
-    if (visible && !reduceMotion) start();
-    else stop();
+    if (entries.some((e) => e.isIntersecting)) start(); else stop();
   }, { threshold: 0.1 });
   intersectionObserver.observe(sectionEl);
 
