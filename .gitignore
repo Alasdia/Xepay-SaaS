@@ -4,3 +4,10 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv
+
+# Dossier de travail des maquettes marketing : il reçoit des captures
+# d'écran brutes, qui ont déjà contenu une adresse e-mail et un numéro
+# de téléphone réels. Seul le script de reconstruction de l'aperçu est
+# suivi ; ni les captures ni l'aperçu généré ne doivent l'être.
+frontend/pages/maquettes/*
+!frontend/pages/maquettes/build-apercu.py
