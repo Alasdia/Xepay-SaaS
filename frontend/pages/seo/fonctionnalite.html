@@ -229,12 +229,83 @@
 <section id="paiement-en-ligne" class="feature-block reveal">
   <div class="feature-inner">
     <h2>Paiement en ligne</h2>
-    <p class="feature-desc">Encaissez directement sur votre propre site ou application. L'ensemble du parcours de paiement est traité et sécurisé par l'infrastructure Stripe, pendant que vous gardez le contrôle total de l'expérience d'achat.</p>
+    <p class="feature-desc">Reliez Xepay à votre site : votre client paie sur une page sécurisée par Stripe, puis reçoit la confirmation de son paiement.</p>
     <ul class="fc-list">
-      <li>Checkout intégrable à votre site existant</li>
+      <li>Page de paiement hébergée, reliée à votre site</li>
       <li>Page de paiement hébergée pour les montants libres, prête à l'emploi</li>
       <li>Aucune donnée bancaire qui transite ou ne reste chez Xepay</li>
     </ul>
+    <!-- Illustration marketing (pas une capture) : données fictives,
+         interface simplifiée, temps condensé. L'état posé ici est l'état
+         FINAL - c'est lui qui s'affiche sans JavaScript et sous
+         prefers-reduced-motion. L'animation vit dans marketing/checkoutFlow.js.
+         Deux points sur lesquels la mise en scène ne triche PAS : la page
+         de paiement est une page Stripe neutre, distincte du site du
+         marchand et sans son logo ni ses couleurs (le branding marchand
+         ne sort qu'en direct charge, voir services/stripe_branding_service.py),
+         et le statut affiché est "Payé", le libellé réel de la colonne
+         (statusMap, spa/views/transactions.js). -->
+    <div class="xpf" data-xpf-scene data-xpf-step="done" data-xpf-rows="8" role="img"
+         aria-label="Une cliente paie 39,00 USD par carte sur une page sécurisée par Stripe, sans logo ni couleurs du marchand, puis le paiement apparaît avec le statut Payé dans le tableau de bord Xepay du marchand.">
+      <div class="xpf-stage">
+
+        <div class="xpf-phone" aria-hidden="true">
+          <div class="xpf-screen">
+            <div class="xpf-notch"></div>
+            <div class="xpf-status">
+              <span class="xpf-time">14:32</span>
+              <span class="xpf-icons">
+                <svg viewBox="0 0 18 12" width="17" height="11" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                <svg viewBox="0 0 16 12" width="15" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.2a10.5 10.5 0 0 1 14 0"/><path d="M3.6 7a6.8 6.8 0 0 1 8.8 0"/><circle cx="8" cy="10.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+                <svg viewBox="0 0 26 12" width="24" height="11" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23.4 4.2v3.6a2.6 2.6 0 0 0 0-3.6z" fill="currentColor" fill-opacity=".45"/></svg>
+              </span>
+            </div>
+
+            <!-- Page de paiement : capture du vrai checkout Xepay en mode
+                 test. Les champs se remplissent par-dessus, sur un calque
+                 calé au pixel près (voir .xpf-layer dans marketing.css). -->
+            <img class="xpf-shot xpf-shot--a" src="/assets/checkout-carte.png" alt="" loading="lazy" width="452" height="664">
+            <span class="xpf-layer" aria-hidden="true">
+              <span class="xpf-type xpf-type--mail" data-xpf-f="mail"></span>
+              <span class="xpf-type xpf-type--card" data-xpf-f="card"></span>
+              <span class="xpf-type xpf-type--exp" data-xpf-f="exp"></span>
+              <span class="xpf-type xpf-type--cvc" data-xpf-f="cvc"></span>
+              <span class="xpf-paybtn" data-xpf-paybtn>Payer</span>
+            </span>
+
+            <div class="xpf-face xpf-face--ok">
+              <span class="xpf-ok-mark">&#10003;</span>
+              <div class="xpf-ok-title">Paiement réussi</div>
+              <div class="xpf-ok-sub" data-xpf-ok-amount>18,00 USD</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="xpf-dash" aria-hidden="true">
+          <div class="xpf-dash-head">
+            <img class="xpf-dash-logo" src="/assets/xepay-logo-full.png" alt="">
+            <span class="xpf-dash-word">xepay</span>
+          </div>
+          <div class="xpf-kpis">
+            <div class="xpf-kpi xpf-kpi--on"><span>Réussis</span><b data-xpf-count>8</b></div>
+            <div class="xpf-kpi"><span>Remboursés</span><b>0</b></div>
+            <div class="xpf-kpi"><span>En échec</span><b>0</b></div>
+          </div>
+          <div class="xpf-table">
+            <div class="xpf-row xpf-row--head"><span>Client</span><span class="xpf-col-pm">Moyen</span><span class="xpf-col-type">Type</span><span>Montant</span><span class="xpf-col-date">Créé le</span><span class="xpf-col-date">Disponible le</span><span>Statut</span></div>
+            <div class="xpf-row xpf-row--swap"><span>awa@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-col-date">18 déc.</span><span class="xpf-col-date">25 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-col-date">19 déc.</span><span class="xpf-col-date">26 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-col-date">20 déc.</span><span class="xpf-col-date">27 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>koffi@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-col-date">21 déc.</span><span class="xpf-col-date">28 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="58,00 EUR" class="xpf-row xpf-row--r5"><span>mariam@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/link.svg" alt="" loading="lazy">Link</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">58,00 EUR</span><span class="xpf-col-date">21 déc.</span><span class="xpf-col-date">28 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="29,00 USD" class="xpf-row xpf-row--r6"><span>ibrahim@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/google-pay.svg" alt="" loading="lazy">Google Pay</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">29,00 USD</span><span class="xpf-col-date">22 déc.</span><span class="xpf-col-date">29 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="72,00 USD" class="xpf-row xpf-row--r7"><span>fatou@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">1881</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">72,00 USD</span><span class="xpf-col-date">23 déc.</span><span class="xpf-col-date">30 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="18,00 USD" class="xpf-row xpf-row--r8"><span>adama@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">18,00 USD</span><span class="xpf-col-date">24 déc.</span><span class="xpf-col-date">31 déc.</span><span class="xpf-ok">Payé</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
   </div>
 </section>
 
@@ -320,12 +391,68 @@
 
 <section id="transactions-en-direct" class="feature-block reveal">
   <div class="feature-inner">
-    <h2>Transactions en direct</h2>
-    <p class="feature-desc">Chaque paiement entrant apparaît en temps réel — filtrez par devise, statut ou date, ouvrez le détail d'une opération, retrouvez l'historique complet. Vous êtes aussi notifié par email à chaque moment qui compte, sans avoir à garder l'œil sur l'écran.</p>
+    <h2>Suivez chaque paiement</h2>
+    <p class="feature-desc">Retrouvez tous vos paiements au même endroit, filtrez par devise, statut ou date, et ouvrez le détail d'une opération. Un e-mail vous prévient à chaque moment qui compte.</p>
     <ul class="fc-list">
       <li>Vue détaillée par paiement et par retrait</li>
       <li>Emails à l'encaissement, à l'échec, au remboursement, au retrait</li>
     </ul>
+    <!-- Illustration marketing : clients et montants fictifs
+         (example.com), interface simplifiée, temps condensé. L'état posé
+         ici est l'état FINAL - c'est lui qui s'affiche sans JavaScript et
+         sous prefers-reduced-motion. Animation : marketing/txnFlow.js.
+         Les libellés sont ceux du produit : la colonne Statut dit "Payé",
+         "Remboursé", "Échoué" (statusMap, spa/views/transactions.js) et
+         les filtres sont les KPI réels de la vue Paiements - sans "En
+         attente", qui n'y figure pas. -->
+    <div class="xqt" data-xqt-scene data-xqt-rows="6" data-xqt-filter="tous" role="img"
+         aria-label="Trois paiements arrivent l'un après l'autre dans le tableau de bord Xepay, chacun accompagné de l'e-mail envoyé au marchand : un encaissement, un échec et un remboursement. La liste est ensuite filtrée tour à tour sur les paiements réussis, les remboursés, puis ceux en échec.">
+      <div class="xqt-stage">
+        <div class="xqt-dash">
+          <div class="xqt-head">
+            <img class="xqt-logo" src="/assets/xepay-logo-full.png" alt="">
+            <span class="xqt-word">xepay</span>
+            <span class="xqt-title">Paiements</span>
+          </div>
+          <div class="xqt-chips">
+            <span class="xqt-chip" data-xqt-chip="tous">Tous</span>
+            <span class="xqt-chip" data-xqt-chip="reussis">Réussis</span>
+            <span class="xqt-chip" data-xqt-chip="rembourses">Remboursés</span>
+            <span class="xqt-chip" data-xqt-chip="echec">En échec</span>
+          </div>
+          <div class="xqt-table">
+            <div class="xqt-row xqt-row--head"><span>Client</span><span class="xqt-col-pm">Moyen</span><span class="xqt-col-type">Type</span><span>Montant</span><span>Statut</span></div>
+        <div class="xqt-row xqt-row--n3" data-xqt-st="rb"><span>fatou@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">120,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
+        <div class="xqt-row xqt-row--n2" data-xqt-st="ko"><span>yao@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">72,00 EUR</span><span class="xqt-st xqt-st--ko">Échoué</span></div>
+        <div class="xqt-row xqt-row--n1" data-xqt-st="ok"><span>awa@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">58,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-st="ok"><span>koffi@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xqt-col-type">Lien</span><span class="xqt-amt">25,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+        <div class="xqt-row" data-xqt-st="rb"><span>ines@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xqt-col-type">Facture</span><span class="xqt-amt">33,00 USD</span><span class="xqt-st xqt-st--rb">Remboursé</span></div>
+        <div class="xqt-row" data-xqt-st="ok"><span>omar@example.com</span><span class="xqt-col-pm"><img class="xqt-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xqt-col-type">Abonnement</span><span class="xqt-amt">34,00 USD</span><span class="xqt-st xqt-st--ok">Payé</span></div>
+          </div>
+        </div>
+        <div class="xqt-mails">
+          <div class="xqt-inbox-head">
+            <img class="xqt-logo" src="/assets/xepay-logo-full.png" alt="">
+            <span>boîte de réception</span>
+          </div>
+          <div class="xqt-mail xqt-mail--m3">
+            <span class="xqt-mail-mark" aria-hidden="true"></span>
+            <span class="xqt-mail-obj">Remboursement effectué</span>
+            <span class="xqt-mail-sub">120,00 USD · fatou@example.com</span>
+          </div>
+          <div class="xqt-mail xqt-mail--m2">
+            <span class="xqt-mail-mark" aria-hidden="true"></span>
+            <span class="xqt-mail-obj">Échec du paiement</span>
+            <span class="xqt-mail-sub">72,00 EUR · yao@example.com</span>
+          </div>
+          <div class="xqt-mail xqt-mail--m1">
+            <span class="xqt-mail-mark" aria-hidden="true"></span>
+            <span class="xqt-mail-obj">Nouveau paiement reçu</span>
+            <span class="xqt-mail-sub">58,00 USD · awa@example.com</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -391,7 +518,7 @@
 <section id="commission" class="feature-block reveal">
   <div class="feature-inner">
     <h2>Commission dégressive, visible en permanence</h2>
-    <p class="feature-desc">Plus vous encaissez, moins vous payez : de 3% à 1,5% selon votre volume mensuel, plus 0,05 $ par transaction. Votre palier actuel et celui qui suit sont affichés dans vos paramètres, en temps réel.</p>
+    <p class="feature-desc">Plus vous encaissez, moins vous payez : de 3% à 1,5% selon votre volume mensuel, plus 0,05 $ par transaction. Votre palier actuel et celui qui suit sont affichés dans vos paramètres.</p>
     <ul class="fc-list">
       <li>Aucun abonnement, aucun frais fixe</li>
       <li>Palier courant et seuil suivant visibles dans le dashboard</li>

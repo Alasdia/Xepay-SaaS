@@ -1644,3 +1644,351 @@ section.arch-section .arch-intro h2 {
 @media (max-width: 640px) {
   .feature-block { padding: 48px 24px; }
 }
+
+/* ── MAQUETTE "PAIEMENT EN LIGNE" (vue Fonctionnalités) ───────────────
+   Illustration marketing, pas une capture. Tout est préfixé .xpf- et
+   descend de .xpf : aucune de ces règles ne peut atteindre le reste du
+   site. Aucune variable nouvelle - uniquement les jetons existants.
+   container-type:inline-size plutôt que des media queries : la maquette
+   se replie selon SA largeur réelle, donc elle reste juste quel que soit
+   le conteneur qui l'accueille.
+   Les trois états viennent de data-xpf-step, posé par
+   marketing/checkoutFlow.js : shop -> stripe -> pending -> paid -> done.
+   L'état "done" est celui écrit dans le balisage, donc celui qui
+   s'affiche sans JavaScript et sous prefers-reduced-motion. */
+/* .feature-inner plafonne à 760px : sans cette sortie, .xpf ne dépassait
+   jamais 760, la requête @container (max-width:900px) s'appliquait donc
+   en permanence et gardait r5 à r8 en display:none - le compteur montait
+   pendant que le tableau restait figé à quatre lignes. On élargit la
+   maquette hors de ce plafond, et SEULEMENT au-dessus de 1240px de
+   fenêtre, là où le conteneur de 1240px laisse 192px libres de chaque
+   côté du bloc de texte : la marge de 170px y tient sans déborder. */
+.xpf { container-type: inline-size; margin-top: 26px; text-align: left; }
+@media (min-width: 1240px) {
+  .xpf { margin-inline: -170px; }
+}
+.xpf * { box-sizing: border-box; min-width: 0; }
+.xpf-stage {
+  display: flex; align-items: center; gap: 0;
+  padding: 36px 32px; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(155deg, #f3d9c2 0%, var(--gold-deep) 58%, #7c3907 100%);
+}
+
+/* ── Téléphone ──────────────────────────────────────────────────────
+   Proportions d'un vrai appareil : 9/19,5, 240px de large sur desktop,
+   donc 520px de haut. La bordure sombre fait 7px et ne vit que sur le
+   contour (le padding du .xpf-phone), sans ombre portée lourde - juste
+   un léger décollement. Rayon extérieur 44px, intérieur 44-7=37px pour
+   que les deux courbes restent concentriques.
+   aspect-ratio plutôt qu'une hauteur fixe : changer la largeur dans le
+   repli mobile suffit, la hauteur suit toute seule et le ratio tient. */
+.xpf-phone { --xpf-notch-w: 80px; position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; border-radius: 44px; box-shadow: 0 3px 14px rgba(15,17,21,.18); }
+/* Pas de contour sombre (retiré le 2026-12-24) : l'écran EST le cadre.
+   Le rayon de 44px passe donc sur .xpf-screen, qui n'a plus de rayon
+   intérieur distinct à accorder. */
+.xpf-screen { position: relative; border-radius: 44px; background: #fff; overflow: hidden; height: 100%; }
+
+/* Encoche : pilule noire 80x24 centrée, posée PAR-DESSUS la barre d'état
+   et les deux faces, comme sur l'appareil réel. */
+.xpf-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: var(--xpf-notch-w); height: 24px; border-radius: 999px; background: #000; z-index: 4; }
+/* Barre d'état : au-dessus des faces, qui lui réservent leur padding haut.
+   Les pictos héritent de currentColor, donc une seule couleur à régler.
+   Grille à TROIS colonnes dont celle du milieu fait exactement la largeur
+   de l'encoche : avec un simple space-between, les pictos de droite
+   passaient sous l'encoche dès que l'écran se resserrait (sur 240px, ils
+   démarraient à 156px pour une encoche finissant à 160px). Ici leur place
+   est réservée, donc le chevauchement est impossible à n'importe quelle
+   largeur. */
+.xpf-status { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 3; display: grid; grid-template-columns: 1fr var(--xpf-notch-w) 1fr; align-items: center; padding: 0 13px; color: #1c1c1e; font-size: 11.5px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
+.xpf-time { grid-column: 1; font-variant-numeric: tabular-nums; }
+.xpf-icons { grid-column: 3; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.xpf-icons svg { display: block; }
+/* Les écrans se superposent tous en position:absolute : la hauteur ne
+   dépend donc d'aucun d'eux en particulier, et rien ne bouge au
+   changement d'état. */
+.xpf-face { position: absolute; inset: 0; padding: 50px 16px 18px; display: flex; flex-direction: column; opacity: 0; transition: opacity .35s ease; }
+/* Capture du vrai checkout, posée sous la barre d'état. object-fit
+   contain et ancrage haut : la capture garde ses proportions, et le bas
+   de l'écran reste blanc - ce que montre un vrai téléphone quand la page
+   est plus courte que l'écran. Un cover remplirait la hauteur mais
+   rognerait les champs du formulaire. */
+.xpf-shot { position: absolute; top: 44px; left: 0; width: 100%; height: calc(100% - 44px); object-fit: contain; object-position: top center; opacity: 0; transition: opacity .4s ease; background: #fff; }
+.xpf[data-xpf-step="stripe"] .xpf-shot--a,
+.xpf[data-xpf-step="pending"] .xpf-shot--a { opacity: 1; }
+
+/* Calque posé exactement sur la capture. aspect-ratio identique au sien
+   (452/664) et ancrage haut : comme object-fit:contain cale la capture
+   sur la LARGEUR - son rapport est plus large que celui de l'écran
+   disponible - le calque se superpose au pixel près, et les repères
+   ci-dessous peuvent être donnés en pourcentage de l'image d'origine.
+   Positions relevées par balayage des pixels : le texte des trois
+   placeholders occupe y 313-327 pour le numéro, y 350-362 pour les deux
+   autres, et commence à x 73 (numéro, MM/AA) et x 240 (CVC). */
+.xpf-layer { container-type: inline-size; position: absolute; top: 44px; left: 0; width: 100%; aspect-ratio: 452 / 664; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.xpf[data-xpf-step="stripe"] .xpf-layer,
+.xpf[data-xpf-step="pending"] .xpf-layer { opacity: 1; }
+
+/* Les deux keyframes de la maquette. Elles avaient disparu en même
+   temps que l'ancien bloc des captures, alors que .xpf-caret et
+   .xpf-paybtn--wait les référencent toujours : le curseur ne clignotait
+   plus et le cercle de chargement ne tournait pas. */
+@keyframes xpf-spin { to { transform: rotate(1turn); } }
+@keyframes xpf-blink { 50% { opacity: 0; } }
+
+/* font-size en cqw, c'est-à-dire en pourcentage de la largeur du calque
+   - lui-même un conteneur. Le texte d'origine de la capture fait 17px
+   sur 452 de large, soit 3,76% : la saisie a donc EXACTEMENT la taille
+   du texte imprimé autour d'elle, à n'importe quelle largeur. Avec les
+   7,5px fixes d'avant, le compte tombait juste sur mobile par hasard
+   (capture rendue à 200px) mais la saisie était trop petite sur desktop,
+   où il en faut 9 - d'où l'impression qu'elle n'y était pas. */
+.xpf-type { position: absolute; font-size: 3.76cqw; font-weight: 500; color: #111827; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xpf-type--mail { left: 12.8%; top: 23.8%; }
+.xpf-type--card { left: 16.2%; top: 47.3%; }
+.xpf-type--exp  { left: 16.2%; top: 52.9%; }
+.xpf-type--cvc  { left: 53.1%; top: 52.9%; }
+/* Le curseur ne clignote que dans le champ en cours de saisie. */
+.xpf-type--on::after { content: ""; display: inline-block; width: 1px; height: 1.1em; margin-left: 1px; background: #0570de; vertical-align: -1px; animation: xpf-blink 1s steps(2) infinite; }
+
+/* Bouton "Payer" : recouvre le bouton bleu de la capture (x 47-406,
+   y 608-656) pour pouvoir y écrire le montant, jouer l'appui, puis
+   afficher le traitement. */
+.xpf-paybtn { position: absolute; left: 10.4%; top: 91.6%; width: 79.4%; height: 7.2%; border-radius: 5px; background: #0570de; color: #fff; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: transform .12s ease, filter .12s ease; }
+.xpf-paybtn--press { transform: scale(.97); filter: brightness(.88); }
+.xpf-paybtn--wait { font-size: 0; color: transparent; }
+.xpf-paybtn--wait::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); border-top-color: #fff; animation: xpf-spin .7s linear infinite; }
+
+/* Confirmation : reprend le vert de validation des deux captures. */
+.xpf-face--ok { align-items: center; justify-content: center; text-align: center; gap: 4px; }
+.xpf[data-xpf-step="paid"] .xpf-face--ok,
+.xpf[data-xpf-step="done"] .xpf-face--ok { opacity: 1; }
+.xpf-ok-mark { width: 54px; height: 54px; border-radius: 50%; background: #0bb763; color: #fff; font-size: 27px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.xpf-ok-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.xpf-ok-sub { font-size: 14px; font-weight: 700; color: #0bb763; font-variant-numeric: tabular-nums; }
+
+/* ── Tableau de bord ── */
+.xpf-dash { flex: 1; margin-left: -28px; padding: 16px 16px 10px 42px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,0.5); }
+.xpf-dash-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.xpf-dash-logo { height: 18px; width: auto; }
+.xpf-dash-word { font-size: 15px; font-weight: 400; letter-spacing: -.03em; color: var(--gold-deep); }
+.xpf-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
+.xpf-kpi { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; }
+.xpf-kpi--on { border-color: var(--gold-deep); background: var(--gold-wash); }
+.xpf-kpi span { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
+.xpf-kpi b { font-size: 17px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.xpf-table { font-size: 11.5px; }
+.xpf-row { display: grid; grid-template-columns: 1.4fr .9fr .7fr .9fr .8fr .95fr .6fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.xpf-row > * { overflow: hidden; text-overflow: ellipsis; }
+.xpf-row--head { height: 26px; border-top: 0; font-size: 10px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
+.xpf-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.xpf-ok { color: #15803d; font-weight: 700; }
+/* Vrais logos de moyen de paiement, ceux-là mêmes que sert le tableau de
+   bord (PAYMENT_METHOD_ICONS dans spa/views/commerce.js). Hauteur fixe et
+   largeur libre : les huit marques n'ont pas le même rapport (Visa est
+   large et plat, Cash App carré), seule une hauteur commune les aligne. */
+.xpf-pm, .xqt-pm { height: 12px; width: auto; max-width: 30px; object-fit: contain; vertical-align: -2px; margin-right: 6px; }
+
+/* Hauteur FIXE du tableau : 26px d'en-tête + 8 lignes de 36px. Les
+   lignes r5 à r8 se révèlent dans cette hauteur déjà réservée, donc ni
+   le tableau de bord ni le téléphone à côté ne bougent d'un pixel
+   pendant tout le cycle. C'est aussi pour ça qu'il n'y a plus de
+   ::after de compensation : la hauteur ne dépend plus du contenu. */
+.xpf-table { height: 314px; }
+.xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
+.xpf[data-xpf-rows="5"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r5,
+.xpf[data-xpf-rows="7"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r5,
+.xpf[data-xpf-rows="8"] .xpf-row--r6,
+.xpf[data-xpf-rows="8"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r8 {
+  height: 36px; opacity: 1; border-top-color: var(--border);
+  transition: height .4s cubic-bezier(.2,.8,.2,1), opacity .3s .1s;
+}
+/* La dernière ligne apparue est la seule en surbrillance. */
+.xpf[data-xpf-rows="5"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r8 {
+  background: var(--gold-wash);
+  box-shadow: -60px 0 var(--gold-wash), 60px 0 var(--gold-wash);
+}
+
+/* ── Repli : la maquette suit SA largeur, pas celle de la fenêtre ── */
+/* Dix lignes sur desktop. Elles tombent par paliers plutôt que d'un coup :
+   .xpf-row--xl sous 900px (il reste 4 lignes), puis .xpf-row--trim sous
+   680px (il en reste 3). Le tableau reste ainsi lisible à chaque largeur
+   sans jamais écraser la hauteur des lignes. */
+@container (max-width: 900px) {
+  .xpf-stage { padding: 28px 20px; }
+  .xpf-dash { padding-left: 36px; }
+  /* Les dates et le type tombent les premiers : ce sont les colonnes
+     les moins porteuses du message. */
+  .xpf-col-type, .xpf-col-date { display: none; }
+  .xpf-row { grid-template-columns: 1.5fr 1fr .9fr .6fr; }
+  .xpf-table { height: 170px; }
+  .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
+}
+@container (max-width: 680px) {
+  .xpf-stage { flex-direction: column; padding: 24px 14px 16px; gap: 0; }
+  .xpf-phone { width: 200px; --xpf-notch-w: 66px; }
+  .xpf-status { padding: 0 10px; font-size: 10.5px; }
+  .xpf-dash { width: 100%; margin: -20px 0 0; padding: 26px 14px 8px; }
+  .xpf-kpis { grid-template-columns: 1fr 1fr; }
+  .xpf-kpi:last-child { display: none; }
+  .xpf-col-pm { display: none; }
+  .xpf-row { grid-template-columns: 1.6fr 1fr .7fr; }
+  /* Sous 680px, le tableau garde 4 lignes - hauteur 26 + 4x36 - mais il
+     ne se CONTENTE PAS de figer les quatre premières : sinon le paiement
+     qu'on vient de voir aboutir sur le téléphone n'apparaîtrait jamais
+     dans la liste juste à côté. C'est la ligne la PLUS ANCIENNE (awa,
+     18 déc.) qui cède sa place à la ligne fraîche, comme dans une vraie
+     liste qui défile - et non la plus récente, ce qui revenait à exclure
+     justement ce qu'on venait de montrer. Une seule des r5..r8 est
+     visible à la fois. */
+  .xpf-table { height: 170px; }
+  .xpf-row--swap { display: none; }
+  .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
+  .xpf[data-xpf-rows="4"] .xpf-row--swap,
+  .xpf[data-xpf-rows="5"] .xpf-row--r5,
+  .xpf[data-xpf-rows="6"] .xpf-row--r6,
+  .xpf[data-xpf-rows="7"] .xpf-row--r7,
+  .xpf[data-xpf-rows="8"] .xpf-row--r8 { display: grid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xpf *, .xpf *::before, .xpf *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── MAQUETTE "SUIVEZ CHAQUE PAIEMENT" (vue Fonctionnalités) ──────────
+   Mêmes règles que la maquette Paiement en ligne : tout est préfixé
+   .xqt- et descend de .xqt, aucune variable nouvelle, repli par
+   container-type plutôt que par media query.
+   Deux états pilotés par marketing/txnFlow.js : data-xqt-rows compte les
+   lignes arrivées (3 au départ, puis 4, 5, 6) et data-xqt-filter porte
+   le filtre actif. L'état écrit dans le balisage - 6 lignes, filtre
+   "tous" - est celui qui s'affiche sans JavaScript. */
+.xqt { container-type: inline-size; margin-top: 26px; text-align: left; }
+@media (min-width: 1240px) { .xqt { margin-inline: -170px; } }
+.xqt * { box-sizing: border-box; min-width: 0; }
+.xqt-stage { display: flex; align-items: flex-start; gap: 20px; padding: 32px; border-radius: 16px; background: linear-gradient(205deg, #f7e6d6 0%, var(--gold-deep) 62%, #7c3907 100%); }
+
+.xqt-dash { flex: 1; padding: 16px 18px 12px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,.5); }
+.xqt-head { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
+.xqt-logo { height: 18px; width: auto; }
+.xqt-word { font-size: 15px; font-weight: 400; letter-spacing: -.03em; color: var(--gold-deep); }
+.xqt-title { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted2); }
+
+/* Quatre filtres seulement : ce sont les KPI réels de la vue Paiements,
+   moins "Contestés" et "Non capturés" qui n'apportent rien au message.
+   Pas d'"En attente" : il n'existe pas sur cette vue. */
+.xqt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.xqt-chip { padding: 4px 10px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .25s, color .25s; }
+/* Une règle par filtre : le CSS ne sait pas comparer deux attributs entre
+   eux, et quatre paires explicites valent mieux qu'une classe posée en
+   JavaScript, qui ne laisserait rien de visible sans lui. */
+.xqt[data-xqt-filter="tous"] .xqt-chip[data-xqt-chip="tous"],
+.xqt[data-xqt-filter="reussis"] .xqt-chip[data-xqt-chip="reussis"],
+.xqt[data-xqt-filter="rembourses"] .xqt-chip[data-xqt-chip="rembourses"],
+.xqt[data-xqt-filter="echec"] .xqt-chip[data-xqt-chip="echec"] { background: var(--gold-deep); color: #fff; }
+
+/* Hauteur figée sur six lignes : les arrivantes se révèlent dans une
+   place déjà réservée, donc rien ne bouge autour pendant le cycle. */
+.xqt-table { height: 242px; font-size: 11.5px; }
+.xqt-row { display: grid; grid-template-columns: 1.5fr 1fr .8fr .9fr .7fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; transition: opacity .3s, height .4s cubic-bezier(.2,.8,.2,1); }
+.xqt-row > * { overflow: hidden; text-overflow: ellipsis; }
+.xqt-row--head { height: 26px; border-top: 0; font-size: 10px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
+.xqt-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.xqt-st { font-weight: 700; }
+.xqt-st--ok { color: #15803d; }
+.xqt-st--rb { color: var(--gold-deep); }
+.xqt-st--ko { color: var(--red); }
+
+/* Les trois lignes du haut arrivent une par une. Elles sont en tête du
+   tableau, donc la plus récente est toujours la première - comme dans le
+   produit. */
+.xqt-row--n1, .xqt-row--n2, .xqt-row--n3 { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
+.xqt[data-xqt-rows="4"] .xqt-row--n1,
+.xqt[data-xqt-rows="5"] .xqt-row--n1, .xqt[data-xqt-rows="5"] .xqt-row--n2,
+.xqt[data-xqt-rows="6"] .xqt-row--n1, .xqt[data-xqt-rows="6"] .xqt-row--n2, .xqt[data-xqt-rows="6"] .xqt-row--n3 {
+  height: 36px; opacity: 1; border-top-color: var(--border);
+}
+/* Chaque filtre cible son statut. Les lignes écartées s'effacent sans
+   quitter la grille : la hauteur du tableau ne bouge pas, et on voit
+   d'où elles reviennent quand le filtre retombe sur "Tous". Les lignes
+   qui ne sont pas encore arrivées n'ont pas à être filtrées - elles sont
+   déjà repliées, d'où le :not() sur leur hauteur nulle. */
+.xqt[data-xqt-filter="reussis"] .xqt-row[data-xqt-st]:not([data-xqt-st="ok"]),
+.xqt[data-xqt-filter="rembourses"] .xqt-row[data-xqt-st]:not([data-xqt-st="rb"]),
+.xqt[data-xqt-filter="echec"] .xqt-row[data-xqt-st]:not([data-xqt-st="ko"]) { opacity: .18; }
+
+/* Les e-mails envoyés AU MARCHAND - les seuls dont parle le texte. */
+.xqt-mails { flex: 0 0 218px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 14px 28px -14px rgba(59,22,7,.5); }
+/* Une seule surface au lieu de trois cartes : les messages sont séparés
+   par un filet, pas par du vide, et la boîte se lit comme un objet et non
+   comme trois décorations posées là. */
+.xqt-inbox-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; color: var(--muted2); }
+.xqt-inbox-head .xqt-logo { height: 13px; }
+/* Les messages s'insèrent EN HAUT de la liste et poussent les précédents
+   vers le bas, comme une boîte de réception qui reçoit. D'où l'ordre du
+   balisage - le plus récent d'abord - et la révélation à rebours, du plus
+   ancien au plus récent. La hauteur est fixe pour que le repli s'anime :
+   une transition vers auto ne s'anime pas. */
+.xqt-mail { display: grid; grid-template-columns: 7px 1fr; grid-template-areas: "mark obj" ". sub"; align-items: center; gap: 0 9px; height: 0; padding: 0 12px; overflow: hidden; border-top: 1px solid transparent; transition: height .4s cubic-bezier(.2,.8,.2,1), opacity .3s, padding .4s; opacity: 0; }
+.xqt-mail-mark { grid-area: mark; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-deep); }
+.xqt-mail-obj { grid-area: obj; font-size: 13px; font-weight: 700; color: var(--text); }
+.xqt-mail-sub { grid-area: sub; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xqt-mail-obj, .xqt-mail-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xqt[data-xqt-rows="4"] .xqt-mail--m1,
+.xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
+.xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
+  height: 54px; padding: 10px 12px; opacity: 1; border-top-color: var(--border);
+}
+/* Le message le plus récent est le seul encore "non lu" : sa pastille est
+   pleine, celles des précédents s'éteignent. Un seul accent de couleur
+   dans toute la boîte, et il porte une information. */
+.xqt[data-xqt-rows="5"] .xqt-mail--m1 .xqt-mail-mark,
+.xqt[data-xqt-rows="6"] .xqt-mail--m1 .xqt-mail-mark,
+.xqt[data-xqt-rows="6"] .xqt-mail--m2 .xqt-mail-mark { background: var(--border); }
+.xqt[data-xqt-rows="4"] .xqt-mail--m1,
+.xqt[data-xqt-rows="5"] .xqt-mail--m1, .xqt[data-xqt-rows="5"] .xqt-mail--m2,
+.xqt[data-xqt-rows="6"] .xqt-mail--m1, .xqt[data-xqt-rows="6"] .xqt-mail--m2, .xqt[data-xqt-rows="6"] .xqt-mail--m3 {
+  opacity: 1; transform: translateY(0);
+}
+
+@container (max-width: 900px) {
+  .xqt-stage { padding: 24px 18px; gap: 14px; }
+  .xqt-col-type { display: none; }
+  .xqt-row { grid-template-columns: 1.5fr 1fr .9fr .7fr; }
+  .xqt-mails { flex-basis: 186px; }
+}
+@container (max-width: 680px) {
+  /* Les e-mails passent sous le tableau : côte à côte ils tomberaient
+     tous deux sous 90px de large. */
+  .xqt-stage { flex-direction: column; padding: 20px 14px; }
+  .xqt-dash { width: 100%; }
+  /* Sous ce palier la boîte passe SOUS le tableau : sa hauteur devient
+     celle de la maquette, donc l'arrivée du premier message décalerait la
+     page. On réserve la place de l'en-tête et de l'unique message affiché
+     (31 px + 55 px) avant qu'il arrive. */
+  .xqt-mails { flex: none; width: 100%; min-height: 86px; }
+  .xqt-mail--m2, .xqt-mail--m3 { display: none; }
+  .xqt-col-pm { display: none; }
+  /* Trois colonnes dans ~296 px : "Remboursé" et "33,00 USD" tiennent de
+     justesse à 11,5 px, pas du tout si la police du système est plus
+     large. On descend d'un cran plutôt que de tronquer les statuts. */
+  .xqt-table { font-size: 10.5px; }
+  .xqt-row { grid-template-columns: 1.6fr 1fr .85fr; }
+  /* Les quatre chips restent affichés : à trois, le filtre actif pouvait
+     être celui qu'on avait masqué, et la maquette semblait ne rien faire.
+     Ils passent sur deux lignes, d'où le flex-wrap déjà en place. */
+  .xqt-chip { padding: 4px 8px; font-size: 10.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xqt *, .xqt *::before, .xqt *::after { animation: none !important; transition: none !important; }
+}

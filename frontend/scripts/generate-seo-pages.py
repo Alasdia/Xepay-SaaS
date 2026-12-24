@@ -68,7 +68,7 @@ ROUTES = {
     },
     "statut": {
         "title": "Statut de la plateforme | Xepay",
-        "description": "Disponibilité en temps réel des services Xepay : API, dashboard et paiements.",
+        "description": "Comment rester informé de la disponibilité des services Xepay : API, dashboard et paiements.",
     },
     "fonctionnalite": {
         "title": "Fonctionnalités — Paiement en ligne, liens et factures | Xepay",

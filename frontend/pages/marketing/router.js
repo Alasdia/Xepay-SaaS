@@ -1,5 +1,5 @@
 import { render as renderAccueil, title as titleAccueil, mount as mountAccueil } from "/marketing/views/accueil.js";
-import { render as renderFonc, title as titleFonc } from "/marketing/views/fonctionnalite.js";
+import { render as renderFonc, title as titleFonc, mount as mountFonc } from "/marketing/views/fonctionnalite.js";
 import { render as renderTarif, title as titleTarif } from "/marketing/views/tarif.js";
 import { render as renderApi, title as titleApi } from "/marketing/views/api.js";
 import { render as renderAPropos, title as titleAPropos } from "/marketing/views/a-propos.js";
@@ -17,7 +17,7 @@ import { mountGutterBg } from "/marketing/globe-bg.js";
 const ROUTES = {
   "/accueil": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
   "/": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
-  "/fonctionnalite": { render: renderFonc, title: titleFonc },
+  "/fonctionnalite": { render: renderFonc, title: titleFonc, mount: mountFonc },
   "/tarif": { render: renderTarif, title: titleTarif },
   "/api": { render: renderApi, title: titleApi },
   "/a-propos": { render: renderAPropos, title: titleAPropos },
@@ -46,7 +46,7 @@ const SEO = {
   "/carrieres": { title: "Carrières | Xepay", description: "Découvrez les opportunités pour rejoindre Alasdia Technologies LLC, l'entreprise derrière Xepay." },
   "/blog": { title: "Blog | Xepay", description: "Contenus à venir sur les paiements internationaux, la zone UEMOA et les coulisses de Xepay." },
   "/presse": { title: "Presse et kit média | Xepay", description: "Ressources presse Xepay : présentation de la plateforme, contact presse et kit média pour les journalistes et créateurs de contenu." },
-  "/statut": { title: "Statut de la plateforme | Xepay", description: "Disponibilité en temps réel des services Xepay : API, dashboard et paiements." }
+  "/statut": { title: "Statut de la plateforme | Xepay", description: "Comment rester informé de la disponibilité des services Xepay : API, dashboard et paiements." }
 };
 
 function updateSeo(path) {
