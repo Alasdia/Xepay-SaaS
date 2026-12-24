@@ -1664,12 +1664,29 @@ section.arch-section .arch-intro h2 {
   background: linear-gradient(155deg, #f3d9c2 0%, var(--gold-deep) 58%, #7c3907 100%);
 }
 
-/* ── Téléphone ── */
-.xpf-phone { position: relative; z-index: 2; flex: none; width: 250px; padding: 8px; border-radius: 34px; background: #1b1512; box-shadow: 0 24px 46px -14px rgba(59,22,7,0.6); }
-.xpf-screen { position: relative; border-radius: 27px; background: #fff; overflow: hidden; height: 318px; }
+/* ── Téléphone ──────────────────────────────────────────────────────
+   Proportions d'un vrai appareil : 9/19,5, 240px de large sur desktop,
+   donc 520px de haut. La bordure sombre fait 7px et ne vit que sur le
+   contour (le padding du .xpf-phone), sans ombre portée lourde - juste
+   un léger décollement. Rayon extérieur 44px, intérieur 44-7=37px pour
+   que les deux courbes restent concentriques.
+   aspect-ratio plutôt qu'une hauteur fixe : changer la largeur dans le
+   repli mobile suffit, la hauteur suit toute seule et le ratio tient. */
+.xpf-phone { position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; padding: 7px; border-radius: 44px; background: #1c1c1e; box-shadow: 0 3px 12px rgba(15,17,21,.22); }
+.xpf-screen { position: relative; border-radius: 37px; background: #fff; overflow: hidden; height: 100%; }
+
+/* Encoche : pilule noire 80x24 centrée, posée PAR-DESSUS la barre d'état
+   et les deux faces, comme sur l'appareil réel. */
+.xpf-notch { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 80px; height: 24px; border-radius: 999px; background: #000; z-index: 4; }
+/* Barre d'état : au-dessus des faces, qui lui réservent leur padding haut.
+   Les pictos héritent de currentColor, donc une seule couleur à régler. */
+.xpf-status { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #1c1c1e; font-size: 12px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
+.xpf-time { font-variant-numeric: tabular-nums; }
+.xpf-icons { display: inline-flex; align-items: center; gap: 5px; }
+.xpf-icons svg { display: block; }
 /* Les deux faces se superposent : la hauteur ne dépend donc pas de celle
    qui est visible, et rien ne bouge au changement d'état. */
-.xpf-face { position: absolute; inset: 0; padding: 18px 16px; display: flex; flex-direction: column; opacity: 0; transition: opacity .35s ease; }
+.xpf-face { position: absolute; inset: 0; padding: 50px 16px 18px; display: flex; flex-direction: column; opacity: 0; transition: opacity .35s ease; }
 .xpf[data-xpf-step="shop"] .xpf-face--shop { opacity: 1; }
 .xpf:not([data-xpf-step="shop"]) .xpf-face--stripe { opacity: 1; }
 
@@ -1739,8 +1756,7 @@ section.arch-section .arch-intro h2 {
 }
 @container (max-width: 680px) {
   .xpf-stage { flex-direction: column; padding: 24px 14px 16px; gap: 0; }
-  .xpf-phone { width: 214px; }
-  .xpf-screen { height: 290px; }
+  .xpf-phone { width: 200px; }
   .xpf-dash { width: 100%; margin: -20px 0 0; padding: 26px 14px 8px; }
   .xpf-kpis { grid-template-columns: 1fr 1fr; }
   .xpf-kpi:last-child { display: none; }
