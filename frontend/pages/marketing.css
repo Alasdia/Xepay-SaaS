@@ -1672,7 +1672,7 @@ section.arch-section .arch-intro h2 {
    que les deux courbes restent concentriques.
    aspect-ratio plutôt qu'une hauteur fixe : changer la largeur dans le
    repli mobile suffit, la hauteur suit toute seule et le ratio tient. */
-.xpf-phone { position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; border-radius: 44px; box-shadow: 0 3px 14px rgba(15,17,21,.18); }
+.xpf-phone { --xpf-notch-w: 80px; position: relative; z-index: 2; flex: none; width: 240px; aspect-ratio: 9 / 19.5; border-radius: 44px; box-shadow: 0 3px 14px rgba(15,17,21,.18); }
 /* Pas de contour sombre (retiré le 2026-12-24) : l'écran EST le cadre.
    Le rayon de 44px passe donc sur .xpf-screen, qui n'a plus de rayon
    intérieur distinct à accorder. */
@@ -1680,12 +1680,18 @@ section.arch-section .arch-intro h2 {
 
 /* Encoche : pilule noire 80x24 centrée, posée PAR-DESSUS la barre d'état
    et les deux faces, comme sur l'appareil réel. */
-.xpf-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 80px; height: 24px; border-radius: 999px; background: #000; z-index: 4; }
+.xpf-notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: var(--xpf-notch-w); height: 24px; border-radius: 999px; background: #000; z-index: 4; }
 /* Barre d'état : au-dessus des faces, qui lui réservent leur padding haut.
-   Les pictos héritent de currentColor, donc une seule couleur à régler. */
-.xpf-status { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #1c1c1e; font-size: 12px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
-.xpf-time { font-variant-numeric: tabular-nums; }
-.xpf-icons { display: inline-flex; align-items: center; gap: 5px; }
+   Les pictos héritent de currentColor, donc une seule couleur à régler.
+   Grille à TROIS colonnes dont celle du milieu fait exactement la largeur
+   de l'encoche : avec un simple space-between, les pictos de droite
+   passaient sous l'encoche dès que l'écran se resserrait (sur 240px, ils
+   démarraient à 156px pour une encoche finissant à 160px). Ici leur place
+   est réservée, donc le chevauchement est impossible à n'importe quelle
+   largeur. */
+.xpf-status { position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 3; display: grid; grid-template-columns: 1fr var(--xpf-notch-w) 1fr; align-items: center; padding: 0 13px; color: #1c1c1e; font-size: 11.5px; font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
+.xpf-time { grid-column: 1; font-variant-numeric: tabular-nums; }
+.xpf-icons { grid-column: 3; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .xpf-icons svg { display: block; }
 /* Les deux faces se superposent : la hauteur ne dépend donc pas de celle
    qui est visible, et rien ne bouge au changement d'état. */
@@ -1753,7 +1759,8 @@ section.arch-section .arch-intro h2 {
 }
 @container (max-width: 680px) {
   .xpf-stage { flex-direction: column; padding: 24px 14px 16px; gap: 0; }
-  .xpf-phone { width: 200px; }
+  .xpf-phone { width: 200px; --xpf-notch-w: 66px; }
+  .xpf-status { padding: 0 10px; font-size: 10.5px; }
   .xpf-dash { width: 100%; margin: -20px 0 0; padding: 26px 14px 8px; }
   .xpf-kpis { grid-template-columns: 1fr 1fr; }
   .xpf-kpi:last-child { display: none; }
