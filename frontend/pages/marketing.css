@@ -1736,6 +1736,7 @@ section.arch-section .arch-intro h2 {
 @keyframes xpf-blink { 50% { opacity: 0; } }
 
 .xpf-type { position: absolute; font-size: 7.5px; font-weight: 500; color: #111827; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xpf-type--mail { left: 12.8%; top: 23.8%; }
 .xpf-type--card { left: 16.2%; top: 47.3%; }
 .xpf-type--exp  { left: 16.2%; top: 52.9%; }
 .xpf-type--cvc  { left: 53.1%; top: 52.9%; }

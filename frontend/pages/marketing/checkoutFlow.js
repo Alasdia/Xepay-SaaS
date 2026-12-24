@@ -38,11 +38,12 @@ export function mountCheckoutFlow(root = document) {
   // s'ajouter : chaque ligne révélable porte le sien en
   // data-xpf-row-amount. Le téléphone annonce donc toujours le paiement
   // qu'on verra atterrir dans le tableau juste après.
-  // Les trois champs de la carte, remplis l'un après l'autre par-dessus
-  // la capture. Valeurs de TEST Stripe : 4242... est la carte de test
-  // publique, aucune donnée réelle.
-  const fields = ["card", "exp", "cvc"].map((k) => scene.querySelector(`[data-xpf-f="${k}"]`));
-  const VALUES = ["4242 4242 4242 4242", "05 / 29", "123"];
+  // Les quatre champs du formulaire, remplis l'un après l'autre par-
+  // dessus la capture, dans l'ordre réel du parcours : e-mail, puis
+  // numéro, expiration et CVC. Valeurs fictives (example.com) et carte
+  // de TEST publique de Stripe, aucune donnée réelle.
+  const fields = ["mail", "card", "exp", "cvc"].map((k) => scene.querySelector(`[data-xpf-f="${k}"]`));
+  const CARD_VALUES = ["4242 4242 4242 4242", "05 / 29", "123"];
   const payBtn = scene.querySelector("[data-xpf-paybtn]");
   const okAmount = scene.querySelector("[data-xpf-ok-amount]");
 
@@ -50,9 +51,18 @@ export function mountCheckoutFlow(root = document) {
   // porte en data-xpf-row-amount. Le bouton de paiement et l'écran de
   // confirmation annoncent donc la somme qu'on verra atterrir juste
   // après dans le tableau.
+  const rowFor = (n) => scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
   const amountFor = (n) => {
-    const row = scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
+    const row = rowFor(n);
     return row ? row.dataset.xpfRowAmount : "";
+  };
+  // L'e-mail saisi est celui de la ligne qui va s'ajouter, lu dans sa
+  // première cellule : on ne peut donc pas taper une adresse et en voir
+  // atterrir une autre dans le tableau.
+  const mailFor = (n) => {
+    const row = rowFor(n);
+    const cell = row && row.querySelector("span");
+    return cell ? cell.textContent.trim() : "";
   };
 
   function setRows(n) {
@@ -83,7 +93,7 @@ export function mountCheckoutFlow(root = document) {
       if (rows >= ROWS_MAX) setRows(ROWS_MIN);
       const montant = amountFor(rows + 1);
 
-      // Capture : on remplit numéro, MM/AA puis CVC, et on appuie sur
+      // Capture : on remplit e-mail, numéro, MM/AA puis CVC, et on appuie sur
       // Payer. Le bouton porte le montant de la ligne qui va s'ajouter,
       // donc l'écran annonce la somme qu'on verra atterrir juste après.
       fields.forEach((f) => {
@@ -99,17 +109,18 @@ export function mountCheckoutFlow(root = document) {
       await wait(420);
       if (stopped()) return;
 
+      const valeurs = [mailFor(rows + 1) || "client@example.com", ...CARD_VALUES];
       for (let i = 0; i < fields.length; i++) {
         const f = fields[i];
         if (!f) continue;
         f.classList.add("xpf-type--on");
-        for (let c = 1; c <= VALUES[i].length; c++) {
+        for (let c = 1; c <= valeurs[i].length; c++) {
           if (stopped()) return;
-          f.textContent = VALUES[i].slice(0, c);
-          await wait(52);
+          f.textContent = valeurs[i].slice(0, c);
+          await wait(45);
         }
         f.classList.remove("xpf-type--on");
-        await wait(180);
+        await wait(150);
         if (stopped()) return;
       }
 
