@@ -124,13 +124,6 @@ export function render() {
                 <svg viewBox="0 0 26 12" width="24" height="11" fill="none"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23.4 4.2v3.6a2.6 2.6 0 0 0 0-3.6z" fill="currentColor" fill-opacity=".45"/></svg>
               </span>
             </div>
-            <div class="xpf-face xpf-face--shop">
-              <div class="xpf-shop-name">Atelier Ndar</div>
-              <div class="xpf-thumb"></div>
-              <div class="xpf-shop-label">Robe en wax</div>
-              <strong class="xpf-shop-price">39,00 USD</strong>
-              <div class="xpf-cta">Payer</div>
-            </div>
 
             <!-- Page de paiement : captures du vrai checkout Xepay en mode
                  test. L'e-mail et le numéro de téléphone de la seconde ont

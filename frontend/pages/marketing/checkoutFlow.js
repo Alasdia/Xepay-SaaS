@@ -1,11 +1,11 @@
 // Maquette animée du bloc "Paiement en ligne" de la vue Fonctionnalités.
 //
-// Illustration marketing composée : la boutique et le tableau de bord
-// sont dessinés et fictifs (example.com), tandis que la page de paiement
-// est faite de DEUX CAPTURES du vrai checkout Xepay en mode test. Le
-// temps est condensé, et le raccourci de mise en scène assumé est la
-// ligne qui apparaît dans le tableau de bord juste après le paiement -
-// dans le produit, le marchand actualise pour la voir.
+// Illustration marketing composée : le tableau de bord est dessiné et
+// fictif (example.com), tandis que l'écran du téléphone est fait de DEUX
+// CAPTURES du vrai checkout Xepay en mode test, suivies d'un écran de
+// confirmation. Le temps est condensé, et le raccourci de mise en scène
+// assumé est la ligne qui apparaît dans le tableau de bord juste après
+// le paiement - dans le produit, le marchand actualise pour la voir.
 //
 // Ce sur quoi la mise en scène ne triche PAS, vérifié dans le code :
 // - la page de paiement est une page Stripe DISTINCTE du site du
@@ -44,23 +44,17 @@ export function mountCheckoutFlow(root = document) {
     const stopped = () => id !== runId;
 
     while (!stopped()) {
-      // Les cinq états sont conservés ; seul ce qu'ils affichent a changé
-      // depuis que la page de paiement est faite de captures réelles :
-      //   shop    -> la boutique du marchand
-      //   stripe  -> capture 1, le formulaire carte du checkout
+      // Quatre états depuis que l'étape boutique a été retirée : le
+      // téléphone démarre directement sur le checkout.
+      //   stripe  -> capture 1, le formulaire carte avec le montant
       //   pending -> capture 2, l'étape Link
       //   paid    -> la confirmation
       //   done    -> la confirmation, et la ligne rejoint le tableau
-      // Les durées sont allongées en conséquence : il n'y a plus de saisie
-      // à animer, et une capture demande d'être regardée plus longtemps
-      // qu'un champ qui se remplit.
-      scene.dataset.xpfStep = "shop";
-      if (count) count.textContent = countFrom;
-      await wait(1900);
-      if (stopped()) return;
-
+      // Le compteur est remis à sa valeur d'avant-paiement au début du
+      // cycle, et non plus dans l'état boutique qui n'existe plus.
       scene.dataset.xpfStep = "stripe";
-      await wait(2600);
+      if (count) count.textContent = countFrom;
+      await wait(2900);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "pending";
