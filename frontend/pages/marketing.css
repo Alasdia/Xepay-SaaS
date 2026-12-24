@@ -1737,13 +1737,34 @@ section.arch-section .arch-intro h2 {
    large et plat, Cash App carré), seule une hauteur commune les aligne. */
 .xpf-pm { height: 12px; width: auto; max-width: 30px; object-fit: contain; vertical-align: -2px; margin-right: 6px; }
 
-/* La ligne nouvelle : sa place est RÉSERVÉE en permanence par
-   .xpf-table::after, donc son apparition ne pousse jamais le contenu qui
-   suit - la page ne bouge pas d'un pixel pendant l'animation. */
-.xpf-row--new { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
-.xpf[data-xpf-step="done"] .xpf-row--new { height: 36px; opacity: 1; border-top-color: var(--border); background: var(--gold-wash); box-shadow: -42px 0 var(--gold-wash), 16px 0 var(--gold-wash); transition: height .45s cubic-bezier(.2,.8,.2,1), opacity .3s .12s; }
-.xpf-table::after { content: ""; display: block; height: 36px; }
-.xpf[data-xpf-step="done"] .xpf-table::after { height: 0; transition: height .45s cubic-bezier(.2,.8,.2,1); }
+/* Hauteur FIXE du tableau : 26px d'en-tête + 8 lignes de 36px. Les
+   lignes r5 à r8 se révèlent dans cette hauteur déjà réservée, donc ni
+   le tableau de bord ni le téléphone à côté ne bougent d'un pixel
+   pendant tout le cycle. C'est aussi pour ça qu'il n'y a plus de
+   ::after de compensation : la hauteur ne dépend plus du contenu. */
+.xpf-table { height: 314px; }
+.xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { height: 0; opacity: 0; overflow: hidden; border-top-color: transparent; }
+.xpf[data-xpf-rows="5"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r5,
+.xpf[data-xpf-rows="7"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r5,
+.xpf[data-xpf-rows="8"] .xpf-row--r6,
+.xpf[data-xpf-rows="8"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r8 {
+  height: 36px; opacity: 1; border-top-color: var(--border);
+  transition: height .4s cubic-bezier(.2,.8,.2,1), opacity .3s .1s;
+}
+/* La dernière ligne apparue est la seule en surbrillance. */
+.xpf[data-xpf-rows="5"] .xpf-row--r5,
+.xpf[data-xpf-rows="6"] .xpf-row--r6,
+.xpf[data-xpf-rows="7"] .xpf-row--r7,
+.xpf[data-xpf-rows="8"] .xpf-row--r8 {
+  background: var(--gold-wash);
+  box-shadow: -42px 0 var(--gold-wash), 16px 0 var(--gold-wash);
+}
 
 /* ── Repli : la maquette suit SA largeur, pas celle de la fenêtre ── */
 /* Dix lignes sur desktop. Elles tombent par paliers plutôt que d'un coup :
@@ -1755,7 +1776,8 @@ section.arch-section .arch-intro h2 {
   .xpf-dash { padding-left: 36px; }
   .xpf-col-type { display: none; }
   .xpf-row { grid-template-columns: 1.5fr 1fr .9fr .6fr; }
-  .xpf-row--xl { display: none; }
+  .xpf-table { height: 170px; }
+  .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
 }
 @container (max-width: 680px) {
   .xpf-stage { flex-direction: column; padding: 24px 14px 16px; gap: 0; }
@@ -1766,8 +1788,10 @@ section.arch-section .arch-intro h2 {
   .xpf-kpi:last-child { display: none; }
   .xpf-col-pm { display: none; }
   .xpf-row { grid-template-columns: 1.6fr 1fr .7fr; }
-  .xpf-row--trim { display: none; }
-  .xpf[data-xpf-step="done"] .xpf-row--new { box-shadow: -14px 0 var(--gold-wash), 14px 0 var(--gold-wash); }
+  /* Sous 680px, on fige à 4 lignes : le cycle continue mais r5..r8
+     restent hors rendu, et la hauteur tombe à 26 + 4x36. */
+  .xpf-table { height: 170px; }
+  .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

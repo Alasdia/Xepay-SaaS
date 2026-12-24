@@ -27,11 +27,21 @@ export function mountCheckoutFlow(root = document) {
   if (!scene) return () => {};
 
   const count = scene.querySelector("[data-xpf-count]");
-  // Le total final est lu depuis le DOM plutôt qu'écrit ici : le balisage
-  // reste la seule source de vérité, et l'état rendu sans JavaScript est
-  // exactement celui que l'animation reconstitue à la fin de chaque cycle.
-  const countTo = count ? count.textContent.trim() : "";
-  const countFrom = String(Math.max(0, (parseInt(countTo, 10) || 1) - 1));
+  // Le tableau compte huit lignes, dont quatre toujours visibles. Les
+  // quatre suivantes se révèlent une par paiement : 4, 5, 6, 7, 8, puis
+  // retour à 4. Le compteur "Réussis" vaut toujours le nombre de lignes
+  // affichées. Les bornes sont lues depuis le balisage - l'état rendu
+  // sans JavaScript (8 lignes, compteur à 8) est ainsi exactement celui
+  // que l'animation atteint en fin de cycle.
+  const ROWS_MIN = 4;
+  const ROWS_MAX = parseInt(scene.dataset.xpfRows, 10) || 8;
+  let rows = ROWS_MAX;
+
+  function setRows(n) {
+    rows = n;
+    scene.dataset.xpfRows = String(n);
+    if (count) count.textContent = String(n);
+  }
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,29 +54,30 @@ export function mountCheckoutFlow(root = document) {
     const stopped = () => id !== runId;
 
     while (!stopped()) {
-      // Quatre états depuis que l'étape boutique a été retirée : le
-      // téléphone démarre directement sur le checkout.
+      // Quatre états : le téléphone démarre directement sur le checkout.
       //   stripe  -> capture 1, le formulaire carte avec le montant
       //   pending -> capture 2, l'étape Link
       //   paid    -> la confirmation
-      //   done    -> la confirmation, et la ligne rejoint le tableau
-      // Le compteur est remis à sa valeur d'avant-paiement au début du
-      // cycle, et non plus dans l'état boutique qui n'existe plus.
+      //   done    -> la confirmation, et une ligne rejoint le tableau
+      // Chaque paiement ajoute une ligne. Au huitième, on repart de
+      // quatre : le tableau respire sans jamais changer de hauteur,
+      // celle-ci étant figée en CSS sur huit lignes.
+      if (rows >= ROWS_MAX) setRows(ROWS_MIN);
+
       scene.dataset.xpfStep = "stripe";
-      if (count) count.textContent = countFrom;
-      await wait(2900);
+      await wait(2200);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "pending";
-      await wait(2600);
+      await wait(2200);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "paid";
-      await wait(900);
+      await wait(800);
       if (stopped()) return;
       scene.dataset.xpfStep = "done";
-      if (count) count.textContent = countTo;
-      await wait(4200);
+      setRows(rows + 1);
+      await wait(2600);
     }
   }
 
