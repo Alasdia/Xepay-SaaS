@@ -46,6 +46,15 @@ export function mountCheckoutFlow(root = document) {
   const payBtn = scene.querySelector("[data-xpf-paybtn]");
   const okAmount = scene.querySelector("[data-xpf-ok-amount]");
 
+  // Montant de la ligne qui va s'ajouter : chaque ligne révélable le
+  // porte en data-xpf-row-amount. Le bouton de paiement et l'écran de
+  // confirmation annoncent donc la somme qu'on verra atterrir juste
+  // après dans le tableau.
+  const amountFor = (n) => {
+    const row = scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
+    return row ? row.dataset.xpfRowAmount : "";
+  };
+
   function setRows(n) {
     rows = n;
     scene.dataset.xpfRows = String(n);
@@ -125,6 +134,17 @@ export function mountCheckoutFlow(root = document) {
     }
   }
 
+  // play() est asynchrone : sans ce garde-fou, la moindre exception
+  // devient une promesse rejetée que personne n'écoute, et la maquette
+  // se fige sur son état de départ sans le moindre message. C'est
+  // exactement ce qui est arrivé le 2026-12-24 quand amountFor a été
+  // supprimée par erreur alors que la boucle l'appelait encore.
+  function run() {
+    play().catch((err) => {
+      console.error("[checkoutFlow] animation interrompue :", err);
+    });
+  }
+
   if (reduceMotion) return () => {};
 
   const observer = new IntersectionObserver(
@@ -135,7 +155,7 @@ export function mountCheckoutFlow(root = document) {
       // Incrémenter runId suffit à faire sortir la boucle : chaque await
       // vérifie stopped() au réveil, donc aucun timer ne survit à la
       // sortie de l'écran ni au changement de route.
-      if (visible) play();
+      if (visible) run();
       else runId++;
     },
     { threshold: 0.15 }
