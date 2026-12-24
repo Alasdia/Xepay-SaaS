@@ -265,7 +265,11 @@
                  test. L'e-mail et le numéro de téléphone de la seconde ont
                  été caviardés DANS LE FICHIER image (mosaïque, pas un flou
                  CSS qui se désactive d'un clic). -->
-            <img class="xpf-shot xpf-shot--a" src="/assets/checkout-carte.png" alt="" loading="lazy" width="452" height="677">
+            <img class="xpf-shot xpf-shot--a" src="/assets/checkout-carte.png" alt="" loading="lazy" width="452" height="664">
+            <span class="xpf-layer" aria-hidden="true">
+              <span class="xpf-type" data-xpf-type></span>
+              <span class="xpf-paybtn" data-xpf-paybtn>Payer</span>
+            </span>
             <img class="xpf-shot xpf-shot--b" src="/assets/checkout-link.png" alt="" loading="lazy" width="452" height="612">
             <span class="xpf-shot-amount" data-xpf-amount>18,00 USD</span>
 
@@ -288,15 +292,15 @@
             <div class="xpf-kpi"><span>En échec</span><b>0</b></div>
           </div>
           <div class="xpf-table">
-            <div class="xpf-row xpf-row--head"><span>Client</span><span class="xpf-col-pm">Moyen</span><span class="xpf-col-type">Type</span><span>Montant</span><span>Statut</span></div>
-            <div class="xpf-row"><span>awa@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div class="xpf-row"><span>koffi@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div data-xpf-row-amount="58,00 EUR" class="xpf-row xpf-row--r5"><span>mariam@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/link.svg" alt="" loading="lazy">Link</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">58,00 EUR</span><span class="xpf-ok">Payé</span></div>
-            <div data-xpf-row-amount="29,00 USD" class="xpf-row xpf-row--r6"><span>ibrahim@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/google-pay.svg" alt="" loading="lazy">Google Pay</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">29,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div data-xpf-row-amount="72,00 USD" class="xpf-row xpf-row--r7"><span>fatou@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">1881</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">72,00 USD</span><span class="xpf-ok">Payé</span></div>
-            <div data-xpf-row-amount="18,00 USD" class="xpf-row xpf-row--r8"><span>adama@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">18,00 USD</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row xpf-row--head"><span>Client</span><span class="xpf-col-pm">Moyen</span><span class="xpf-col-type">Type</span><span>Montant</span><span class="xpf-col-date">Créé le</span><span class="xpf-col-date">Disponible le</span><span>Statut</span></div>
+            <div class="xpf-row"><span>awa@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">4242</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">39,00 USD</span><span class="xpf-col-date">18 déc.</span><span class="xpf-col-date">25 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>omar@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">4444</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">34,00 USD</span><span class="xpf-col-date">19 déc.</span><span class="xpf-col-date">26 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>sarah@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/cashapp.svg" alt="" loading="lazy">Cash App</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">46,00 USD</span><span class="xpf-col-date">20 déc.</span><span class="xpf-col-date">27 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div class="xpf-row"><span>koffi@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/apple-pay.svg" alt="" loading="lazy">Apple Pay</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">25,00 USD</span><span class="xpf-col-date">21 déc.</span><span class="xpf-col-date">28 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="58,00 EUR" class="xpf-row xpf-row--r5"><span>mariam@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/link.svg" alt="" loading="lazy">Link</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">58,00 EUR</span><span class="xpf-col-date">21 déc.</span><span class="xpf-col-date">28 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="29,00 USD" class="xpf-row xpf-row--r6"><span>ibrahim@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/google-pay.svg" alt="" loading="lazy">Google Pay</span><span class="xpf-col-type">Abonnement</span><span class="xpf-amt">29,00 USD</span><span class="xpf-col-date">22 déc.</span><span class="xpf-col-date">29 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="72,00 USD" class="xpf-row xpf-row--r7"><span>fatou@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/visa.svg" alt="" loading="lazy">1881</span><span class="xpf-col-type">Lien</span><span class="xpf-amt">72,00 USD</span><span class="xpf-col-date">23 déc.</span><span class="xpf-col-date">30 déc.</span><span class="xpf-ok">Payé</span></div>
+            <div data-xpf-row-amount="18,00 USD" class="xpf-row xpf-row--r8"><span>adama@example.com</span><span class="xpf-col-pm"><img class="xpf-pm" src="/assets/mastercard.svg" alt="" loading="lazy">8210</span><span class="xpf-col-type">Facture</span><span class="xpf-amt">18,00 USD</span><span class="xpf-col-date">24 déc.</span><span class="xpf-col-date">31 déc.</span><span class="xpf-ok">Payé</span></div>
           </div>
         </div>
 

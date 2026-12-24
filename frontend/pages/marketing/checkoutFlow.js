@@ -42,6 +42,9 @@ export function mountCheckoutFlow(root = document) {
   // data-xpf-row-amount. Le téléphone annonce donc toujours le paiement
   // qu'on verra atterrir dans le tableau juste après.
   const amountEl = scene.querySelector("[data-xpf-amount]");
+  const typeEl = scene.querySelector("[data-xpf-type]");
+  const payBtn = scene.querySelector("[data-xpf-paybtn]");
+  const CARD = "4242 4242 4242 4242";
   const amountFor = (n) => {
     const row = scene.querySelector(`.xpf-row--r${n}[data-xpf-row-amount]`);
     return row ? row.dataset.xpfRowAmount : "";
@@ -78,8 +81,32 @@ export function mountCheckoutFlow(root = document) {
       const montant = amountFor(rows + 1);
       if (amountEl && montant) amountEl.textContent = montant;
 
+      // Capture 1 : on saisit le numéro, puis on appuie sur Payer. Le
+      // bouton porte le montant de la ligne qui va s'ajouter, comme la
+      // capture 2 sur desktop - les deux écrans annoncent donc la même
+      // somme que celle qu'on verra atterrir dans le tableau.
+      if (typeEl) {
+        typeEl.textContent = "";
+        typeEl.classList.remove("xpf-type--done");
+      }
+      if (payBtn) {
+        payBtn.classList.remove("xpf-paybtn--press");
+        payBtn.textContent = montant ? `Payer ${montant}` : "Payer";
+      }
       scene.dataset.xpfStep = "stripe";
-      await wait(2200);
+      await wait(450);
+      if (stopped()) return;
+
+      for (let i = 1; i <= CARD.length; i++) {
+        if (stopped()) return;
+        if (typeEl) typeEl.textContent = CARD.slice(0, i);
+        await wait(55);
+      }
+      if (typeEl) typeEl.classList.add("xpf-type--done");
+      await wait(350);
+      if (stopped()) return;
+      if (payBtn) payBtn.classList.add("xpf-paybtn--press");
+      await wait(400);
       if (stopped()) return;
 
       scene.dataset.xpfStep = "pending";

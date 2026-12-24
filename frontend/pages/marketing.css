@@ -1721,6 +1721,25 @@ section.arch-section .arch-intro h2 {
 .xpf-shot-amount { position: absolute; top: calc(44px + (72 / 612) * (100% - 44px)); left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: #111827; opacity: 0; transition: opacity .4s ease; font-variant-numeric: tabular-nums; }
 .xpf[data-xpf-step="pending"] .xpf-shot-amount { opacity: 1; }
 
+/* Calque posé exactement sur la capture 1. aspect-ratio identique à
+   celui de l'image (452/664) et ancrage haut : comme object-fit:contain
+   cale la capture sur la LARGEUR (le rapport de l'image est plus large
+   que celui de l'écran disponible), le calque se superpose au pixel
+   près, et les repères ci-dessous peuvent être donnés en pourcentage de
+   l'image d'origine. */
+.xpf-layer { position: absolute; top: 44px; left: 0; width: 100%; aspect-ratio: 452 / 664; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.xpf[data-xpf-step="stripe"] .xpf-layer { opacity: 1; }
+
+/* Numéro saisi, à la place du texte "Numéro de carte" : x 72, y 305. */
+.xpf-type { position: absolute; left: 15.9%; top: 45.9%; font-size: 7.5px; font-weight: 500; color: #111827; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xpf-type::after { content: ""; display: inline-block; width: 1px; height: 8px; margin-left: 1px; background: #0570de; vertical-align: -1px; animation: xpf-blink 1s steps(2) infinite; }
+.xpf[data-xpf-step="stripe"] .xpf-type--done::after { display: none; }
+
+/* Bouton "Payer" : recouvre le bouton bleu de la capture (x 47-406,
+   y 608-656) pour pouvoir y écrire le montant et jouer l'appui. */
+.xpf-paybtn { position: absolute; left: 10.4%; top: 91.6%; width: 79.4%; height: 7.2%; border-radius: 5px; background: #0570de; color: #fff; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: transform .12s ease, filter .12s ease; }
+.xpf[data-xpf-step="stripe"] .xpf-paybtn--press { transform: scale(.97); filter: brightness(.88); }
+
 /* Confirmation : reprend le vert de validation des deux captures. */
 .xpf-face--ok { align-items: center; justify-content: center; text-align: center; gap: 4px; }
 .xpf[data-xpf-step="paid"] .xpf-face--ok,
@@ -1741,7 +1760,7 @@ section.arch-section .arch-intro h2 {
 .xpf-kpi b { font-size: 17px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .xpf-table { font-size: 11.5px; }
-.xpf-row { display: grid; grid-template-columns: 1.5fr 1fr .8fr .9fr .6fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.xpf-row { display: grid; grid-template-columns: 1.4fr .9fr .7fr .9fr .8fr .95fr .6fr; gap: 8px; align-items: center; height: 36px; border-top: 1px solid var(--border); color: var(--text); white-space: nowrap; }
 .xpf-row > * { overflow: hidden; text-overflow: ellipsis; }
 .xpf-row--head { height: 26px; border-top: 0; font-size: 10px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: .04em; }
 .xpf-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1789,7 +1808,9 @@ section.arch-section .arch-intro h2 {
 @container (max-width: 900px) {
   .xpf-stage { padding: 28px 20px; }
   .xpf-dash { padding-left: 36px; }
-  .xpf-col-type { display: none; }
+  /* Les dates et le type tombent les premiers : ce sont les colonnes
+     les moins porteuses du message. */
+  .xpf-col-type, .xpf-col-date { display: none; }
   .xpf-row { grid-template-columns: 1.5fr 1fr .9fr .6fr; }
   .xpf-table { height: 170px; }
   .xpf-row--r5, .xpf-row--r6, .xpf-row--r7, .xpf-row--r8 { display: none; }
