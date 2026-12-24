@@ -1759,7 +1759,7 @@ section.arch-section .arch-intro h2 {
 .xpf-ok-sub { font-size: 14px; font-weight: 700; color: #0bb763; font-variant-numeric: tabular-nums; }
 
 /* ── Tableau de bord ── */
-.xpf-dash { flex: 1; margin-left: -28px; padding: 16px 16px 10px 42px; border-radius: 14px; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,0.5); }
+.xpf-dash { flex: 1; margin-left: -28px; padding: 16px 16px 10px 42px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 20px 40px -16px rgba(59,22,7,0.5); }
 .xpf-dash-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .xpf-dash-logo { height: 18px; width: auto; }
 .xpf-dash-word { font-size: 15px; font-weight: 400; letter-spacing: -.03em; color: var(--gold-deep); }
@@ -1807,7 +1807,7 @@ section.arch-section .arch-intro h2 {
 .xpf[data-xpf-rows="7"] .xpf-row--r7,
 .xpf[data-xpf-rows="8"] .xpf-row--r8 {
   background: var(--gold-wash);
-  box-shadow: -42px 0 var(--gold-wash), 16px 0 var(--gold-wash);
+  box-shadow: -60px 0 var(--gold-wash), 60px 0 var(--gold-wash);
 }
 
 /* ── Repli : la maquette suit SA largeur, pas celle de la fenêtre ── */
