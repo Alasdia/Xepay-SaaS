@@ -787,6 +787,9 @@ nav:hover .btn-nav-primary { color: #ffffff; }
 .xd-spark path { opacity: 0.55; }
 .xd-b small { display: block; font-size: 13px; color: var(--muted); }
 .xd-b small b { font-weight: 600; color: #0F1115; }
+/* Date du taux : une ligne discrete sous la valeur, jamais au meme
+   niveau que le chiffre. Alimentee par chargerTaux() (tarifs.js). */
+.xd-b small.xd-tx-date { margin-top: 2px; font-size: 12px; color: var(--muted2, #8a93a3); }
 
 /* ── V : les coordonnees du compte, pas seulement l IBAN. */
 .xd-v { left: 59.4%; top: 404px; width: 39.7%; }

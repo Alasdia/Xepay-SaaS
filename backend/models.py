@@ -8,6 +8,7 @@ from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy import Numeric
+from sqlalchemy import Date
 import secrets
 import string
 import uuid
@@ -1157,3 +1158,23 @@ class ShopifyDraftOrderPayment(Base):
         Index("idx_shopify_draft_payments_link", "link_id"),
         Index("idx_shopify_draft_payments_merchant", "merchant_id"),
     )
+
+class MarketingFxRate(Base):
+    """Cache du taux USD -> XOF affiché sur le SITE PUBLIC uniquement.
+
+    Table distincte de `exchange_rates` à dessein : celle-ci est lue par
+    routes/webhook/paiement.py et routes/webhook/stripe.py pour créditer
+    les soldes marchands. Y écrire le taux marketing changerait le montant
+    réellement crédité, ce qui sort du chantier Marketing.
+    Voir services/taux_marketing.py.
+    """
+    __tablename__ = "marketing_fx_rates"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    paire = Column(String, nullable=False, index=True, default="USD_XOF")
+    taux = Column(Numeric(18, 8), nullable=False)          # XOF pour 1 USD
+    eur_usd = Column(Numeric(18, 8), nullable=False)       # cours BCE lu
+    date_bce = Column(Date, nullable=False, index=True)    # jour de publication
+    source = Column(String, nullable=False, default="BCE")
+    recupere_le = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc))

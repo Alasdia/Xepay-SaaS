@@ -37,7 +37,7 @@ const GUIDES = [
     summary: "4 étapes pour activer le virement local — nécessite un compte Stripe Connect déjà activé",
     steps: [
       "Depuis Paramètres → <strong>Retraits &amp; comptes bancaires</strong>, démarrez l'enregistrement de votre sous-compte auprès de notre partenaire bancaire agréé <strong>Verto</strong> (vérification KYC/KYB de votre société).",
-      "Une fois votre sous-compte Verto approuvé, ajoutez le compte bancaire USD Verto généré comme compte de paiement sur votre Dashboard Stripe Express — Xepay détecte automatiquement la liaison.",
+      "Une fois votre sous-compte Verto approuvé, le wallet USD généré est automatiquement lié à votre compte — rien à faire de votre côté sur ce point.",
       "Enregistrez votre compte bancaire local en zone UEMOA (IBAN, SWIFT/BIC, banque) : c'est la destination finale de vos retraits.",
       "Vos retraits locaux sont prêts : chaque demande depuis la vue Solde part désormais directement vers votre banque UEMOA, via le wallet USD dédié Verto — Xepay ne détient vos fonds à aucune étape.",
     ],
@@ -49,7 +49,7 @@ const GUIDES = [
       "Dans la sidebar, cliquez sur <strong>Solde</strong>.",
       "Cliquez sur le bouton <strong>Retirer des fonds</strong>.",
       "Indiquez le montant à retirer et confirmez.",
-      "Le retrait part vers la destination que vous avez configurée : votre banque locale UEMOA (via Verto) ou un compte bancaire US/EU enregistré sur votre compte Connect — vous pouvez l'annuler tant qu'il n'est pas finalisé.",
+      "Le retrait part vers votre banque locale UEMOA, via Verto — vous pouvez l'annuler tant qu'il n'est pas finalisé.",
     ],
   },
   {

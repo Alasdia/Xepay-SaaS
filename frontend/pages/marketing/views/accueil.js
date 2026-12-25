@@ -221,7 +221,7 @@ export function render() {
       </header>
       <div class="xp-scene xp-doc">
         <img src="/assets/rapport-nov-v2.webp" width="1100" height="1554" loading="lazy" decoding="async"
-             alt="Exemple de rapport mensuel Xepay : encaissements, frais, moyens de paiement et ventes par jour">
+             alt="Rapport mensuel Xepay : encaissements, frais, moyens de paiement et ventes par jour">
       </div>
     </div>
     </div>
@@ -323,7 +323,11 @@ export function render() {
      Classes et identifiants prefixes xd- : ceux du modele entreraient
      en collision partout ailleurs.
      Le taux de base vient de TAUX_XOF (marketing/tarifs.js), lu a un
-     seul endroit ; chaque retrait applique sa propre variation.
+     seul endroit et alimente par la route publique
+     /api/public/taux/usd-xof ; chaque retrait applique sa propre
+     variation. Les valeurs ecrites ici sont celles du repli : elles
+     s affichent tant que la route n a pas repondu, et restent en place
+     si elle est injoignable.
      Tout le contenu, drapeaux compris, est ecrit ici. -->
 <section class="xd-dev reveal" data-xd-dev>
   <div class="xd-card">
@@ -362,9 +366,10 @@ export function render() {
         <h3>Conversion <span class="xd-tend" id="xd-tend">▲</span></h3>
         <div class="xd-lg"><span>USD</span><b class="xd-num" id="xd-us">1 000,00</b></div>
         <div class="xd-sep"><div class="xd-rot" id="xd-ro"><svg viewBox="0 0 24 24"><path d="M8 4v15M4.5 15.5L8 19l3.5-3.5M16 20V5M12.5 8.5L16 5l3.5 3.5"/></svg></div></div>
-        <div class="xd-lg"><span>F CFA</span><b class="xd-num" id="xd-xo">582 405</b></div>
+        <div class="xd-lg"><span>F CFA</span><b class="xd-num" id="xd-xo">606 353</b></div>
         <svg class="xd-spark" viewBox="0 0 220 34" preserveAspectRatio="none"><path id="xd-sparkl" d="M4.0 30.0L46.4 13.4L88.8 7.2L131.2 22.5L173.6 18.0L216.0 4.0" fill="none" stroke="#bb875e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle id="xd-sparkp" cx="216.0" cy="4.0" r="3" fill="#9e5419"></circle></svg>
-        <small>1 USD = <b class="xd-num" id="xd-tx">582,405</b> F CFA</small>
+        <small>1 USD = <b class="xd-num" id="xd-tx">606,353</b> F CFA</small>
+        <small class="xd-tx-date" data-taux-date>Taux indicatif du 24 décembre 2026</small>
       </div>
       <div class="xd-co xd-v" id="xd-V">
         <h3>Virement, zone UEMOA</h3>

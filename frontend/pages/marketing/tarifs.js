@@ -51,8 +51,13 @@ export const MODES = {
 };
 
 // Les six moyens du schéma. Tous adossés à la carte, donc même taux de base.
-// Klarna et Affirm n'y sont pas : aucune trace dans le backend, rien ne les
-// active, et leur tarif publié ne vaut que s'ils le sont.
+// Klarna et Affirm n'y figurent pas pour une autre raison que prévu ici à
+// l'origine : vérifié le 2026-12-26 directement sur Stripe (stripe.
+// PaymentMethodConfiguration.list), les deux sont bien available=True sur
+// un compte connecté réel - ce n'est donc plus "aucune trace dans le
+// backend". Absents du schéma simplement parce que leur tarif Stripe
+// publié (taux additionnel, pas le taux carte de base) n'est pas encore
+// documenté ici - à ajouter si ce schéma doit les couvrir un jour.
 export const MOYENS = [
   { cle: "visa", libelle: "Visa" },
   { cle: "mastercard", libelle: "Mastercard" },
@@ -112,16 +117,73 @@ export function simuler({ montant, mode = "lien", international = false, convers
   };
 }
 
-// Taux de change USD -> XOF, LU À UN SEUL ENDROIT.
+// Taux de change USD -> XOF du SITE PUBLIC, LU À UN SEUL ENDROIT.
 //
-// Alignée sur la constante USD_RATE de backend/routes/payout.py. Les deux
-// sont figées : aucune source externe n'est encore branchée, ni ici ni côté
-// backend. Le site n'affiche plus de mention signalant qu'il s'agit d'un
-// ordre de grandeur - il faut donc brancher le taux réel AVANT le
-// lancement. Voir AVANT-LANCEMENT.md, section 4.
-// Quand l'API Verto fournira un taux ou un devis, c'est cette constante
-// qu'il faudra remplacer - et elle seule, côté site.
-export const TAUX_XOF = { valeur: 577.325 };
+// Alimenté par une seule route du backend, qui calcule 655,957 (parité
+// fixe XOF/EUR) / cours EUR/USD publié par la BCE, le garde en cache et
+// le rafraîchit chaque jour ouvré. Le navigateur n'appelle jamais un
+// service externe. Voir backend/services/taux_marketing.py.
+//
+// La route sert un taux NET : la référence BCE moins le coût de la
+// conversion (MARGE_CHANGE, backend/services/taux_marketing.py). Le site
+// n'affiche jamais la composition, seulement ce taux.
+//
+// `valeur` est la valeur de repli : celle que le site affiche tant que
+// chargerTaux() n'a pas répondu, et celle qu'il garde si la route est
+// injoignable. Jamais 0, jamais de case vide.
+//
+// `eurUsd` est le cours de marché EUR/USD, pour montrer qu'un paiement
+// en euros devient des dollars au règlement. Cette jambe est faite par
+// Stripe : elle ne porte pas notre marge.
+//
+// ATTENTION, ce taux est INDICATIF et sert UNIQUEMENT à l'affichage.
+// Le retrait réel doit passer par un devis Verto, pas par celui-ci :
+// voir AVANT-LANCEMENT.md §11.
+export const TAUX_XOF = { valeur: 601.064, eurUsd: 1.0695, date: "2026-12-24", repli: true };
+
+const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+                 "août", "septembre", "octobre", "novembre", "décembre"];
+
+/** « 24 décembre 2026 » à partir de « 2026-12-24 ». */
+export function dateTauxFr(iso = TAUX_XOF.date) {
+  const [a, m, j] = String(iso).split("-");
+  return MOIS_FR[+m - 1] ? `${+j} ${MOIS_FR[+m - 1]} ${a}` : String(iso);
+}
+
+let _promesse = null;
+
+/**
+ * Remplit TAUX_XOF depuis la route publique. Appelable autant de fois
+ * qu'on veut : un seul appel réseau par chargement de page. N'échoue
+ * jamais - en cas de panne, le repli ci-dessus reste en place.
+ */
+export function chargerTaux() {
+  if (_promesse) return _promesse;
+  // Base ABSOLUE : le site est servi depuis www.xepay.finance, l'API
+  // depuis api.xepay.finance. Un chemin relatif tomberait sur l'hôte
+  // statique et renverrait un 404. Même constante que spa/core/apiClient.js.
+  _promesse = fetch("https://api.xepay.finance/api/public/taux/usd-xof",
+                    { headers: { accept: "application/json" } })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((d) => {
+      const v = Number(d.taux);
+      if (!Number.isFinite(v) || v <= 0) throw new Error("taux inexploitable");
+      TAUX_XOF.valeur = v;
+      const eu = Number(d.eur_usd);
+      if (Number.isFinite(eu) && eu > 0) TAUX_XOF.eurUsd = eu;
+      TAUX_XOF.date = String(d.date || TAUX_XOF.date);
+      TAUX_XOF.repli = Boolean(d.repli);
+    })
+    .catch(() => { TAUX_XOF.repli = true; })
+    .then(() => {
+      // Toute page peut poser l'élément, il se remplit tout seul.
+      document.querySelectorAll("[data-taux-date]").forEach((e) => {
+        e.textContent = `Taux indicatif du ${dateTauxFr()}`;
+      });
+      return TAUX_XOF;
+    });
+  return _promesse;
+}
 
 /** Convertit des dollars en francs CFA au taux ci-dessus. */
 export function enXOF(usd) {
