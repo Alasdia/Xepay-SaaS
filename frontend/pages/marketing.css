@@ -2567,3 +2567,11 @@ footer .logo { font-size: 18px; }
 }
 /* version fixe quand les animations sont réduites : le HTML porte déjà
    l'état final de chaque bloc, on coupe simplement le mouvement. */
+/* Le fond du bloc Rapports deborde sur les cotes : il sort de la carte
+   arrondie et traverse toute la largeur de la fenetre. inset lateral a
+   calc(50% - 50vw) => exactement 100vw, centre sur la section. Il faut
+   lever le overflow:hidden de la coque, sinon le pseudo reste rogne au
+   rayon de la carte. Aucun risque de defilement horizontal : body porte
+   deja overflow-x:hidden (voir plus haut dans ce fichier). */
+#rapports-financiers { overflow: visible; }
+#rapports-financiers::before { inset: 0 calc(50% - 50vw); }
