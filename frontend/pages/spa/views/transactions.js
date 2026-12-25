@@ -231,6 +231,12 @@ const STRIPE_REPORT_MODAL_HTML = `
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
       </div>
       <div class="modal-body px-4 py-3"><div id="stripe-balance-report" style="width: 100%;"></div></div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4 d-flex justify-content-between align-items-center">
+        <small class="text-muted">Solde de départ, activité, virements, solde de fin, sur la période choisie.</small>
+        <button type="button" id="soldePdfBtn" class="btn btn-export">
+          <i class="bi bi-filetype-pdf me-1"></i>Télécharger en PDF
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -1142,7 +1148,7 @@ export async function mount(container, params = {}) {
   // /reports/pdf pour reconstruire le récap Stripe en PDF. D'où le
   // même état "génération en cours" que l'ancien téléchargement du
   // rapport financier.
-  async function downloadReport(path, btnId) {
+  async function downloadReport(path, btnId, extension = path) {
     const startDate = document.getElementById("startDate").value;
     const endDate = document.getElementById("endDate").value;
     if (!startDate || !endDate) {
@@ -1172,7 +1178,7 @@ export async function mount(container, params = {}) {
       const blob = await res.blob();
       const disposition = res.headers.get("content-disposition") || "";
       const match = disposition.match(/filename="?([^";]+)"?/);
-      const filename = match ? match[1] : `rapport_${startDate}_${endDate}.${path}`;
+      const filename = match ? match[1] : `rapport_${startDate}_${endDate}.${extension}`;
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1228,8 +1234,17 @@ export async function mount(container, params = {}) {
     return downloadReport("csv", "exportMenuBtn");
   }
 
+  // Le PDF du menu Export est le RAPPORT D'ACTIVITÉ (mis en page, construit
+  // depuis la base, sans appel Stripe). Le récap de SOLDE Stripe
+  // (balance.summary.1, /reports/pdf) est désormais téléchargé depuis le
+  // modal « Rapport de solde Stripe », à côté du composant qu'il reprend -
+  // c'est là qu'on le cherche, pas dans un menu d'export générique.
   function exportPDF() {
-    return downloadReport("pdf", "exportMenuBtn");
+    return downloadReport("activite/pdf", "exportMenuBtn", "pdf");
+  }
+
+  function exportSoldePDF() {
+    return downloadReport("pdf", "soldePdfBtn", "pdf");
   }
 
   async function loadConnectWidgets(accountId) {
@@ -1299,6 +1314,7 @@ export async function mount(container, params = {}) {
     row.style.display = row.style.display === "none" ? "flex" : "none";
   });
   on(document.getElementById("exportFinancialReportBtn"), "click", initStripeBalanceReport);
+  on(document.getElementById("soldePdfBtn"), "click", exportSoldePDF);
   on(document.getElementById("exportMenuBtn"), "click", () => {
     const row = document.getElementById("exportMenuRow");
     row.style.display = row.style.display === "none" ? "flex" : "none";
