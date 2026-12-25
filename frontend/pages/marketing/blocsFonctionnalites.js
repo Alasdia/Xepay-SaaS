@@ -487,16 +487,29 @@ export function mountBlocsFonctionnalites(root) {
   {
   const PER = [
     { n: '7 jours',   b: 7,  enc: 1142.00,  rem: 45.00,  com: 35.86,   str: 37.00,
-      titre: 'hebdomadaire', per: '19 au 25 décembre 2026',
+      nb: 9, prec: 1038.00, num: 'XP-2026-12-0051',
+      per: 'Du 19 au 25 décembre 2026', tit: 'Sur ces 7 jours, vous gardez',
+      cmp: 'que la semaine précédente', cum: 'Encaissé depuis le début de la semaine',
+      lab: 'cette semaine', labPrec: 'semaine passée',
       ax: ['19', '20', '21', '22', '23', '24', '25'] },
     { n: '30 jours',  b: 30, enc: 4860.00,  rem: 90.00,  com: 147.70,  str: 152.34,
-      titre: 'mensuel', per: '1 au 30 novembre 2026',
+      nb: 38, prec: 4263.00, num: 'XP-2026-11-0042',
+      per: 'Du 1er au 30 novembre 2026', tit: 'En novembre, vous gardez',
+      cmp: "qu'en octobre", cum: 'Encaissé depuis le début du mois',
+      lab: 'novembre', labPrec: 'octobre',
       ax: ['1', , , , '5', , , , , '10', , , , , '15', , , , , '20', , , , , '25', , , , , '30'] },
     { n: 'Trimestre', b: 13, enc: 13920.00, rem: 240.00, com: 414.50,  str: 427.60,
-      titre: 'trimestriel', per: '1er octobre au 31 décembre 2026',
+      nb: 104, prec: 12180.00, num: 'XP-2026-T4-0012',
+      per: 'Du 1er octobre au 31 décembre 2026', tit: 'Au 4e trimestre, vous gardez',
+      cmp: "qu'au trimestre précédent",
+      cum: 'Encaissé depuis le début du trimestre',
+      lab: 'T4 2026', labPrec: 'T3 2026',
       ax: ['S1', , , 'S4', , , 'S7', , , 'S10', , , 'S13'] },
     { n: 'Année',     b: 12, enc: 52640.00, rem: 910.00, com: 1535.00, str: 1583.40,
-      titre: 'annuel', per: '1er janvier au 31 décembre 2026',
+      nb: 392, prec: 41300.00, num: 'XP-2026-A-0004',
+      per: 'Du 1er janvier au 31 décembre 2026', tit: 'En 2026, vous gardez',
+      cmp: "qu'en 2025", cum: "Encaissé depuis le début de l'année",
+      lab: '2026', labPrec: '2025',
       ax: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'] }
   ];
   const NS = 'http://www.w3.org/2000/svg';
@@ -519,6 +532,45 @@ export function mountBlocsFonctionnalites(root) {
         t.setAttribute('y', '152'); t.textContent = lab; svgEl.appendChild(t); }
     });
   }
+  /* ── le document ─────────────────────────────────────────────────
+     Ce n'est plus une vignette décorative : c'est le haut du rapport
+     tel qu'il sort en PDF, recomposé à la taille de la colonne. Il doit
+     donc dire exactement la période et la devise choisies dans le
+     tableau — en-tête, phrase, barre, légende et courbe comprises. */
+  const MOT = { USD: 'dollar', EUR: 'euro' };
+
+  /* courbe cumulée de la période, avec le même tracé pour la période
+     précédente, mis à l'échelle de son total. 586 x 158 dans un
+     viewBox de 682 x 196 : la marge droite porte les deux étiquettes. */
+  function courbe(p, enc, prec){
+    const v = serie(p.b), tot = v.reduce((a, b) => a + b, 0);
+    let c = 0; const cum = v.map(x => (c += x) / tot);
+    const n = cum.length;
+    const X = i => i / (n - 1) * 586, Y = u => 172 - u * 158;
+    const ligne = f => cum.map((u, i) => X(i).toFixed(1) + ' ' + Y(u * f).toFixed(1)).join('L');
+    const f2 = prec / enc, d1 = 'M' + ligne(1), d2 = 'M' + ligne(f2);
+    const yA = Y(1), yB = Y(f2);
+    let g6 = '';
+    for (let k = 0; k < 6; k++){ const y = (172 - k * 31.6).toFixed(1);
+      g6 += `<line x1="0" x2="586" y1="${y}" y2="${y}" stroke="#0f1115" stroke-opacity="${k ? 0.09 : 0.45}" stroke-width=".8"/>`; }
+    const axe = p.ax.map((l, i) => l
+      ? `<text x="${X(i).toFixed(1)}" y="191" text-anchor="${i ? 'middle' : 'start'}" font-size="15" fill="#5b6270">${l}</text>`
+      : '').join('');
+    return `<svg viewBox="0 0 700 196" width="100%" aria-hidden="true">`
+      + `<defs><linearGradient id="p6-rg" x2="0" y2="1">`
+      + `<stop stop-color="#bb875e" stop-opacity=".26"/><stop offset="1" stop-color="#bb875e" stop-opacity="0"/>`
+      + `</linearGradient></defs>${g6}`
+      + `<path d="${d1}L586.0 172L0 172z" fill="url(#p6-rg)"/>`
+      + `<path d="${d2}" fill="none" stroke="#0f1115" stroke-opacity=".38" stroke-width="1.3" stroke-dasharray="3 3.5"/>`
+      + `<path d="${d1}" fill="none" stroke="#bb875e" stroke-width="2.6" stroke-linejoin="round"/>`
+      + `<circle cx="586.0" cy="${yA.toFixed(1)}" r="6" fill="#bb875e" stroke="#fff" stroke-width="2.5"/>`
+      + `<text x="590" y="${(yA + 2).toFixed(1)}" font-size="19" font-weight="600">${us(enc)}</text>`
+      + `<text x="590" y="${(yA + 20).toFixed(1)}" font-size="14" fill="#5b6270">${p.lab}</text>`
+      + `<text x="590" y="${(yB + 38).toFixed(1)}" font-size="19" fill="#5b6270">${us(prec)}</text>`
+      + `<text x="590" y="${(yB + 56).toFixed(1)}" font-size="14" fill="#5b6270">${p.labPrec}</text>`
+      + `${axe}</svg>`;
+  }
+
   function chiffres(p, dev){
     const t = dev === 'EUR' ? .92 : 1, c = x => Math.round(x * t * 100) / 100;
     const enc = c(p.enc), rem = c(p.rem), com = c(p.com), str = c(p.str);
@@ -526,16 +578,25 @@ export function mountBlocsFonctionnalites(root) {
     const d = '<i> ' + dev + '</i>';
     $('p6-k1').innerHTML = us(enc) + d; $('p6-k4').innerHTML = us(rem) + d;
     $('p6-k2').innerHTML = us(fr) + d;  $('p6-k3').innerHTML = us(net) + d;
+
     // le document reprend exactement les mêmes chiffres et la même devise
-    $('p6-ptit').textContent = p.titre;
-    $('p6-pso').textContent = p.per + ', montants en ' + dev;
-    $('p6-pe').textContent = us(enc); $('p6-pf').textContent = us(fr); $('p6-pr').textContent = us(rem);
-    $('p6-pn').textContent = us(net) + ' ' + dev;
-    $('p6-t1').textContent = us(enc);        $('p6-t2').textContent = '− ' + us(rem);
-    $('p6-t3').textContent = '− ' + us(com); $('p6-t4').textContent = '− ' + us(str);
-    $('p6-t5').textContent = us(net);
+    const prec = c(p.prec), pct = x => (x / enc * 100).toFixed(1).replace('.', ',') + ' %';
+    $('p6-rnum').textContent = 'Rapport ' + p.num;
+    $('p6-rper').textContent = p.per + ', en ' + dev;
+    $('p6-rtit').textContent = p.tit;
+    $('p6-rnet').textContent = us(net);
+    $('p6-rdev').textContent = dev;
+    $('p6-rph').textContent = `Vos ${p.nb} paiements ont rapporté ${us(enc)} ${dev}, `
+      + `soit ${Math.round((enc - prec) / prec * 100)} % de plus ${p.cmp}. `
+      + `Sur chaque ${MOT[dev]} encaissé, ${Math.round(net / enc * 100)} centimes vous reviennent.`;
+    const POSTES = [['Vous gardez', net, '#bb875e'], ['Frais de paiement', str, '#d2ae93'],
+                    ['Commission Xepay', com, '#e4cfbf'], ['Remboursements', rem, '#0f1115']];
+    $('p6-rbar').innerHTML = POSTES.map(([, v, k]) => `<i style="flex:${v} 0 0;background:${k}"></i>`).join('');
+    $('p6-rleg').innerHTML = POSTES.map(([n, v, k]) =>
+      `<div><span><i style="background:${k}"></i>${n}</span><b>${us(v)}</b><em>${pct(v)}</em></div>`).join('');
+    $('p6-rcum').innerHTML = `${p.cum} <span>cumul, en ${dev}</span>`;
+    $('p6-rsvg').innerHTML = courbe(p, enc, prec);
   }
-  $('p6-mini').innerHTML = serie(30).map(x => `<i style="height:${(x * 100).toFixed(0)}%"></i>`).join('');
   let k6 = 0;
   piloter($('p6-sc'), async ok => {
     while (ok()){

@@ -116,6 +116,81 @@ class RapportActiviteTests(unittest.TestCase):
     def test_titulaire_du_compte(self):
         self.assertEqual(self.r["titulaire"], "Boutique Dakar")
 
+    def test_numero_stable_entre_deux_appels(self):
+        r2 = collecter(Session(), MARCHAND, DEBUT, FIN)
+        self.assertEqual(self.r["numero"], r2["numero"])
+        self.assertRegex(self.r["numero"], r"^XP-2026-11-\d{4}$")
+
+    def test_mois_civil_nomme_les_deux_mois(self):
+        self.assertEqual(self.r["nom_mois"], "novembre")
+        self.assertEqual(self.r["nom_mois_precedent"], "octobre")
+
+    def test_retrait_sans_taux_historique_reste_none(self):
+        # Le retrait du fixture (ligne wd_1) a été créé AVANT rate_applied/
+        # amount_usd : exactement le cas des retraits antérieurs à la
+        # migration 4a03cf1d84f0, qui doivent rester "—" dans le document.
+        self.assertEqual(len(self.r["retraits"]), 1)
+        self.assertEqual(self.r["retraits"][0]["reference"], "wd_1")
+        self.assertIsNone(self.r["retraits"][0]["taux"])
+        self.assertIsNone(self.r["retraits"][0]["montant_usd"])
+
+    def test_cumul_se_termine_sur_le_brut(self):
+        self.assertEqual(self.r["cumul"][-1], self.r["brut"])
+
+    def test_cumul_precedent_se_termine_sur_le_total_precedent(self):
+        # Octobre fait 31 jours, novembre 30 : la série du mois précédent
+        # ne doit PAS être tronquée à la longueur du mois courant.
+        self.assertEqual(len(self.r["cumul_precedent"]), 31)
+        self.assertAlmostEqual(
+            float(self.r["cumul_precedent"][-1]), 999.00 + 3264.16, places=2,
+        )
+
+
+class RapportActiviteRetraitAvecTauxTests(unittest.TestCase):
+    """Un retrait postérieur à la migration DOIT reporter son taux et son
+    montant USD tels qu'ils ont été appliqués — pas un taux recalculé."""
+
+    def setUp(self):
+        self.db = Session()
+        self.db.add(Profile(user_id="u_avec_taux", full_name="Boutique Abidjan"))
+        self.db.add(Wallet(id="wa_avec_taux", user_id="u_avec_taux"))
+        self.db.add(Withdrawal(
+            user_id="u_avec_taux", wallet_id="wa_avec_taux", amount=693990.0,
+            reference="wd_avec_taux", status="success",
+            rate_applied=Decimal("577.325"), amount_usd=Decimal("1202.00"),
+            created_at=datetime(2026, 11, 15, tzinfo=timezone.utc),
+        ))
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.query(Withdrawal).filter(Withdrawal.user_id == "u_avec_taux").delete()
+        self.db.query(Wallet).filter(Wallet.user_id == "u_avec_taux").delete()
+        self.db.query(Profile).filter(Profile.user_id == "u_avec_taux").delete()
+        self.db.commit()
+        self.db.close()
+
+    def test_taux_et_montant_usd_reportes_tels_quels(self):
+        r = collecter(self.db, "u_avec_taux", DEBUT, FIN)
+        self.assertEqual(len(r["retraits"]), 1)
+        w = r["retraits"][0]
+        self.assertEqual(w["taux"], Decimal("577.325000"))
+        self.assertEqual(w["montant_usd"], Decimal("1202.00"))
+
+
+class NumeroRapportSequenceTests(unittest.TestCase):
+    def test_deux_periodes_distinctes_ont_des_numeros_distincts(self):
+        db = Session()
+        db.add(Profile(user_id="u_seq", full_name="Boutique Séquence"))
+        db.commit()
+        n1 = collecter(db, "u_seq", date(2027, 1, 1), date(2027, 1, 31))["numero"]
+        n2 = collecter(db, "u_seq", date(2027, 2, 1), date(2027, 2, 28))["numero"]
+        n1_bis = collecter(db, "u_seq", date(2027, 1, 1), date(2027, 1, 31))["numero"]
+        self.assertNotEqual(n1, n2)
+        self.assertEqual(n1, n1_bis)
+        db.query(Profile).filter(Profile.user_id == "u_seq").delete()
+        db.commit()
+        db.close()
+
 
 if __name__ == "__main__":
     unittest.main()

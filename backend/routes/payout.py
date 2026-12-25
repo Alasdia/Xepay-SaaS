@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Header, BackgroundTasks
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 from backend.database import get_db
 from backend.external_call_pool import run_isolated
@@ -413,6 +414,12 @@ def process_withdraw(
     amount_cents = int(usd_amount * 100)
     if amount_cents <= 0:
         raise HTTPException(400, "Amount too small")
+    # Persisté AVANT tout appel Stripe : c'est le taux auquel ce retrait a
+    # été exécuté, quel que soit le sort du Payout. Sans ça, le rapport
+    # d'activité (services/rapport_pdf.py) ne peut pas afficher de colonne
+    # « Taux appliqué » - voir migration 4a03cf1d84f0.
+    wd.rate_applied = Decimal(str(USD_RATE))
+    wd.amount_usd = Decimal(str(round(usd_amount, 2)))
     balance = stripe.Balance.retrieve(
         stripe_account=profile.stripe_account_id
     )
