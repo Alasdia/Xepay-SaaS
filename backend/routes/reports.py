@@ -17,6 +17,8 @@ from backend.external_call_pool import run_isolated
 from backend.middleware.authorization import require_capability
 from backend.models import Payment, Profile, WorkspaceUser
 from backend.services import rate_limit as rate_limit_service
+from backend.services.rapport_activite import collecter as collecter_activite
+from backend.services.rapport_pdf import rendre as rendre_activite
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
@@ -139,6 +141,87 @@ def _sum_csv_columns(csv_bytes: bytes, columns: list) -> dict:
             except InvalidOperation:
                 continue
     return totals
+
+
+def _sum_by_reporting_category(csv_bytes: bytes, column: str = "gross") -> dict:
+    """Somme `column` groupée par reporting_category - colonne RENVOYÉE
+    par balance_change_from_activity.itemized.7 (pas seulement un filtre
+    de requête, voir docs.stripe.com/reports/reporting-categories), donc
+    un seul ReportRun suffit pour séparer charge/platform_earning/fee.
+
+    Mapping utile ici (même doc) :
+        balance_transaction.type   reporting_category
+        charge                  -> charge
+        application_fee          -> platform_earning  (commission Xepay)
+        stripe_fee                -> fee              (frais Stripe)
+    """
+    totals = {}
+    reader = csv.DictReader(io.StringIO(csv_bytes.decode("utf-8")))
+    for row in reader:
+        cat = row.get("reporting_category") or "autre"
+        raw = row.get(column)
+        if not raw:
+            continue
+        try:
+            totals[cat] = totals.get(cat, Decimal("0")) + Decimal(raw)
+        except InvalidOperation:
+            continue
+    return totals
+
+
+def _reconcile_activite(db: Session, profile: Profile, workspace_id: str, debut, fin, devise: str, donnees: dict) -> bool:
+    """Vérifie le rapport d'activité contre Stripe, sur la MÊME période,
+    composante par composante PLUS un total indépendant :
+
+    - brut/commission/frais/remboursé comparés chacun à SA catégorie
+      Stripe (charge/platform_earning/fee/refund - voir
+      docs.stripe.com/reports/reporting-categories). Les remboursements
+      PARTIELS, dont le montant n'est stocké nulle part côté Xepay (voir
+      rapport_activite.collecter), font naturellement diverger ce
+      composant si il y en a sur la période - c'est le comportement
+      voulu, pas un faux positif : le document doit se déclarer non
+      réconcilié plutôt que taire l'écart.
+    - net comparé au total Stripe TOUTES catégories confondues (pas
+      seulement les quatre ci-dessus) : si Stripe impute autre chose sur
+      la période (litige, conversion de devise, ajustement...) que nos
+      quatre composantes ne modélisent pas, brut/commission/frais/
+      remboursé peuvent coller individuellement alors que net diverge -
+      ce total attrape ce cas sans qu'on ait à énumérer les catégories
+      imprévues.
+
+    True seulement si tout colle sous RECONCILE_TOLERANCE - toute
+    exception Stripe (compte non éligible, ReportRun qui échoue ou prend
+    trop de temps) retombe sur False : le PDF est alors servi quand même
+    mais marqué non réconcilié (voir rapport_pdf.rendre), jamais bloqué
+    pour cette seule raison."""
+    try:
+        interval_start, interval_end = _clamp_to_available_window(
+            RECONCILE_REPORT_TYPE, profile.stripe_account_id,
+            debut.isoformat(), fin.isoformat(),
+        )
+        csv_bytes = _run_stripe_report(
+            RECONCILE_REPORT_TYPE, profile.stripe_account_id, interval_start, interval_end, currency=devise
+        )
+    except (stripe.error.StripeError, HTTPException):
+        return False
+    # abs() : fee/platform_earning/refund sont des DÉBITS du solde (négatifs
+    # côté Stripe), nos propres colonnes stockent des magnitudes positives -
+    # le signe diffère, pas le montant. "net" reste en l'état : il doit
+    # correspondre EXACTEMENT à notre propre signe (brut - tout le reste).
+    par_categorie = _sum_by_reporting_category(csv_bytes, "gross")
+    stripe_brut = abs(par_categorie.get("charge", Decimal("0")))
+    stripe_commission = abs(par_categorie.get("platform_earning", Decimal("0")))
+    stripe_frais = abs(par_categorie.get("fee", Decimal("0")))
+    stripe_rembourse = abs(par_categorie.get("refund", Decimal("0")))
+    stripe_net_total = _sum_csv_columns(csv_bytes, ["net"])["net"]
+    ecarts = (
+        abs(donnees["brut"] - stripe_brut),
+        abs(donnees["commission"] - stripe_commission),
+        abs(donnees["frais"] - stripe_frais),
+        abs(donnees["rembourse"] - stripe_rembourse),
+        abs(donnees["net"] - stripe_net_total),
+    )
+    return all(e <= RECONCILE_TOLERANCE for e in ecarts)
 
 
 def _compute_db_aggregates(db: Session, workspace_id: str, start_date: str, end_date: str, status: str, currency: str) -> dict:
@@ -380,6 +463,66 @@ async def download_pdf(
     _=Depends(get_current_user),
 ):
     return await run_isolated(_download_pdf_blocking, start_date, end_date, db, membership.workspace_id)
+
+
+def _download_activite_pdf_blocking(start_date: str, end_date: str, db: Session, owner_id: str):
+    if not rate_limit_service.allow_attempt(f"reports:{owner_id}:activite"):
+        raise HTTPException(429, "Trop de générations de ce rapport récemment, réessaie dans quelques minutes.")
+    try:
+        debut = datetime.fromisoformat(start_date).date()
+        fin = datetime.fromisoformat(end_date).date()
+    except ValueError:
+        raise HTTPException(400, "Dates invalides.")
+    if fin < debut:
+        raise HTTPException(400, "La date de fin précède la date de début.")
+    donnees = collecter_activite(db, owner_id, debut, fin)
+    # Vérifié CONTRE STRIPE (brut/commission/frais/remboursé/net, même
+    # période) AVANT de servir le document, et BLOQUANT : si un seul
+    # montant diverge, ou si Stripe ne répond pas (compte non éligible,
+    # ReportRun qui échoue ou prend trop de temps), aucun PDF n'est rendu -
+    # un document financier ne doit jamais affirmer ce qu'il n'a pas pu
+    # vérifier. Coût assumé : jusqu'à ~60s (un seul ReportRun), là où ce
+    # PDF serait instantané sans cette vérification.
+    # Période sans paiement : rien à vérifier, donc rien à bloquer.
+    if donnees["nb_paiements"] > 0:
+        profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
+        reconcilie = bool(profile and profile.stripe_account_id) and _reconcile_activite(
+            db, profile, owner_id, debut, fin, donnees["devise"], donnees
+        )
+        if not reconcilie:
+            raise HTTPException(
+                409,
+                "Les chiffres de ce rapport ne correspondent pas (encore) à ceux de Stripe sur "
+                "cette période, ou Stripe n'a pas pu être interrogé. Réessaie dans quelques "
+                "instants ; si l'écart persiste, utilise en attendant le « Rapport de solde "
+                "Stripe » ou contacte le support.",
+            )
+    pdf = rendre_activite(donnees)
+    nom = f"rapport_activite_{start_date}_{end_date}.pdf"
+    return StreamingResponse(
+        iter([pdf]),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={nom}"},
+    )
+
+
+@router.get("/reports/activite/pdf")
+async def download_activite_pdf(
+    start_date: str,
+    end_date: str,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("export_reports")),
+    _=Depends(get_current_user),
+):
+    """Rapport d'activité : le document mis en page (services/rapport_pdf.py),
+    construit UNIQUEMENT à partir de la base Xepay - aucun appel Stripe,
+    donc aucune attente de ReportRun, contrairement à /reports/pdf.
+
+    /reports/pdf reste le récap de SOLDE Stripe (balance.summary.1), servi
+    depuis le modal « Rapport de solde Stripe » : les deux documents ne
+    répondent pas à la même question, l'un raconte l'activité commerciale,
+    l'autre réconcilie le solde."""
+    return await run_isolated(_download_activite_pdf_blocking, start_date, end_date, db, membership.workspace_id)
 
 
 @router.post("/reports/connect-session")
