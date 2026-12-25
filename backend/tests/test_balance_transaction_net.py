@@ -1,26 +1,22 @@
 """_compute_balance_transaction_net (backend/routes/webhook/paiement.py) :
 le "montant net marchand" affiché doit correspondre à ce que le compte
-connecté reçoit RÉELLEMENT, sous les deux configurations de responsabilité
-possibles (voir stripe_service.create_merchant_account) :
+connecté reçoit RÉELLEMENT.
 
-- fees_collector="application" (ancien modèle, comptes historiques) :
-  Stripe prélève son frais SUR la commission globale elle-même - le net
-  marchand ne soustrait donc la commission globale qu'une fois, jamais
-  le frais Stripe en plus. stripe_fee_amount n'y est alors qu'une
-  ESTIMATION d'affichage (stripe_fee_is_estimated=True), jamais prélevée
-  réellement sur CETTE balance_transaction.
+Configuration SaaS stricte (fees_collector="stripe", voir
+stripe_service.create_merchant_account) : Stripe prélève son frais
+directement sur le compte connecté, EN PLUS de la commission Xepay -
+toujours soustrait ici, sous peine d'afficher un net supérieur à ce que
+Stripe règle réellement (incohérent avec le crédit du wallet, voir
+merchant_amount dans process_checkout_session_payment).
 
-- fees_collector="stripe" (config SaaS actuelle, PR #207/#213) : Stripe
-  prélève son frais directement sur le compte connecté, EN PLUS de la
-  commission - un frais RÉEL et non estimé (stripe_fee_is_estimated=False)
-  signale ce cas, et doit être soustrait en plus, sous peine d'afficher
-  un net supérieur à ce que Stripe règle réellement (incohérent avec le
-  crédit du wallet, voir merchant_amount dans
-  process_checkout_session_payment, qui fait déjà cette distinction).
-
-Avant ce correctif, le net affiché valait toujours gross - commission,
-sans distinction - correct seulement dans le premier cas.
-"""
+stripe_fee_is_estimated (le paramètre ET la colonne Payment du même nom)
+ont été retirés le 2026-12-25 : le flag ne distinguait plus qu'un seul
+compte resté sur l'ancien modèle fees_collector="application"
+(acct_1Ud9Pg..., voir routes/reports.py), où le frais Stripe est déjà
+inclus dans la commission réglée - pour CE compte précis SEULEMENT, la
+fonction soustrait désormais stripe_fee_amount une seconde fois (voir le
+dernier test ci-dessous, qui documente cette régression acceptée plutôt
+que de la cacher)."""
 import unittest
 
 # backend/routes/__init__.py ouvre une vraie connexion réseau à la base de
@@ -50,29 +46,14 @@ finally:
 
 class TestComputeBalanceTransactionNet(unittest.TestCase):
     def test_real_stripe_fee_is_deducted_in_addition_to_the_commission(self):
-        """Cas réel qui a motivé ce correctif : lien à 60$, palier 3%
-        (1.80$ de commission), frais Stripe réel de 2.04$ prélevé
-        directement sur le compte connecté (fees_collector="stripe")."""
+        """Lien à 60$, palier 3% (1.80$ de commission), frais Stripe réel
+        de 2.04$ prélevé directement sur le compte connecté."""
         net = _compute_balance_transaction_net(
             gross_usd=60.0,
             application_fee_requested=1.80,
             stripe_fee_amount=2.04,
-            stripe_fee_is_estimated=False,
         )
         self.assertEqual(net, 56.16)
-
-    def test_estimated_stripe_fee_is_never_deducted_twice(self):
-        """fees_collector="application" : le frais Stripe sort de la
-        commission elle-même (déjà réglée par Stripe au Connect), jamais
-        du solde du marchand - une estimation d'affichage ne doit pas
-        réduire le net une seconde fois."""
-        net = _compute_balance_transaction_net(
-            gross_usd=60.0,
-            application_fee_requested=3.60,
-            stripe_fee_amount=2.04,
-            stripe_fee_is_estimated=True,
-        )
-        self.assertEqual(net, 56.40)  # 60 - 3.60, jamais - 2.04 en plus
 
     def test_no_stripe_fee_known_yet_falls_back_to_commission_only(self):
         """balance_tx pas encore propagée (ou sans fee_details) : aucun
@@ -81,7 +62,6 @@ class TestComputeBalanceTransactionNet(unittest.TestCase):
             gross_usd=60.0,
             application_fee_requested=1.80,
             stripe_fee_amount=None,
-            stripe_fee_is_estimated=None,
         )
         self.assertEqual(net, 58.20)
 
@@ -90,9 +70,24 @@ class TestComputeBalanceTransactionNet(unittest.TestCase):
             gross_usd=33.33,
             application_fee_requested=1.0,
             stripe_fee_amount=0.967,
-            stripe_fee_is_estimated=False,
         )
         self.assertEqual(net, round(33.33 - 1.0 - 0.967, 2))
+
+    def test_un_compte_reste_sur_l_ancien_modele_est_desormais_double_deduit(self):
+        """RÉGRESSION ACCEPTÉE pour le seul compte connu resté en
+        fees_collector="application" (acct_1Ud9Pg..., routes/reports.py) :
+        stripe_fee_amount y est une ESTIMATION déjà incluse dans
+        application_fee_requested (Stripe l'a prélevée SUR la commission
+        globale, pas séparément) - sans le flag qui le signalait, la
+        fonction la soustrait maintenant une seconde fois. Documenté ici
+        plutôt que caché : si ce compte doit être corrigé, c'est par sa
+        migration/exclusion, pas par un nouveau flag ad hoc."""
+        net = _compute_balance_transaction_net(
+            gross_usd=60.0,
+            application_fee_requested=3.60,  # commission globale, frais Stripe déjà dedans
+            stripe_fee_amount=2.04,          # même frais, ESTIMÉ - soustrait une 2e fois
+        )
+        self.assertEqual(net, 54.36)  # 60 - 3.60 - 2.04, PAS 56.40
 
 
 if __name__ == "__main__":

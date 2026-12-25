@@ -39,7 +39,7 @@ def _p(db, jour, montant, commission, frais, statut="paid", email="a@ex.com",
         user_id=MARCHAND, client_email=email, amount=montant, currency=devise,
         status=statut, created_at=datetime(2026, 11, jour, heure, tzinfo=timezone.utc),
         application_fee_requested=commission, stripe_fee_amount=frais,
-        stripe_fee_is_estimated=False, payment_method_type=moyen, card_brand=marque,
+        payment_method_type=moyen, card_brand=marque,
     ))
 
 
