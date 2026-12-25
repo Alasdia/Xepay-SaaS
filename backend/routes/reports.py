@@ -17,6 +17,7 @@ from backend.external_call_pool import run_isolated
 from backend.middleware.authorization import require_capability
 from backend.models import Payment, Profile, WorkspaceUser
 from backend.services import rate_limit as rate_limit_service
+from backend.services.rapport_activite import _bornes as _bornes_activite
 from backend.services.rapport_activite import collecter as collecter_activite
 from backend.services.rapport_pdf import rendre as rendre_activite
 
@@ -89,6 +90,55 @@ def _clamp_to_available_window(report_type: str, stripe_account_id: str, start_d
             f"Aucune donnée sur cette période. Ce rapport couvre du {couvre_du} au {couvre_au}.",
         )
     return interval_start, interval_end
+
+
+def _clamp_activite_window(report_type: str, stripe_account_id: str, debut, fin):
+    """Fenêtre Stripe pour la réconciliation du rapport d'activité -
+    DÉLIBÉRÉMENT SÉPARÉE de _clamp_to_available_window ci-dessus.
+
+    Deux bugs que cette dernière introduirait ici si réutilisée telle
+    quelle :
+
+    1. Elle reparse `fin.isoformat()` (une date nue, "2026-11-30") via
+       `datetime.fromisoformat(...).timestamp()` : minuit, en heure
+       LOCALE du serveur - alors que rapport_activite.collecter (donc la
+       base qu'on compare) compte la période jusqu'à 23:59:59.999999 UTC
+       du même jour INCLUS (voir _bornes). Toute la DERNIÈRE JOURNÉE de
+       la période était donc exclue côté Stripe, incluse côté base - un
+       écart garanti dès qu'il y a eu ne serait-ce qu'un paiement ce
+       jour-là, ce qui est le cas de la quasi-totalité des périodes
+       demandées ("ce mois-ci", "les 30 derniers jours"...).
+
+    2. Elle clampe SILENCIEUSEMENT sur ce que Stripe a déjà consolidé
+       (ReportType.data_available_end), sans distinguer "rien sur cette
+       période" de "une PARTIE de la période n'est pas encore prête" -
+       dans ce second cas, on comparerait un total Stripe TRONQUÉ à un
+       total base COMPLET, ce qui diverge à coup sûr sans que ce soit un
+       vrai écart de données. Ici, cette situation lève une erreur
+       DISTINCTE et actionnable plutôt que de se faire passer pour une
+       divergence réelle.
+    """
+    d0, d1 = _bornes_activite(debut, fin)
+    requested_start = int(d0.timestamp())
+    requested_end = int(d1.timestamp()) + 1   # d1 = 23:59:59.999999 ; +1s pour ne pas perdre la dernière seconde en tronquant
+    report_type_obj = stripe.reporting.ReportType.retrieve(report_type, stripe_account=stripe_account_id)
+    available_start = report_type_obj.data_available_start
+    available_end = report_type_obj.data_available_end
+    if requested_start >= available_end:
+        couvre_du = datetime.fromtimestamp(available_start, timezone.utc).strftime("%d/%m/%Y")
+        couvre_au = datetime.fromtimestamp(available_end, timezone.utc).strftime("%d/%m/%Y")
+        raise HTTPException(
+            400,
+            f"Aucune donnée Stripe sur cette période. Stripe couvre du {couvre_du} au {couvre_au}.",
+        )
+    if requested_end > available_end:
+        pret_jusqua = datetime.fromtimestamp(available_end, timezone.utc).strftime("%d/%m/%Y")
+        raise HTTPException(
+            400,
+            f"Stripe n'a pas encore fini de consolider cette période (prêt jusqu'au {pret_jusqua}). "
+            "Choisis une date de fin plus ancienne, ou réessaie un peu plus tard.",
+        )
+    return max(requested_start, available_start), requested_end
 
 
 def _run_stripe_report(report_type: str, stripe_account_id: str, interval_start: int, interval_end: int, currency: str = None) -> bytes:
@@ -170,8 +220,10 @@ def _sum_by_reporting_category(csv_bytes: bytes, column: str = "gross") -> dict:
 
 
 def _reconcile_activite(db: Session, profile: Profile, workspace_id: str, debut, fin, devise: str, donnees: dict) -> bool:
-    """Vérifie le rapport d'activité contre Stripe, sur la MÊME période,
-    composante par composante PLUS un total indépendant :
+    """Vérifie le rapport d'activité contre Stripe, sur la MÊME période
+    EXACTE (voir _clamp_activite_window - PAS _clamp_to_available_window,
+    qui tronquerait silencieusement la dernière journée), composante par
+    composante PLUS un total indépendant :
 
     - brut/commission/frais/remboursé comparés chacun à SA catégorie
       Stripe (charge/platform_earning/fee/refund - voir
@@ -189,20 +241,28 @@ def _reconcile_activite(db: Session, profile: Profile, workspace_id: str, debut,
       ce total attrape ce cas sans qu'on ait à énumérer les catégories
       imprévues.
 
-    True seulement si tout colle sous RECONCILE_TOLERANCE - toute
-    exception Stripe (compte non éligible, ReportRun qui échoue ou prend
-    trop de temps) retombe sur False : le PDF est alors servi quand même
-    mais marqué non réconcilié (voir rapport_pdf.rendre), jamais bloqué
-    pour cette seule raison."""
+    True seulement si tout colle sous RECONCILE_TOLERANCE. Deux issues
+    distinctes en cas d'échec :
+    - _clamp_activite_window détecte que la période demandée dépasse ce
+      que Stripe a déjà consolidé : son HTTPException(400, ...), précise
+      et actionnable ("choisis une date de fin plus ancienne"), remonte
+      TELLE QUELLE jusqu'au client - jamais absorbée en un False
+      générique, qui laisserait croire à un vrai écart de données.
+    - Toute autre erreur Stripe (compte non éligible, ReportRun qui
+      échoue ou prend trop de temps, panne) retombe sur False : le PDF
+      n'est alors PAS servi (voir l'appelant), mais avec le message
+      générique de blocage plutôt qu'un diagnostic erroné."""
     try:
-        interval_start, interval_end = _clamp_to_available_window(
-            RECONCILE_REPORT_TYPE, profile.stripe_account_id,
-            debut.isoformat(), fin.isoformat(),
+        interval_start, interval_end = _clamp_activite_window(
+            RECONCILE_REPORT_TYPE, profile.stripe_account_id, debut, fin,
         )
+    except stripe.error.StripeError:
+        return False
+    try:
         csv_bytes = _run_stripe_report(
             RECONCILE_REPORT_TYPE, profile.stripe_account_id, interval_start, interval_end, currency=devise
         )
-    except (stripe.error.StripeError, HTTPException):
+    except stripe.error.StripeError:
         return False
     # abs() : fee/platform_earning/refund sont des DÉBITS du solde (négatifs
     # côté Stripe), nos propres colonnes stockent des magnitudes positives -

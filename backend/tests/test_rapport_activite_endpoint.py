@@ -258,7 +258,7 @@ class ReconcileActiviteTests(unittest.TestCase):
         profile = Profile(user_id="u1", stripe_account_id="acct_1")
         donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
                   "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_to_available_window", return_value=(0, 1)), \
+        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
              patch("backend.routes.reports._run_stripe_report",
                    return_value=self._stripe_csv("150.00", "4.50", "4.65")):
             self.assertTrue(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
@@ -270,7 +270,7 @@ class ReconcileActiviteTests(unittest.TestCase):
         profile = Profile(user_id="u1", stripe_account_id="acct_1")
         donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
                   "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_to_available_window", return_value=(0, 1)), \
+        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
              patch("backend.routes.reports._run_stripe_report",
                    return_value=self._stripe_csv("150.00", "9.00", "4.65")):  # commission divergente
             self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
@@ -286,7 +286,7 @@ class ReconcileActiviteTests(unittest.TestCase):
         profile = Profile(user_id="u1", stripe_account_id="acct_1")
         donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
                   "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_to_available_window", return_value=(0, 1)), \
+        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
              patch("backend.routes.reports._run_stripe_report",
                    return_value=self._stripe_csv("150.00", "4.50", "4.65", rembourse="20.00")):
             self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
@@ -303,7 +303,7 @@ class ReconcileActiviteTests(unittest.TestCase):
         profile = Profile(user_id="u1", stripe_account_id="acct_1")
         donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
                   "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_to_available_window", return_value=(0, 1)), \
+        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
              patch("backend.routes.reports._run_stripe_report",
                    return_value=self._stripe_csv("150.00", "4.50", "4.65", autre=("-3.00", "other_adjustment"))):
             self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
@@ -316,9 +316,93 @@ class ReconcileActiviteTests(unittest.TestCase):
         profile = Profile(user_id="u1", stripe_account_id="acct_1")
         donnees = {"brut": Decimal("1"), "commission": Decimal("1"), "frais": Decimal("1"),
                   "rembourse": Decimal("0"), "net": Decimal("0")}
-        with patch("backend.routes.reports._clamp_to_available_window",
+        with patch("backend.routes.reports._clamp_activite_window",
                    side_effect=stripe_module.error.StripeError("down")):
             self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
 
 
 from decimal import Decimal  # noqa: E402  (utilisé par les classes ci-dessus)
+
+
+class ClampActiviteWindowTests(unittest.TestCase):
+    """_clamp_activite_window : la fenêtre envoyée à Stripe doit couvrir
+    EXACTEMENT celle que rapport_activite.collecter a comptée en base.
+
+    Régression visée : la fonction partagée _clamp_to_available_window
+    reparse une date nue ("2026-11-30") en MINUIT, ce qui excluait toute
+    la dernière journée côté Stripe alors que la base la compte en entier
+    - un écart systématique, sur la quasi-totalité des périodes réelles.
+    """
+
+    def _report_type(self, dispo_debut, dispo_fin):
+        from unittest.mock import MagicMock
+        obj = MagicMock()
+        obj.data_available_start = dispo_debut
+        obj.data_available_end = dispo_fin
+        return obj
+
+    def test_la_fenetre_couvre_la_derniere_journee_en_entier(self):
+        from datetime import date, datetime, timezone
+        from backend.routes.reports import _clamp_activite_window
+        debut, fin = date(2026, 11, 1), date(2026, 11, 30)
+        # Stripe a tout consolidé, largement au-delà : aucun rognage.
+        large_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
+        large_fin = int(datetime(2027, 1, 1, tzinfo=timezone.utc).timestamp())
+        with patch("stripe.reporting.ReportType.retrieve",
+                   return_value=self._report_type(large_debut, large_fin)):
+            start, end = _clamp_activite_window("t", "acct_1", debut, fin)
+        # Le 1er à 00:00:00 UTC, et le 30 jusqu'à la toute fin de journée.
+        self.assertEqual(start, int(datetime(2026, 11, 1, 0, 0, 0, tzinfo=timezone.utc).timestamp()))
+        self.assertEqual(end, int(datetime(2026, 12, 1, 0, 0, 0, tzinfo=timezone.utc).timestamp()))
+        # Soit très exactement 30 jours, pas 29.
+        self.assertEqual((end - start) / 86400, 30)
+
+    def test_periode_partiellement_non_consolidee_leve_un_message_actionnable(self):
+        """Stripe n'a consolidé que jusqu'au 28 alors qu'on demande
+        jusqu'au 30 : il ne faut PAS comparer un total Stripe tronqué à
+        un total base complet (divergence garantie, diagnostic faux) -
+        mais dire au marchand de choisir une date de fin plus ancienne."""
+        from datetime import date, datetime, timezone
+        from fastapi import HTTPException
+        from backend.routes.reports import _clamp_activite_window
+        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
+        dispo_fin = int(datetime(2026, 11, 28, tzinfo=timezone.utc).timestamp())
+        with patch("stripe.reporting.ReportType.retrieve",
+                   return_value=self._report_type(dispo_debut, dispo_fin)):
+            with self.assertRaises(HTTPException) as ctx:
+                _clamp_activite_window("t", "acct_1", date(2026, 11, 1), date(2026, 11, 30))
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("pas encore fini de consolider", ctx.exception.detail)
+        self.assertIn("28/11/2026", ctx.exception.detail)
+
+    def test_periode_entierement_hors_fenetre_le_dit_autrement(self):
+        from datetime import date, datetime, timezone
+        from fastapi import HTTPException
+        from backend.routes.reports import _clamp_activite_window
+        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
+        dispo_fin = int(datetime(2026, 2, 1, tzinfo=timezone.utc).timestamp())
+        with patch("stripe.reporting.ReportType.retrieve",
+                   return_value=self._report_type(dispo_debut, dispo_fin)):
+            with self.assertRaises(HTTPException) as ctx:
+                _clamp_activite_window("t", "acct_1", date(2026, 11, 1), date(2026, 11, 30))
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("Aucune donnée Stripe", ctx.exception.detail)
+
+    def test_message_de_non_consolidation_remonte_au_client_sans_devenir_un_409(self):
+        """Le 400 précis ne doit PAS être absorbé en False par
+        _reconcile_activite, sinon le marchand lirait "les chiffres ne
+        correspondent pas" là où il s'agit juste d'attendre Stripe."""
+        from datetime import date, datetime, timezone
+        from fastapi import HTTPException
+        from backend.routes.reports import _reconcile_activite
+        from backend.models import Profile
+        profile = Profile(user_id="u1", stripe_account_id="acct_1")
+        donnees = {"brut": Decimal("1"), "commission": Decimal("0"), "frais": Decimal("0"),
+                  "rembourse": Decimal("0"), "net": Decimal("1")}
+        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
+        dispo_fin = int(datetime(2026, 11, 28, tzinfo=timezone.utc).timestamp())
+        with patch("stripe.reporting.ReportType.retrieve",
+                   return_value=self._report_type(dispo_debut, dispo_fin)):
+            with self.assertRaises(HTTPException) as ctx:
+                _reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees)
+        self.assertEqual(ctx.exception.status_code, 400)
