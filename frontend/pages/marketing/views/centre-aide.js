@@ -43,7 +43,7 @@ export function render() {
   </details>
   <details class="faq-item">
     <summary>Comment retirer mes fonds ?</summary>
-    <p>Depuis la vue Solde de votre dashboard, le bouton "Retirer des fonds" déclenche un virement vers la destination que vous avez configurée : soit votre banque locale en zone UEMOA via notre partenaire agréé Verto, soit un compte bancaire US/EU directement relié à votre compte Stripe Connect. Voir la section "Retraits & comptes bancaires" de vos paramètres pour configurer votre destination, ou "Entreprise" si vous devez d'abord créer une société.</p>
+    <p>Depuis la vue Solde de votre dashboard, le bouton "Retirer des fonds" déclenche un virement vers votre banque locale, dans l'un des huit pays de l'UEMOA, via notre partenaire agréé Verto. Voir la section "Retraits & comptes bancaires" de vos paramètres pour enregistrer votre compte bancaire local, ou "Entreprise" si vous devez d'abord créer une société.</p>
   </details>
   <details class="faq-item">
     <summary>Quelle commission Xepay applique-t-elle ?</summary>

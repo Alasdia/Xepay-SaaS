@@ -14,7 +14,7 @@
 //
 // Le balisage montre déjà l'état FINAL du trajet : sans ce script, les
 // quatre composants sont complets et lisibles.
-import { TAUX_XOF } from "/marketing/tarifs.js";
+import { TAUX_XOF, chargerTaux } from "/marketing/tarifs.js";
 
 const SOLDE = 12480;          // solde principal
 const BLOQUE = 1000;          // part verrouillée, hors retrait
@@ -44,7 +44,11 @@ export function mountDevises(root) {
   const sc = $("sc"), go = $("go"), pop = $("pop");
   if (!sc || !go || !pop) return () => {};
 
-  const base = TAUX_XOF.valeur;
+  // Le taux vient de la route publique (backend/services/taux_marketing.py).
+  // On démarre sur la valeur de repli pour que le bloc ne soit jamais vide,
+  // puis on recale la série dès que la vraie valeur arrive. Mise à jour EN
+  // PLACE : courbe() et la boucle d'animation gardent la même référence.
+  let base = TAUX_XOF.valeur;
   const serie = PASSES.map((e) => base * (1 + e));
 
   const drapeaux = [...section.querySelectorAll("[data-xd-n]")];
@@ -75,6 +79,13 @@ export function mountDevises(root) {
   courbe();
   const tx = $("tx");
   if (tx) tx.textContent = tx3(serie[serie.length - 1]);
+
+  chargerTaux().then(() => {
+    base = TAUX_XOF.valeur;
+    PASSES.forEach((e, i) => { serie[i] = base * (1 + e); });
+    courbe();
+    if (tx) tx.textContent = tx3(serie[serie.length - 1]);
+  });
 
   // ── Tracés calculés sur la vraie position des composants.
   function traces() {

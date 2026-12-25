@@ -34,6 +34,11 @@ ACCESS_TOKEN_EXEMPT_PREFIXES = [
     "/openapi.json",
     "/webhook",
     "/health",
+    # Données publiques du site marketing (le taux de change affiché) :
+    # aucune session, aucune donnée marchande. Préfixe dédié, slash
+    # final obligatoire, pour ne jamais exempter autre chose par
+    # effet de bord. Voir routes/taux_public.py.
+    "/api/public/",
     # Slash final obligatoire : "/pay" (sans slash) matche aussi
     # /payments-summary, /payments/{id} et /payments/{id}/refund via
     # startswith() — trouvé en revue finale. Seule la page publique
