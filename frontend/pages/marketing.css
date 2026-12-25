@@ -2218,3 +2218,335 @@ footer .logo { font-size: 18px; }
 .xtr { margin-top: 26px; text-align: left; }
 @media (min-width: 1240px) { .xtr { margin-inline: -170px; } }
 /* <<< MAQUETTE TRANSACTIONS */
+
+
+/* ══ BLOCS ANIMES DE LA PAGE FONCTIONNALITES ══════════════════════════
+   Six scenes, une par section : moyens de paiement, commerce, Shopify,
+   deux devises, solde & retraits, rapports. Le balisage porte l'etat
+   FINAL : c'est lui qui s'affiche sans JavaScript et sous
+   prefers-reduced-motion. L'animation vit dans marketing/blocsFonctionnalites.js.
+
+   Tout est scope sous .xb : la maquette d'origine se permettait des
+   classes courtes (.ca, .li, .num) parce qu'elle etait seule dans son
+   fichier. Rien ne peut fuir hors des scenes.
+
+   Les variables sont prefixees --xb- : --ink existe deja ailleurs dans
+   ce fichier (voir la note sur .xp-trajet) et l'avait deja emporte une
+   fois sur un texte en mode nuit. */
+.xb {
+  --xb-ink: #0f1115; --xb-gris: #5b6270; --xb-bord: #e7e9ee;
+  --xb-cuivre: #bb875e; --xb-cuivre-f: #9e5419; --xb-creme: #f8f3ef; --xb-vert: #1f7a48;
+  margin-top: 26px; text-align: left; color: var(--xb-ink);
+  font: 16px/1.5 "DM Sans", system-ui, sans-serif;
+}
+/* Les scenes ont ete dessinees pour une colonne de 620 a 820px. Les
+   laisser deborder comme .xpf et .xtr (-170px) les etirait a 1580px :
+   la carte de l'UEMOA seule faisait 700px de haut. On les recentre a
+   leur largeur de conception plutot que de remplir la ligne. */
+.xb { max-width: 820px; margin-inline: auto; }
+.xb *, .xb *::before, .xb *::after { box-sizing: border-box; min-width: 0; }
+
+/* Les quatre sections qui portent un fond decoratif en ::before : sans
+   position/isolation/overflow, le pseudo-element se cale sur la page. */
+#commerce, #multi-devises, #solde-retraits, #rapports-financiers {
+  position: relative; isolation: isolate; overflow: hidden;
+}
+.xb .num {font-variant-numeric:tabular-nums;white-space:nowrap}
+/* fonds décoratifs (un seul par bloc, jamais deux) */
+#commerce::before {content:"";position:absolute;inset:0;z-index:-1;background:url(/assets/fond-dunes.webp) center/cover;-webkit-mask-image:linear-gradient(270deg,transparent 42%,#000 64%);mask-image:linear-gradient(270deg,transparent 42%,#000 64%)}
+#multi-devises {background:#fdf8f4}
+#solde-retraits::before {content:"";position:absolute;inset:0;z-index:-1;background:url(/assets/fond-soie.webp) center/cover;-webkit-mask-image:linear-gradient(270deg,transparent 40%,#000 62%);mask-image:linear-gradient(270deg,transparent 40%,#000 62%)}
+#rapports-financiers::before {content:"";position:absolute;inset:0;z-index:-1;background:url(/assets/fond-dunes-cuivre.webp) center/cover;filter:saturate(1.25) contrast(1.08);-webkit-mask-image:linear-gradient(#000 52%,#0000 96%);mask-image:linear-gradient(#000 52%,#0000 96%)}
+/* carte générique, reprise de « Vos devises » pour garder le même fini */
+.xb .ca {position:relative;background:#fff;border-radius:16px;padding:17px 19px;box-shadow:0 18px 38px -16px #4a1a1073,0 2px 6px #4a1a1014;transition:box-shadow .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.xb .ca.act {box-shadow:0 0 0 2px var(--xb-cuivre),0 26px 48px -16px #4a1a1099;transform:translateY(-3px)}
+.xb .ca h3 {margin:0;font-size:13.5px;font-weight:500;color:var(--xb-gris);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.xb .gr {font-size:26px;font-weight:600;letter-spacing:-.04em;line-height:1.25}
+.xb .gr i {font-style:normal;font-size:15px;font-weight:500;letter-spacing:0}
+.xb .pil {display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:500;background:#f1f2f5;color:var(--xb-gris);transition:background .35s,color .35s}
+.xb .pil--ok {background:#e6f3ec;color:var(--xb-vert)}
+.xb .pil--at {background:#fdf0e2;color:var(--xb-cuivre-f)}
+.xb .fl {width:24px;height:16px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #0f111517;flex:none;display:block}
+.xb .fl svg {display:block;width:100%;height:100%}
+/* liaisons fines : halo blanc, pointillés cuivre pâle, tracé cuivre */
+.xb .li {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.xb .li path {fill:none;stroke-linecap:round}
+.xb .li .w {stroke:#fff;stroke-width:9}
+.xb .li .d {stroke:#d9b698;stroke-width:2;stroke-dasharray:1 7}
+.xb .li .p {stroke:var(--xb-cuivre-f);stroke-width:2.6;stroke-dasharray:1;stroke-dashoffset:1}
+.xb .jt {position:absolute;left:0;top:0;padding:5px 12px;border-radius:99px;background:#fff;color:var(--xb-ink);font-size:13.5px;font-weight:600;box-shadow:0 0 0 1px #e2ccba,0 10px 20px -8px #4a1a1055;opacity:0;pointer-events:none;z-index:4;offset-rotate:0deg}
+/* ── BLOC 1 · Moyens de paiement ───────────────────────────────────
+   Ce que le bloc doit faire comprendre : le marchand installe UN produit,
+   et chaque client reçoit un paiement adapté à son pays et à sa devise,
+   sans qu'il ait rien à régler. D'où deux cartes, pas une : en haut ce
+   qu'il met en place (fixe), en bas ce que son client voit (qui change).
+   Un lien Xepay porte UNE devise (stripe_service.py:166) : le marchand
+   en a donc un par devise, et c'est la devise du client qui s'allume. */
+.xb .p1-sc {display:grid;gap:0}
+.xb .p1-eti {font-size:11.5px;font-weight:500;letter-spacing:.02em;color:#9aa1ae}
+/* carte du haut : le produit du marchand, immobile */
+.xb .p1-prod {padding:16px 18px;border:1px solid var(--xb-bord);border-radius:15px;background:#fff;box-shadow:0 10px 24px -16px #4a1a1055}
+.xb .p1-prod .p1-ar {display:flex;align-items:center;gap:12px;margin-top:9px;flex-wrap:wrap}
+.xb .p1-prod .p1-ar>span:nth-of-type(2) {flex:1 1 150px;min-width:0}
+.xb .p1-vi {width:42px;height:42px;border-radius:10px;background:var(--xb-creme);display:grid;place-items:center;flex:none}
+.xb .p1-vi svg {width:26px;height:26px;display:block}
+.xb .p1-prod b {display:block;font-size:15.5px;font-weight:500;letter-spacing:-.015em}
+.xb .p1-prod small {display:block;margin-top:1px;font-size:13px;color:var(--xb-gris)}
+.xb .p1-dev {margin-left:auto;display:flex;gap:6px;flex:none}
+.xb .p1-dev span {padding:5px 11px;border:1px solid var(--xb-bord);border-radius:99px;font-size:12.5px;font-weight:500;color:var(--xb-gris);font-variant-numeric:tabular-nums;white-space:nowrap;transition:background .3s,border-color .3s,color .3s}
+.xb .p1-dev span.on {background:#fdf0e2;border-color:#dcbfa4;color:var(--xb-cuivre-f)}
+/* la bascule : un produit, quatre clients */
+.xb .p1-vers {display:flex;align-items:center;gap:10px;padding:12px 0 12px 20px;color:var(--xb-gris);font-size:13px}
+.xb .p1-vers svg {width:15px;height:22px;flex:none;fill:none;stroke:#d9b698;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* carte du bas : le checkout du client, qui change */
+.xb .p1-pay {padding:17px 19px 18px}
+.xb .p1-cli {display:flex;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid var(--xb-bord)}
+.xb .p1-cli .fl {width:26px;height:17px}
+.xb .p1-who b {display:block;font-size:14.5px;font-weight:500;letter-spacing:-.01em}
+.xb .p1-who span {font-size:12.5px;color:var(--xb-gris)}
+.xb .p1-mt {margin-left:auto;font-size:19px;font-weight:600;letter-spacing:-.03em;text-align:right;white-space:nowrap}
+.xb .p1-mt i {font-style:normal;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--xb-gris)}
+.xb .p1-moy {display:grid;gap:8px;margin:13px 0 14px;min-height:96px;align-content:start}
+.xb .p1-m {display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid var(--xb-bord);border-radius:11px;font-size:14.5px;font-weight:500;animation:xb-p1in .42s cubic-bezier(.2,.9,.3,1) both}
+.xb .p1-m:first-child {border-color:#dcbfa4;background:#fdf9f6}
+@keyframes xb-p1in {from{opacity:0;transform:translateY(7px)}}
+.xb .p1-m .p1-r {width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #cdd1d8;flex:none}
+.xb .p1-m:first-child .p1-r {box-shadow:inset 0 0 0 5px var(--xb-cuivre-f)}
+.xb .p1-m .p1-ic {height:22px;width:38px;margin-left:auto;display:grid;place-items:center;flex:none}
+/* hauteur visuelle égale : les logos « carte » (viewBox 0 -9 58 58) n'
+   occupent que ~69 % de leur boîte, d'où le --z. */
+.xb .p1-m .p1-ic img {max-height:calc(22px * var(--z,1));max-width:100%;display:block}
+.xb .p1-btn {height:44px;border-radius:11px;background:linear-gradient(100deg,#cd8a56,#dcab86);color:#171310;font:500 15px "DM Sans",system-ui;display:grid;place-items:center;letter-spacing:-.01em}
+/* les quatre clients, en drapeaux : ils disent « quatre clients », là où
+   des points disaient « quatre diapositives » */
+.xb .p1-flags {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.xb .p1-flags .fl {width:30px;height:20px;opacity:.42;transition:opacity .35s,transform .35s,box-shadow .35s;cursor:default}
+.xb .p1-flags .fl.ici {opacity:1;transform:scale(1.14);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--xb-cuivre)}
+/* ── BLOC 2 · Clients, abonnements, factures ──────────────────────── */
+.xb .p2-sc {position:relative;height:470px}
+.xb .p2-sc .ca {position:absolute}
+#p2-cl {left:0;top:4px;width:318px;z-index:3}
+#p2-ab {right:0;top:104px;width:306px;z-index:2}
+#p2-fa {left:46px;top:236px;width:300px;z-index:4}
+.xb .p2-id {display:flex;align-items:center;gap:11px}
+.xb .p2-av {width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#e9cdb4,#cd8a56);color:#171310;font-weight:600;font-size:15px;flex:none}
+.xb .p2-id b {display:block;font-size:15px;font-weight:500;letter-spacing:-.015em}
+.xb .p2-id span {font-size:13px;color:var(--xb-gris)}
+.xb .p2-meta {display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin-top:13px;padding-top:11px;border-top:1px solid var(--xb-bord);font-size:12.5px;color:var(--xb-gris);white-space:nowrap}
+.xb .p2-meta b {display:block;color:var(--xb-ink);font-size:15px;font-weight:500}
+.xb .p2-ech {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 12px;border-radius:11px;background:var(--xb-creme);font-size:13.5px;color:var(--xb-gris)}
+.xb .p2-bar {height:4px;margin-top:11px;border-radius:99px;background:#eee1d6;overflow:hidden}
+.xb .p2-bar i {display:block;height:100%;width:0;border-radius:99px;background:var(--xb-cuivre-f);transition:width .9s cubic-bezier(.3,.8,.3,1)}
+.xb .p2-fl {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--xb-bord);font-size:14px;color:var(--xb-gris)}
+.xb .p2-fl b {color:var(--xb-ink);font-weight:500}
+.xb .p2-ok {width:19px;height:19px;padding:3px;border-radius:50%;background:var(--xb-vert);fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:0;transform:scale(.6);transition:opacity .3s,transform .4s cubic-bezier(.2,1.5,.3,1)}
+.xb .p2-ok.vu {opacity:1;transform:scale(1)}
+/* ── BLOC 3 · Shopify, synchronisation dans les deux sens ──────────
+   Deux composants seulement, reliés par une boucle : la commande monte
+   vers Xepay, le statut « Payée » redescend. Fond fond-fils.webp sous
+   la scène uniquement — le texte reste sur blanc. */
+.xb .p3-sc .li .w {stroke-width:11}
+.xb .p3-sc {position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 232px minmax(0,1fr);align-items:center;gap:0;padding:40px 0 44px}
+.xb .p3-sc::before {content:"";position:absolute;inset:0 -44px -46px;z-index:-1;background:linear-gradient(#fffffff0,#ffffffc4),url(/assets/fond-fils.webp) center/cover;-webkit-mask-image:linear-gradient(#0000,#000 18%);mask-image:linear-gradient(#0000,#000 18%)}
+.xb .p3-sc .ca {padding:19px 21px;z-index:2}
+#p3-bo {grid-column:1;justify-self:start;width:100%;max-width:356px}
+#p3-xp {grid-column:3;justify-self:end;width:100%;max-width:348px}
+.xb .p3-h {display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--xb-gris)}
+.xb .p3-h b {font-size:15.5px;font-weight:500;letter-spacing:-.015em;color:var(--xb-ink)}
+.xb .p3-art {display:grid;gap:9px;margin:14px 0 13px}
+.xb .p3-a {display:flex;align-items:center;gap:11px;font-size:14px}
+.xb .p3-vi {width:40px;height:40px;border-radius:9px;background:var(--xb-creme);display:grid;place-items:center;flex:none;overflow:hidden}
+.xb .p3-vi svg {width:28px;height:28px;display:block}
+.xb .p3-a span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xb .p3-a b {margin-left:auto;font-weight:500;letter-spacing:-.015em;flex:none}
+.xb .p3-tot {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:11px;border-top:1px solid var(--xb-bord);font-size:13.5px;color:var(--xb-gris)}
+.xb .p3-tot b {font-size:18px;font-weight:600;letter-spacing:-.03em;color:var(--xb-ink)}
+.xb .p3-st {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 12px;border-radius:11px;background:var(--xb-creme);font-size:13.5px;color:var(--xb-gris);white-space:nowrap;transition:background .4s}
+.xb .p3-st.paye {background:#e9f4ee}
+.xb .p3-li {display:grid;gap:7px;margin:13px 0 0;font-size:13.5px;color:var(--xb-gris)}
+.xb .p3-li div {display:flex;justify-content:space-between;gap:10px}
+.xb .p3-li b {font-weight:500;color:var(--xb-ink)}
+.xb .p3-vide {color:#b4bac4}
+.xb .p3-li .net {padding-top:10px;border-top:1px solid var(--xb-bord)}
+.xb .p3-li .net b {font-size:18px;font-weight:600;letter-spacing:-.03em}
+/* emplacement réservé : le logo Shopify officiel remplacera ce texte
+   sans changer la taille de la case. */
+.xb .p3-shop {display:inline-flex;align-items:center;height:18px;font-size:14px;font-weight:600;letter-spacing:-.02em;color:#171310}
+.xb .li .ar {fill:#9e5419;stroke:none}
+.xb .p3-sens b {display:block;font-weight:500;color:var(--xb-ink)}
+/* ── BLOC 4 · deux devises vers l'UEMOA ───────────────────────────── */
+#multi-devises .fb-in {grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:30px;padding-right:26px}
+.xb .p4-sc {position:relative;display:grid;grid-template-columns:132px 124px minmax(0,1fr);column-gap:48px;row-gap:0;align-items:center}
+.xb .p4-dev {display:grid;gap:96px;z-index:2;align-content:center}
+.xb .p4-d {padding:11px 13px;border-radius:13px;background:#fff;box-shadow:0 14px 30px -14px #4a1a1066,0 0 0 1px #f0e2d6;transition:box-shadow .45s,transform .45s}
+.xb .p4-d.act {box-shadow:0 0 0 2px var(--xb-cuivre),0 20px 38px -14px #4a1a1088;transform:translateY(-2px)}
+.xb .p4-d span {font-size:11px;color:var(--xb-gris);white-space:nowrap}
+.xb .p4-d b {display:block;margin-top:1px;font-size:18px;font-weight:600;letter-spacing:-.03em}
+.xb .p4-sc .li .w {stroke-width:6}
+/* halo discret : la ligne passe sur la carte */
+.xb .p4-wal {grid-column:2;align-self:center;z-index:3;padding:12px 13px;border-radius:14px;background:linear-gradient(145deg,#1b1f25,#0f1115);color:#fff;box-shadow:0 20px 40px -16px #4a1a10aa}
+.xb .p4-wal>span {display:block;font-size:11.5px;color:#b9bec8}
+.xb .p4-wal b {display:block;margin-top:2px;font-size:17.5px;font-weight:600;letter-spacing:-.035em}
+.xb .p4-wal b i {font-style:normal;font-size:12.5px;font-weight:500;letter-spacing:0;color:#b9bec8}
+.xb .p4-tx {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--xb-gris);white-space:nowrap}
+.xb .p4-tx b {font-weight:600;color:var(--xb-ink);font-variant-numeric:tabular-nums}
+.xb .p4-spark {width:120px;height:26px;flex:none;overflow:visible}
+.xb .p4-map {position:relative;grid-column:3}
+.xb .p4-map svg.carte {display:block;width:100%;height:auto;overflow:visible}
+.xb .p4-map .pays {fill:#dcc3ab;stroke:#fff;stroke-width:2.4;stroke-linejoin:round;transition:fill .55s}
+.xb .p4-map .pays.ici {fill:#a8622f}
+.xb .p4-bul {position:absolute;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 7px;border-radius:99px;background:#fff;box-shadow:0 0 0 1px #e2ccba,0 12px 26px -8px #4a1a1077;font-size:13.5px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none;z-index:3}
+.xb .p4-bul.vu {opacity:1}
+.xb .p4-bul.gauche {transform:translateX(-100%)}
+.xb .p4-bul .fl {width:22px;height:15px}
+.xb .p4-bul i {font-style:normal;font-weight:600;letter-spacing:-.02em}
+.xb .p4-pied {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid #efe0d2}
+.xb .p4-tot {display:flex;align-items:baseline;gap:9px}
+.xb .p4-tot span {font-size:13px;color:var(--xb-gris)}
+.xb .p4-tot b {font-size:21px;font-weight:600;letter-spacing:-.035em}
+.xb .p4-leg {margin:0;font-size:12.5px;color:var(--xb-gris)}
+/* ── BLOC 5 · Solde et retraits (mobile) ────────────────────────────
+   Châssis : biseau fin, Dynamic Island, barre d'accueil. L'écran reprend
+   les éléments de la vraie vue Solde (spa/views/solde.js) : la barre
+   segmentée disponible / en attente et ses deux pastilles. */
+.xb .p5-sc {display:grid;place-items:center;padding:8px 0}
+.xb .p5-ph {position:relative;width:330px;height:664px;border-radius:56px;padding:9px;
+  background:linear-gradient(160deg,#3a4049,#14181d 28%,#0c0f13 70%,#2a2f36);
+  box-shadow:0 50px 90px -34px #4a1a10b3,0 0 0 1px #0b0e12,inset 0 0 0 1.5px #ffffff1f}
+.xb .p5-scr {position:relative;height:100%;border-radius:47px;background:#fbfbfc;overflow:hidden;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px #0f111514}
+/* Dynamic Island */
+.xb .p5-notch {position:absolute;left:50%;top:12px;transform:translateX(-50%);width:108px;height:31px;border-radius:99px;background:#07090c;z-index:6}
+.xb .p5-notch::after {content:"";position:absolute;right:9px;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;background:#1b2330;box-shadow:inset 0 0 0 1px #2e3b4d}
+/* barre d'accueil */
+.xb .p5-home {position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:124px;height:4.5px;border-radius:99px;background:#0f1115;opacity:.22;z-index:6}
+.xb .p5-sb {display:flex;align-items:center;justify-content:space-between;padding:15px 26px 0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.xb .p5-sb-r {display:flex;align-items:center;gap:5px}
+.xb .p5-sb-r svg {display:block;height:11px;width:auto;fill:var(--xb-ink)}
+.xb .p5-sb i {display:inline-block;width:17px;height:9.5px;border-radius:2.5px;box-shadow:inset 0 0 0 1.2px #0f111566;position:relative}
+.xb .p5-sb i::after {content:"";position:absolute;inset:2px;right:5px;background:var(--xb-ink);border-radius:1px}
+.xb .p5-hd {display:flex;align-items:center;gap:10px;padding:18px 22px 0}
+.xb .p5-hd h4 {margin:0;font-size:19px;font-weight:600;letter-spacing:-.03em}
+.xb .p5-av {margin-left:auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#e9cdb4,#cd8a56);color:#171310;font-size:12px;font-weight:600}
+.xb .p5-sol {margin:15px 22px 0;padding:17px 18px 15px;border-radius:20px;background:linear-gradient(152deg,#222830,#0f1115 62%);color:#fff;box-shadow:0 16px 30px -14px #0f111566}
+.xb .p5-sol>span {display:block;font-size:12.5px;color:#b9bec8}
+.xb .p5-sol>b {display:block;margin-top:3px;font-size:31px;font-weight:600;letter-spacing:-.04em}
+.xb .p5-sol>b i {font-style:normal;font-size:15px;font-weight:500;letter-spacing:0;color:#b9bec8}
+/* barre segmentée, comme dans la vraie vue Solde */
+.xb .p5-bar {display:flex;gap:3px;height:6px;margin:14px 0 11px}
+.xb .p5-bar span {border-radius:99px;transition:width .7s cubic-bezier(.3,.8,.3,1)}
+.xb .p5-bar .dispo {background:#2fb968}
+.xb .p5-bar .att {background:#f0a93c}
+.xb .p5-leg {display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.xb .p5-leg div {display:flex;align-items:center;gap:7px;color:#b9bec8;white-space:nowrap}
+.xb .p5-leg b {margin-left:auto;font-size:12.5px;font-weight:500;letter-spacing:0;color:#fff;white-space:nowrap}
+.xb .p5-leg u {text-decoration:none;width:7px;height:7px;border-radius:50%;flex:none}
+.xb .p5-leg .dispo {background:#2fb968}
+.xb .p5-leg .att {background:#f0a93c}
+.xb .p5-go {margin:14px 22px 0;height:48px;border:0;border-radius:14px;background:linear-gradient(100deg,#cd8a56,#dcab86);font:500 15.5px "DM Sans",system-ui;color:#171310;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s}
+.xb .p5-go svg {width:16px;height:16px;fill:none;stroke:#171310;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.xb .p5-go.ap {transform:scale(.965)}
+.xb .p5-hi {margin:19px 0 0;padding:0 22px;flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(#000 76%,#0000);mask-image:linear-gradient(#000 76%,#0000)}
+.xb .p5-hi h5 {margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--xb-gris)}
+.xb .p5-li {display:flex;align-items:center;gap:11px;padding:9.5px 0;border-top:1px solid var(--xb-bord);font-size:14px}
+.xb .p5-li:first-of-type {border-top:0}
+.xb .p5-ic {width:30px;height:30px;border-radius:50%;background:var(--xb-creme);display:grid;place-items:center;flex:none}
+.xb .p5-ic svg {width:14px;height:14px;fill:none;stroke:var(--xb-cuivre-f);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.xb .p5-li .p5-am {font-weight:500;letter-spacing:-.015em}
+.xb .p5-li .p5-dt {font-size:12.5px;color:var(--xb-gris)}
+.xb .p5-li .pil {margin-left:auto}
+.xb .p5-li.neuf {animation:xb-p5in .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes xb-p5in {from{opacity:0;transform:translateY(-10px)}}
+/* barre d'onglets */
+.xb .p5-tabs {display:flex;padding:9px 14px 16px;border-top:1px solid var(--xb-bord);background:#fff}
+.xb .p5-tab {flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#9aa1ae}
+.xb .p5-tab svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.xb .p5-tab.ici {color:var(--xb-cuivre-f)}
+.xb .p5-sh {position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:28px 28px 47px 47px;background:#fff;box-shadow:0 -18px 44px -14px #0f111540;padding:16px 22px 30px;transform:translateY(102%);transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+.xb .p5-sh.vu {transform:translateY(0)}
+.xb .p5-sh i.poig {display:block;width:38px;height:4px;margin:0 auto 14px;border-radius:99px;background:#e2e5ea}
+.xb .p5-sh h6 {margin:0 0 4px;font-size:15.5px;font-weight:600;letter-spacing:-.02em}
+.xb .p5-sh p {margin:0 0 14px;font-size:13px;color:var(--xb-gris)}
+.xb .p5-ch {display:flex;align-items:baseline;gap:5px;padding:13px 15px;border:1.5px solid #dcbfa4;border-radius:14px;background:#fdf9f6}
+.xb .p5-ch span {font-size:15px;color:var(--xb-gris)}
+.xb .p5-ch b {font-size:25px;font-weight:600;letter-spacing:-.035em}
+.xb .p5-ch u {text-decoration:none;display:inline-block;width:1.5px;height:22px;background:var(--xb-cuivre-f);animation:xb-p5cur 1s steps(1,end) infinite;vertical-align:-3px}
+@keyframes xb-p5cur {50%{opacity:0}}
+.xb .p5-cf {margin-top:14px;height:46px;border-radius:13px;background:linear-gradient(100deg,#cd8a56,#dcab86);color:#171310;font-size:15px;font-weight:500;display:grid;place-items:center}
+.xb .p5-tap {position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:#0f11151f;box-shadow:0 0 0 1.5px #0f111533;z-index:7;opacity:0;pointer-events:none}
+.xb .p5-tap.ap {animation:xb-p5tap .66s ease-out}
+@keyframes xb-p5tap {0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+/* ── BLOC 6 · Rapports financiers ─────────────────────────────────── */
+.xb .p6-sc {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:end}
+.xb .p6-pan {position:relative;z-index:1;padding:20px 22px 22px}
+.xb .p6-ct {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.xb .p6-u {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.xb .p6-grp {display:flex;gap:6px;flex-wrap:wrap}
+.xb .p6-c {padding:6px 13px;border:1px solid var(--xb-bord);border-radius:99px;background:#fff;font:500 13px "DM Sans",system-ui;color:var(--xb-gris);transition:background .3s,color .3s,border-color .3s;white-space:nowrap}
+.xb .p6-c.on {background:#fdf0e2;border-color:#dcbfa4;color:var(--xb-cuivre-f)}
+.xb .p6-lab {font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9aa1ae;margin-right:2px}
+.xb .p6-kpi {display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 4px;padding:14px 0;border-top:1px solid var(--xb-bord);border-bottom:1px solid var(--xb-bord)}
+.xb .p6-kpi span {display:block;font-size:12.5px;color:var(--xb-gris)}
+.xb .p6-kpi b {display:block;margin-top:2px;font-size:19px;font-weight:600;letter-spacing:-.035em}
+.xb .p6-kpi b i {font-style:normal;font-size:13px;font-weight:500;letter-spacing:0;color:var(--xb-gris)}
+.xb .p6-ch {margin-top:16px}
+.xb .p6-ch svg {display:block;width:100%;height:auto}
+.xb .p6-ch rect.bar {fill:#dec5b1;transition:y .62s cubic-bezier(.3,.8,.3,1),height .62s cubic-bezier(.3,.8,.3,1),fill .4s}
+.xb .p6-ch text.ax {fill:var(--xb-gris);font-size:11px;text-anchor:middle}
+.xb .p6-ch rect.bar.top {fill:var(--xb-cuivre)}
+.xb .p6-doc {position:relative;z-index:3;margin-left:-26px;transform:translateY(26px);opacity:0;transition:transform .72s cubic-bezier(.25,.9,.3,1),opacity .5s}
+.xb .p6-doc.vu {transform:translateY(0);opacity:1}
+.xb .p6-pdf {position:relative;width:300px;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 40px 72px -24px #4a1a10b5,0 0 0 1px #ead9cb;font-size:7.4px;line-height:1.38;padding:16px 17px 13px}
+.xb .p6-pdf h6 {margin:0;font-size:16.5px;font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.xb .p6-pdf h6 em {font-style:normal;color:var(--xb-cuivre)}
+.xb .p6-pdf .so {margin:3px 0 0;color:var(--xb-gris);font-size:7.6px}
+.xb .p6-pdf .xp {position:absolute;right:17px;top:16px;font-size:15px;font-weight:300;letter-spacing:-.045em;color:var(--xb-cuivre);line-height:1}
+.xb .p6-pdf .hh {margin-top:11px;background:var(--xb-cuivre);color:#171310;font-weight:600;font-size:7.6px;padding:4.5px 8px;border-radius:6px 6px 0 0}
+.xb .p6-pdf .bx {background:var(--xb-creme);border-radius:0 0 6px 6px;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 9px}
+.xb .p6-pdf .bx div+div {border-left:1px solid #e2ccba;padding-left:8px}
+.xb .p6-pdf .bx b {display:block;font-size:10.6px;font-weight:600;letter-spacing:-.03em}
+.xb .p6-pdf .bx span {color:var(--xb-gris);font-size:6.6px}
+.xb .p6-pdf .net {margin-top:9px;padding:9px;border-radius:7px;background:linear-gradient(100deg,#bb875e,#d0ad91);color:#171310;display:flex;align-items:baseline;justify-content:space-between}
+.xb .p6-pdf .net b {font-size:13px;font-weight:600;letter-spacing:-.04em}
+.xb .p6-pdf .net span {font-size:7.4px;font-weight:500}
+.xb .p6-pdf table {width:100%;border-collapse:collapse;margin-top:8px}
+.xb .p6-pdf td {padding:3.6px 0;border-bottom:1px solid var(--xb-bord);font-size:7.5px}
+.xb .p6-pdf td:last-child {text-align:right}
+.xb .p6-pdf tr.t td {font-weight:600;background:var(--xb-creme);border:0;padding:4.4px 5px}
+.xb .p6-pdf .mini {display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:11px}
+.xb .p6-pdf .mini i {flex:1;background:#dec5b1;border-radius:1px}
+.xb .p6-pdf footer {margin-top:11px;padding-top:6px;border-top:1px solid var(--xb-bord);display:flex;justify-content:space-between;color:var(--xb-gris);font-size:6.6px}
+.xb .p6-dl {margin-top:11px;text-align:center;font-size:13px;font-weight:500;color:var(--xb-cuivre-f)}
+/* ── responsive ───────────────────────────────────────────────────── */
+@media(max-width:1180px) {
+  #commerce::before, #solde-retraits::before {inset:300px 0 0;-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+  .xb .p1-sc, .xb .p2-sc, .xb .p6-sc {width:620px;max-width:100%;margin-inline:auto}
+  .xb .p6-sc {grid-template-columns:minmax(0,1fr);gap:26px;justify-items:center}
+  .xb .p6-doc {margin-left:0}
+  .xb .p3-sc {grid-template-columns:minmax(0,1fr);gap:26px;justify-items:center;padding:32px 0 36px}
+  .xb .p3-sc::before {inset:0 -30px -40px}
+  #p3-bo, #p3-xp {grid-column:1;justify-self:center;max-width:390px}
+  #multi-devises .fb-in {padding-right:30px}
+  .xb .p4-sc {grid-template-columns:minmax(0,1fr);column-gap:0;row-gap:20px;justify-items:stretch}
+  .xb .p4-dev {grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:12px}
+  .xb .p4-wal {grid-column:1;justify-self:stretch}
+  .xb .p4-map {grid-column:1;max-width:560px;margin-inline:auto;width:100%}
+}
+@media(max-width:700px) {
+  #commerce::before, #solde-retraits::before {inset:400px 0 0}
+  .xb .p1-dev {margin-left:54px;width:100%}
+  .xb .p2-sc {height:auto;display:grid;gap:16px}
+  .xb .p2-sc .ca {position:relative;left:auto;right:auto;top:auto;width:100%}
+  .xb .p3-sc {gap:52px;padding:26px 0 30px}
+  .xb .p3-sc::before {inset:0 -16px -30px}
+  #multi-devises .fb-in {padding-right:16px}
+  .xb .p4-pied {flex-direction:column;align-items:flex-start;gap:8px}
+  .xb .p5-ph {width:288px;height:586px}
+  .xb .p6-pdf, .xb .p6-doc {width:216px}
+  .xb .p6-pdf {width:216px}
+  .xb .p6-kpi {grid-template-columns:1fr;gap:10px}
+}
+@media(max-width:380px) {
+  .xb .p5-ph {width:262px;height:540px}
+}
+/* version fixe quand les animations sont réduites : le HTML porte déjà
+   l'état final de chaque bloc, on coupe simplement le mouvement. */
