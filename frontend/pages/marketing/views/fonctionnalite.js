@@ -175,25 +175,15 @@ export function render() {
   </div>
 </section>
 
-<section id="mode-de-paiement" class="feature-block alt reveal">
-  <div class="feature-inner">
-    <h2>Moyens de paiement</h2>
-    <p class="feature-desc">Vos clients voient les moyens de paiement adaptés à leur pays et à leur devise. Vous retrouvez la liste complète dans votre tableau de bord.</p>
-    <div class="pm-logos">
-      <div class="pm-logo"><img src="/assets/carte.svg" alt="" loading="lazy"><span>Carte bancaire</span></div>
-      <div class="pm-logo"><img src="/assets/apple-pay.svg" alt="" loading="lazy"><span>Apple Pay</span></div>
-      <div class="pm-logo"><img src="/assets/google-pay.svg" alt="" loading="lazy"><span>Google Pay</span></div>
-      <div class="pm-logo"><img src="/assets/link.svg" alt="" loading="lazy"><span>Link</span></div>
-      <div class="pm-logo"><img src="/assets/cashapp.svg" alt="" loading="lazy"><span>Cash App Pay</span></div>
-      <div class="pm-logo"><img src="/assets/klarna-logo.svg" alt="" loading="lazy"><span>Klarna</span></div>
-      <div class="pm-logo"><img src="/assets/affirm.svg" alt="" loading="lazy"><span>Affirm</span></div>
-      <div class="pm-logo"><img src="/assets/ideal.svg" alt="" loading="lazy"><span>iDEAL | Wero</span></div>
-      <div class="pm-logo"><img src="/assets/bancontact.svg" alt="" loading="lazy"><span>Bancontact</span></div>
-      <div class="pm-logo"><img src="/assets/eps.svg" alt="" loading="lazy"><span>EPS</span></div>
-    </div>
-  
-    <div class="xb">
-<div class="p1-sc" id="p1-sc">
+<section id="mode-de-paiement" class="xb fb fb--tg reveal">
+  <div class="fb-in">
+  <div class="fb-txt">
+    <small>Moyens de paiement</small>
+    <h2><span>Chaque client paie</span><span>comme chez lui.</span></h2>
+    <p><b>Vos clients voient les moyens de paiement adaptés à leur pays et à leur devise.</b> Vous retrouvez la liste complète dans votre tableau de bord.</p>
+    <p>Un client américain règle en dollars avec Cash App Pay ou Affirm. Un client belge, néerlandais ou autrichien règle en euros avec Bancontact, iDEAL&nbsp;|&nbsp;Wero ou EPS.</p>
+  </div>
+  <div class="p1-sc" id="p1-sc">
     <div class="p1-prod">
       <span class="p1-eti">Ce que vous mettez en place</span>
       <div class="p1-ar">
@@ -221,25 +211,14 @@ export function render() {
 
     <div class="p1-flags" id="p1-flags" aria-hidden="true"></div>
   </div>
-    </div>
-  </div>
+</div>
 </section>
 
 <div class="sec-rule reveal"><span>Gérer vos clients</span></div>
 
-<section id="commerce" class="feature-block reveal">
-  <div class="feature-inner">
-    <h2>Clients, produits, abonnements et factures</h2>
-    <p class="feature-desc">Si votre activité repose sur des paiements récurrents ou sur facturation, vous avez un back-office complet, pas un simple bouton. Vos clients, votre catalogue, vos abonnements et vos factures vivent dans Xepay — et les prélèvements à échéance se font tout seuls.</p>
-    <ul class="fc-list">
-      <li>Fiches clients et catalogue produits</li>
-      <li>Abonnements récurrents, prélevés automatiquement à échéance</li>
-      <li>Factures ponctuelles et échéances suivies</li>
-      <li>Moyens de paiement et gestion du risque, par compte</li>
-    </ul>
-  
-    <div class="xb">
-<div class="p2-sc" id="p2-sc">
+<section id="commerce" class="xb fb fb--td reveal">
+  <div class="fb-in">
+  <div class="p2-sc" id="p2-sc">
     <div class="ca" id="p2-cl">
       <div class="p2-id"><span class="p2-av">AD</span><span><b>Aminata Diallo</b><span>aminata@example.com</span></span></div>
       <div class="p2-meta"><span>Cliente depuis<b>mars 2026</b></span><span>Abonnements<b>2 actifs</b></span><span>Factures<b>7 réglées</b></span></div>
@@ -256,21 +235,28 @@ export function render() {
       <div class="p2-fl"><span>Échéance</span><span style="display:flex;align-items:center;gap:8px"><b class="num" id="p2-tot">Réglée le 28 décembre</b><svg class="p2-ok vu" id="p2-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg></span></div>
     </div>
   </div>
-    </div>
+  <div class="fb-txt">
+    <small>Clients, produits, abonnements et factures</small>
+    <h2><span>Clients, abonnements, factures.</span><span>Au même endroit.</span></h2>
+    <p><b>Si votre activité repose sur des paiements récurrents ou sur facturation, vous avez un vrai back-office.</b> Vos clients, votre catalogue, vos abonnements et vos factures vivent dans Xepay.</p>
+    <ul>
+      <li>Fiches clients et catalogue produits</li>
+      <li>Abonnements récurrents, prélevés automatiquement à échéance</li>
+      <li>Factures ponctuelles et échéances suivies</li>
+      <li>Moyens de paiement et gestion du risque, par compte</li>
+    </ul>
   </div>
+</div>
 </section>
 
-<section id="shopify" class="feature-block alt reveal">
-  <div class="feature-inner">
-    <h2>Shopify</h2>
-    <p class="feature-desc">Votre boutique Shopify et Xepay parlent la même langue. Produits, commandes et clients sont synchronisés dans les deux sens, et chaque commande payée remonte automatiquement dans vos transactions.</p>
-    <ul class="fc-list">
-      <li>Synchronisation des produits, commandes et clients</li>
-      <li>Commandes marquées payées automatiquement à l'encaissement</li>
-          </ul>
-  
-    <div class="xb">
-<div class="p3-sc" id="p3-sc">
+<section id="shopify" class="xb fb fb--pl reveal">
+  <div class="fb-in">
+  <div class="fb-txt">
+    <small>Shopify</small>
+    <h2>Votre boutique et Xepay parlent la même langue.</h2>
+    <p><b>La commande part vers Xepay, le paiement revient vers la boutique.</b> Vous n'avez pas deux listes de commandes à tenir à jour : la même commande vit des deux côtés, et c'est Xepay qui la fait changer d'état.</p>
+  </div>
+  <div class="p3-sc" id="p3-sc">
     <svg class="li" aria-hidden="true"><defs><marker id="p3-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path class="ar" d="M0 1.5L9 5L0 8.5z"/></marker></defs>
       <g id="p3-lh"><path class="w"/><path class="d"/><path class="p" pathLength="1" marker-end="url(#p3-ar)"/></g>
       <g id="p3-lb"><path class="w"/><path class="d"/><path class="p" pathLength="1" marker-end="url(#p3-ar)"/></g>
@@ -296,29 +282,20 @@ export function render() {
     <span class="jt num" id="p3-ja">Commande #1042</span>
     <span class="jt num" id="p3-jr">Payée</span>
   </div>
-    </div>
-  </div>
+</div>
 </section>
 
 <div class="sec-rule reveal"><span>Recevoir votre argent</span></div>
 
-<section id="multi-devises" class="feature-block reveal">
-  <div class="feature-inner">
-    <h2>Deux devises à l'encaissement, une à l'arrivée</h2>
-    <p class="feature-desc">Votre client paie en euros ou en dollars, selon ce qui lui parle. Vous, vous retirez en francs CFA sur votre banque locale, dans l'un des huit pays de l'UEMOA. C'est toute la chaîne Xepay, résumée en une ligne.</p>
-    <div class="country-grid">
-      <div class="country-item"><span class="country-flag">🇸🇳</span><div class="country-name">SÉNÉGAL</div></div>
-      <div class="country-item"><span class="country-flag">🇨🇮</span><div class="country-name">CÔTE D'IVOIRE</div></div>
-      <div class="country-item"><span class="country-flag">🇧🇯</span><div class="country-name">BÉNIN</div></div>
-      <div class="country-item"><span class="country-flag">🇧🇫</span><div class="country-name">BURKINA</div></div>
-      <div class="country-item"><span class="country-flag">🇲🇱</span><div class="country-name">MALI</div></div>
-      <div class="country-item"><span class="country-flag">🇳🇪</span><div class="country-name">NIGER</div></div>
-      <div class="country-item"><span class="country-flag">🇹🇬</span><div class="country-name">TOGO</div></div>
-      <div class="country-item"><span class="country-flag">🇬🇼</span><div class="country-name">GUINÉE-B.</div></div>
-    </div>
-  
-    <div class="xb">
-<div class="p4-sc" id="p4-sc">
+<section id="multi-devises" class="xb fb fb--tg reveal">
+  <div class="fb-in">
+  <div class="fb-txt">
+    <small>Deux devises</small>
+    <h2><span>Encaissez en euros</span><span>et en dollars.</span></h2>
+    <p><b>Vos clients paient en euros ou en dollars, votre solde Xepay reste en dollars.</b> Un paiement en euros est converti en dollars par Stripe au règlement : tout se regroupe sur un seul solde, sans opération de change de votre part.</p>
+    <p>Les francs CFA n'arrivent qu'au dernier kilomètre, sur votre compte bancaire local, au moment du retrait — dans l'un des huit pays de la zone UEMOA : Bénin, Burkina&nbsp;Faso, Côte&nbsp;d'Ivoire, Guinée-Bissau, Mali, Niger, Sénégal et Togo.</p>
+  </div>
+  <div class="p4-sc" id="p4-sc">
     <svg class="li" aria-hidden="true"><g id="p4-l1"><path class="w"/><path class="d"/><path class="p" pathLength="1"/></g><g id="p4-l2"><path class="w"/><path class="d"/><path class="p" pathLength="1"/></g><g id="p4-l3"><path class="w"/><path class="d"/><path class="p" pathLength="1"/></g></svg>
     <div class="p4-dev">
       <div class="p4-d act" id="p4-eur"><span>Client en Belgique</span><b class="num">380,00 €</b></div>
@@ -336,21 +313,12 @@ export function render() {
         <svg class="p4-spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><path id="p4-sparkl" d="M4.0 22.0L26.4 10.5L48.8 6.2L71.2 16.8L93.6 13.7L116.0 4.0" fill="none" stroke="#bb875e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle id="p4-sparkp" cx="116.0" cy="4.0" r="3" fill="#9e5419"></circle></svg></span>
     </div>
   </div>
-    </div>
-  </div>
+</div>
 </section>
 
-<section id="solde-retraits" class="feature-block alt reveal">
-  <div class="feature-inner">
-    <h2>Solde &amp; retraits</h2>
-    <p class="feature-desc">Votre solde disponible, votre solde en attente, et un seul bouton pour retirer. Aucun virement automatique : c'est vous qui décidez quand l'argent part, et vous pouvez annuler tant qu'il n'est pas finalisé.</p>
-    <ul class="fc-list">
-      <li>Retrait local vers votre banque en zone UEMOA, via notre partenaire agréé Verto</li>
-      <li>Historique complet de chaque retrait</li>
-    </ul>
-  
-    <div class="xb">
-<div class="p5-sc" id="p5-sc">
+<section id="solde-retraits" class="xb fb fb--td reveal">
+  <div class="fb-in">
+  <div class="p5-sc" id="p5-sc">
     <div class="p5-ph"><div class="p5-scr">
       <span class="p5-notch" aria-hidden="true"></span>
       <div class="p5-sb"><span class="num">9:41</span>
@@ -392,8 +360,17 @@ export function render() {
       <span class="p5-home" aria-hidden="true"></span>
     </div></div>
   </div>
-    </div>
+  <div class="fb-txt">
+    <small>Solde et retraits</small>
+    <h2><span>Retirez quand</span><span>vous voulez.</span></h2>
+    <p><b>Vous suivez chaque retrait, de la demande au crédit sur votre banque.</b> Le solde disponible et le solde encore en attente restent séparés, pour que vous sachiez toujours ce que vous pouvez sortir.</p>
+    <ul>
+      <li>Solde disponible et solde en attente, séparés</li>
+      <li>Retrait déclenché depuis le tableau de bord</li>
+      <li>Historique complet de chaque retrait</li>
+    </ul>
   </div>
+</div>
 </section>
 
 <div class="sec-rule reveal"><span>Suivre votre activité</span></div>
@@ -456,17 +433,14 @@ export function render() {
 <!-- <<< MAQUETTE TRANSACTIONS -->
 </section>
 
-<section id="rapports-financiers" class="feature-block alt reveal">
-  <div class="feature-inner">
-    <h2>Rapports financiers</h2>
-    <p class="feature-desc">Votre activité méritait mieux qu'un export brut. Générez des rapports clairs de vos encaissements, filtrables par période ou par devise, prêts à partager avec votre comptable ou vos associés.</p>
-    <ul class="fc-list">
-      <li>Export CSV et PDF</li>
-      <li>Rapport de solde Stripe consultable depuis le dashboard</li>
-    </ul>
-  
-    <div class="xb">
-<div class="p6-sc" id="p6-sc">
+<section id="rapports-financiers" class="xb fb fb--pl reveal">
+  <div class="fb-in">
+  <div class="fb-txt">
+    <small>Rapports financiers</small>
+    <h2>Votre activité méritait mieux qu'un export brut.</h2>
+    <p><b>Choisissez une période et une devise, le rapport suit.</b> Des encaissements clairs, prêts à partager avec votre comptable ou vos associés, en CSV ou en PDF.</p>
+  </div>
+  <div class="p6-sc" id="p6-sc">
     <div class="ca p6-pan" id="p6-pan">
       <div class="p6-ct">
         <span class="p6-u"><span class="p6-lab">Période</span>
@@ -503,8 +477,7 @@ export function render() {
       <p class="p6-dl">Rapport PDF généré</p>
     </div>
   </div>
-    </div>
-  </div>
+</div>
 </section>
 
 <section id="assistant" class="feature-block reveal">
