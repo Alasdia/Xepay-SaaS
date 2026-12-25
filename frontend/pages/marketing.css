@@ -1844,7 +1844,7 @@ footer .logo { font-size: 18px; }
 .xp-leg3::before { background: rgba(158, 84, 25, 0.25); }
 
 /* Le rapport est droit, sans inclinaison, et coupe par le bas de la card. */
-.xp-doc { padding: 22px 44px 0; align-items: center; }
+.xp-doc { padding: 22px 44px 0; align-items: center; justify-content: flex-end; }
 .xp-doc img { width: min(440px, 100%); height: auto; border-radius: 10px 10px 0 0; box-shadow: 0 24px 54px -14px rgba(158, 84, 25, 0.6), 0 2px 8px rgba(158, 84, 25, 0.12); }
 
 @media (max-width: 860px) {
@@ -1869,7 +1869,8 @@ footer .logo { font-size: 18px; }
   /* 360 et non les 418 du modele : a 360 px de large l'image ne fait que
      378 px de haut et s'arretait 21 px AVANT le bas de la card, donc sans
      la coupure voulue. */
-  .xp-doc { height: 360px; padding: 22px 18px 0; }
+  .xp-doc { height: 450px; padding: 20px 13px 0; }
+  .xp-doc .xr-vig { height: 100%; }
 }
 
 /* ── SECTIONS FONCTIONNALITÉS (une section pleine largeur par capacité,
@@ -2485,7 +2486,10 @@ footer .logo { font-size: 18px; }
 .xb .p5-tap.ap {animation:xb-p5tap .66s ease-out}
 @keyframes xb-p5tap {0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
 /* ── BLOC 6 · Rapports financiers ─────────────────────────────────── */
-.xb .p6-sc {display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:end}
+.xb .p6-sc {display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:0;align-items:end}
+.xb .p6-doc .xr {font-size:10.6px}
+.xb .p6-doc .xr-vig {width:348px;height:452px;border-radius:11px 11px 0 0;
+  box-shadow:0 40px 72px -24px #4a1a10b5,0 0 0 1px #ead9cb}
 .xb .p6-pan {position:relative;z-index:1;padding:20px 22px 22px}
 .xb .p6-ct {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
 .xb .p6-u {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -2502,28 +2506,8 @@ footer .logo { font-size: 18px; }
 .xb .p6-ch rect.bar {fill:#dec5b1;transition:y .62s cubic-bezier(.3,.8,.3,1),height .62s cubic-bezier(.3,.8,.3,1),fill .4s}
 .xb .p6-ch text.ax {fill:var(--xb-gris);font-size:11px;text-anchor:middle}
 .xb .p6-ch rect.bar.top {fill:var(--xb-cuivre)}
-.xb .p6-doc {position:relative;z-index:3;margin-left:-26px;transform:translateY(26px);opacity:0;transition:transform .72s cubic-bezier(.25,.9,.3,1),opacity .5s}
+.xb .p6-doc {position:relative;z-index:3;width:348px;margin-left:-26px;transform:translateY(26px);opacity:0;transition:transform .72s cubic-bezier(.25,.9,.3,1),opacity .5s}
 .xb .p6-doc.vu {transform:translateY(0);opacity:1}
-.xb .p6-pdf {position:relative;width:300px;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 40px 72px -24px #4a1a10b5,0 0 0 1px #ead9cb;font-size:7.4px;line-height:1.38;padding:16px 17px 13px}
-.xb .p6-pdf h6 {margin:0;font-size:16.5px;font-weight:600;letter-spacing:-.035em;line-height:1.05}
-.xb .p6-pdf h6 em {font-style:normal;color:var(--xb-cuivre)}
-.xb .p6-pdf .so {margin:3px 0 0;color:var(--xb-gris);font-size:7.6px}
-.xb .p6-pdf .xp {position:absolute;right:17px;top:16px;font-size:15px;font-weight:300;letter-spacing:-.045em;color:var(--xb-cuivre);line-height:1}
-.xb .p6-pdf .hh {margin-top:11px;background:var(--xb-cuivre);color:#171310;font-weight:600;font-size:7.6px;padding:4.5px 8px;border-radius:6px 6px 0 0}
-.xb .p6-pdf .bx {background:var(--xb-creme);border-radius:0 0 6px 6px;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 9px}
-.xb .p6-pdf .bx div+div {border-left:1px solid #e2ccba;padding-left:8px}
-.xb .p6-pdf .bx b {display:block;font-size:10.6px;font-weight:600;letter-spacing:-.03em}
-.xb .p6-pdf .bx span {color:var(--xb-gris);font-size:6.6px}
-.xb .p6-pdf .net {margin-top:9px;padding:9px;border-radius:7px;background:linear-gradient(100deg,#bb875e,#d0ad91);color:#171310;display:flex;align-items:baseline;justify-content:space-between}
-.xb .p6-pdf .net b {font-size:13px;font-weight:600;letter-spacing:-.04em}
-.xb .p6-pdf .net span {font-size:7.4px;font-weight:500}
-.xb .p6-pdf table {width:100%;border-collapse:collapse;margin-top:8px}
-.xb .p6-pdf td {padding:3.6px 0;border-bottom:1px solid var(--xb-bord);font-size:7.5px}
-.xb .p6-pdf td:last-child {text-align:right}
-.xb .p6-pdf tr.t td {font-weight:600;background:var(--xb-creme);border:0;padding:4.4px 5px}
-.xb .p6-pdf .mini {display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:11px}
-.xb .p6-pdf .mini i {flex:1;background:#dec5b1;border-radius:1px}
-.xb .p6-pdf footer {margin-top:11px;padding-top:6px;border-top:1px solid var(--xb-bord);display:flex;justify-content:space-between;color:var(--xb-gris);font-size:6.6px}
 .xb .p6-dl {margin-top:11px;text-align:center;font-size:13px;font-weight:500;color:var(--xb-cuivre-f)}
 /* ── responsive ───────────────────────────────────────────────────── */
 @media(max-width:1180px) {
@@ -2558,9 +2542,10 @@ footer .logo { font-size: 18px; }
   #multi-devises .fb-in {padding-right:16px}
   .xb .p4-pied {flex-direction:column;align-items:flex-start;gap:8px}
   .xb .p5-ph {width:288px;height:586px}
-  .xb .p6-pdf, .xb .p6-doc {width:216px}
-  .xb .p6-pdf {width:216px}
   .xb .p6-kpi {grid-template-columns:1fr;gap:10px}
+  .xb .p6-doc, .xb .p6-doc .xr-vig {width:100%;max-width:300px}
+  .xb .p6-doc .xr-vig {height:390px}
+  .xb .p6-doc .xr {font-size:9.6px}
 }
 @media(max-width:380px) {
   .xb .p5-ph {width:262px;height:540px}
@@ -2575,3 +2560,70 @@ footer .logo { font-size: 18px; }
    deja overflow-x:hidden (voir plus haut dans ce fichier). */
 #rapports-financiers { overflow: visible; }
 #rapports-financiers::before { inset: 0 calc(50% - 50vw); }
+
+/* ══ HAUT DU RAPPORT PREMIUM ═════════════════════════════════════════
+   Reprend maquettes/rapport-premium. Dans une card, on ne reduit PAS la
+   page A4 entiere : on recompose son haut a la taille de la card - en-
+   tete, net, phrase, barre, legende, debut de la courbe - et on coupe
+   net en bas. Toutes les tailles sont en em : changer la font-size de
+   .xr suffit a regler l'ensemble.
+   Deux hotes : la card Rapports de l'accueil et le bloc 6 de la page
+   Fonctionnalites, ou les montants suivent la devise et la periode. */
+.xr { container-type: inline-size; font: 13px/1.45 "DM Sans", system-ui, sans-serif;
+      color: #0f1115; font-variant-numeric: tabular-nums; background: #fff;
+      padding: 1.8em 2.1em 0; text-align: left; }
+.xr * { box-sizing: border-box; min-width: 0; }
+.xr-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.2em; }
+.xr-lg { display: flex; align-items: center; gap: .55em; color: #bb875e; font-size: 1.85em;
+         font-weight: 300; letter-spacing: -.03em; line-height: 1; }
+.xr-lg svg { height: 1.28em; width: auto; flex: none; fill: #bb875e; display: block; }
+.xr-id { text-align: right; color: #5b6270; font-size: .86em; line-height: 1.45; text-wrap: balance; }
+.xr-id span { display: block; }
+.xr-id b { display: block; color: #0f1115; font-weight: 500; font-size: 1.08em; }
+
+.xr-h { margin-top: 1.9em; display: grid; gap: .5em 2em; align-items: end; }
+.xr-h h3 { margin: 0; font-size: 1.1em; font-weight: 500; }
+.xr-n { font-size: 4.6em; font-weight: 300; letter-spacing: -.055em; line-height: 1.05;
+        white-space: nowrap; margin-left: -.03em; }
+.xr-n small { font-size: .27em; letter-spacing: 0; font-weight: 400; margin-left: .55em; color: #5b6270; }
+.xr-h p { margin: 0 0 .5em; font-size: 1.02em; line-height: 1.5; color: #0f1115; }
+
+.xr-bar { display: flex; gap: 2px; height: .92em; margin-top: 1.4em; }
+.xr-bar i { border-radius: 1px; }
+.xr-leg { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: .9em; gap: .7em 1.2em; }
+.xr-leg > div { min-width: 0; }
+.xr-leg span { display: flex; align-items: center; gap: .5em; color: #5b6270; font-size: .9em; }
+.xr-leg i { width: .6em; height: .6em; border-radius: 2px; flex: none; }
+.xr-leg b { font-size: 1.18em; font-weight: 500; letter-spacing: -.02em; }
+.xr-leg em { font-style: normal; color: #5b6270; font-size: .9em; margin-left: .5em; }
+
+.xr-ch { margin-top: 1.6em; }
+.xr-ch h4 { margin: 0 0 .6em; font-size: 1.1em; font-weight: 600; letter-spacing: -.01em;
+            display: flex; justify-content: space-between; align-items: baseline; }
+.xr-ch h4 span { font-weight: 400; font-size: .8em; color: #5b6270; letter-spacing: 0; }
+.xr-ch svg { display: block; width: 100%; height: auto; }
+.xr-ch svg text { font-family: "DM Sans", system-ui, sans-serif; }
+
+/* Au-dela de 620px le bloc de tete reprend sa mise en page d'origine :
+   le montant a gauche, la phrase a droite. En dessous, tout s'empile. */
+@container (max-width: 290px) {
+  .xr { padding: 1.6em 1.7em 0; }
+  .xr-id .xr-per { display: none; }
+  .xr-id b, .xr-id span { white-space: nowrap; }
+  .xr-ch h4 { font-size: 1em; }
+}
+
+@container (min-width: 620px) {
+  .xr-h { grid-template-columns: auto 252px; justify-content: space-between; }
+  .xr-leg { grid-template-columns: 1.25fr 1fr 1fr 1fr; }
+}
+
+/* La vignette coupe net en bas : le rapport continue hors du cadre. */
+.xr-vig { position: relative; overflow: hidden; border-radius: 14px; background: #fff;
+          box-shadow: 0 30px 60px -28px #4a1a10a6, 0 0 0 1px #ead9cb; }
+
+/* La vignette prend la place de l'ancienne image dans la card Rapports :
+   meme largeur, memes coins hauts arrondis, meme coupe franche en bas. */
+.xp-doc .xr { font-size: clamp(10.5px, 2.95vw, 13px); }
+.xp-doc .xr-vig { width: min(440px, 100%); border-radius: 10px 10px 0 0;
+  box-shadow: 0 24px 54px -14px rgba(158,84,25,.6), 0 2px 8px rgba(158,84,25,.12); }

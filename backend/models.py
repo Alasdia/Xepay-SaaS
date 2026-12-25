@@ -437,6 +437,13 @@ class Withdrawal(Base):
     # que le webhook Verto "Wallet Credit" confirme l'arrivée des fonds
     # envoyés par le Payout Stripe (voir routes/webhook/verto.py).
     verto_transfer_id = Column(String, nullable=True, index=True)
+    # Taux XOF->USD et montant USD réellement appliqués par routes/payout.py
+    # AU MOMENT du retrait (voir USD_RATE). Nullables : les retraits migrés
+    # avant le 2026-12-25 n'ont pas cette donnée et restent "—" dans le
+    # rapport d'activité (services/rapport_pdf.py) - un taux reconstitué
+    # après coup ne serait pas celui qui a vraiment été appliqué.
+    rate_applied = Column(Numeric(18, 6), nullable=True)
+    amount_usd = Column(Numeric(18, 2), nullable=True)
 
     __table_args__ = (
         Index("idx_withdrawals_user_created", "user_id", "created_at"),
@@ -1178,3 +1185,24 @@ class MarketingFxRate(Base):
     source = Column(String, nullable=False, default="BCE")
     recupere_le = Column(DateTime(timezone=True), nullable=False,
                          default=lambda: datetime.now(timezone.utc))
+
+
+class ReportSequence(Base):
+    """Numéro du rapport d'activité PDF (« Rapport XP-2026-11-0042 »,
+    voir services/rapport_pdf.py). Un numéro par (workspace, période)
+    EXACTE, assigné la première fois que ce rapport est généré et jamais
+    réassigné ensuite : redemander le même rapport doit rendre le même
+    numéro, pas en consommer un nouveau. Voir rapport_activite.numero()."""
+    __tablename__ = "report_sequences"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    workspace_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    debut = Column(Date, nullable=False)
+    fin = Column(Date, nullable=False)
+    numero = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                         default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "debut", "fin", name="uq_report_sequences_workspace_periode"),
+    )
