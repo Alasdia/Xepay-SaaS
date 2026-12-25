@@ -92,55 +92,6 @@ def _clamp_to_available_window(report_type: str, stripe_account_id: str, start_d
     return interval_start, interval_end
 
 
-def _clamp_activite_window(report_type: str, stripe_account_id: str, debut, fin):
-    """Fenêtre Stripe pour la réconciliation du rapport d'activité -
-    DÉLIBÉRÉMENT SÉPARÉE de _clamp_to_available_window ci-dessus.
-
-    Deux bugs que cette dernière introduirait ici si réutilisée telle
-    quelle :
-
-    1. Elle reparse `fin.isoformat()` (une date nue, "2026-11-30") via
-       `datetime.fromisoformat(...).timestamp()` : minuit, en heure
-       LOCALE du serveur - alors que rapport_activite.collecter (donc la
-       base qu'on compare) compte la période jusqu'à 23:59:59.999999 UTC
-       du même jour INCLUS (voir _bornes). Toute la DERNIÈRE JOURNÉE de
-       la période était donc exclue côté Stripe, incluse côté base - un
-       écart garanti dès qu'il y a eu ne serait-ce qu'un paiement ce
-       jour-là, ce qui est le cas de la quasi-totalité des périodes
-       demandées ("ce mois-ci", "les 30 derniers jours"...).
-
-    2. Elle clampe SILENCIEUSEMENT sur ce que Stripe a déjà consolidé
-       (ReportType.data_available_end), sans distinguer "rien sur cette
-       période" de "une PARTIE de la période n'est pas encore prête" -
-       dans ce second cas, on comparerait un total Stripe TRONQUÉ à un
-       total base COMPLET, ce qui diverge à coup sûr sans que ce soit un
-       vrai écart de données. Ici, cette situation lève une erreur
-       DISTINCTE et actionnable plutôt que de se faire passer pour une
-       divergence réelle.
-    """
-    d0, d1 = _bornes_activite(debut, fin)
-    requested_start = int(d0.timestamp())
-    requested_end = int(d1.timestamp()) + 1   # d1 = 23:59:59.999999 ; +1s pour ne pas perdre la dernière seconde en tronquant
-    report_type_obj = stripe.reporting.ReportType.retrieve(report_type, stripe_account=stripe_account_id)
-    available_start = report_type_obj.data_available_start
-    available_end = report_type_obj.data_available_end
-    if requested_start >= available_end:
-        couvre_du = datetime.fromtimestamp(available_start, timezone.utc).strftime("%d/%m/%Y")
-        couvre_au = datetime.fromtimestamp(available_end, timezone.utc).strftime("%d/%m/%Y")
-        raise HTTPException(
-            400,
-            f"Aucune donnée Stripe sur cette période. Stripe couvre du {couvre_du} au {couvre_au}.",
-        )
-    if requested_end > available_end:
-        pret_jusqua = datetime.fromtimestamp(available_end, timezone.utc).strftime("%d/%m/%Y")
-        raise HTTPException(
-            400,
-            f"Stripe n'a pas encore fini de consolider cette période (prêt jusqu'au {pret_jusqua}). "
-            "Choisis une date de fin plus ancienne, ou réessaie un peu plus tard.",
-        )
-    return max(requested_start, available_start), requested_end
-
-
 def _run_stripe_report(report_type: str, stripe_account_id: str, interval_start: int, interval_end: int, currency: str = None) -> bytes:
     """Crée un ReportRun, sonde jusqu'à 30 fois (2s d'intervalle, ~60s
     max) puis télécharge le CSV résultat. Même mécanisme que les PR
@@ -193,93 +144,134 @@ def _sum_csv_columns(csv_bytes: bytes, columns: list) -> dict:
     return totals
 
 
-def _sum_by_reporting_category(csv_bytes: bytes, column: str = "gross") -> dict:
-    """Somme `column` groupée par reporting_category - colonne RENVOYÉE
-    par balance_change_from_activity.itemized.7 (pas seulement un filtre
-    de requête, voir docs.stripe.com/reports/reporting-categories), donc
-    un seul ReportRun suffit pour séparer charge/platform_earning/fee.
+# Types de BalanceTransaction qui ne sont PAS de l'activité commerciale :
+# un virement vers la banque ne change pas ce que le marchand a encaissé,
+# il déplace seulement un solde déjà gagné. Les exclure du total "net"
+# tout en gardant TOUS les autres types (litige, ajustement, conversion de
+# devise...) préserve le rôle de garde-fou de ce total : il attrape ce que
+# les quatre composantes ne modélisent pas.
+MOUVEMENTS_DE_SOLDE = (
+    "payout", "payout_cancel", "payout_failure",
+    "transfer", "transfer_cancel", "transfer_failure", "transfer_refund",
+    "topup", "topup_reversal",
+)
+ENCAISSEMENTS = ("charge", "payment")
+REMBOURSEMENTS = ("refund", "payment_refund")
 
-    Mapping utile ici (même doc) :
-        balance_transaction.type   reporting_category
-        charge                  -> charge
-        application_fee          -> platform_earning  (commission Xepay)
-        stripe_fee                -> fee              (frais Stripe)
+# Pagination : 100 transactions par page. Au-delà de ces plafonds on ne
+# peut plus garantir d'avoir tout lu dans un délai acceptable, donc on
+# refuse le document plutôt que de le servir à moitié vérifié.
+RECONCILE_MAX_PAGES = 200
+RECONCILE_BUDGET_SECONDS = 60
+
+
+class _TropDeTransactions(Exception):
+    """La période dépasse ce qu'on sait lire dans le budget imparti."""
+
+
+def _totaux_stripe_activite(stripe_account_id: str, debut, fin, devise: str) -> dict:
+    """Totaux Stripe de la période, lus sur les BalanceTransaction du
+    compte connecté plutôt que sur un ReportRun.
+
+    DEUX raisons, l'une et l'autre mesurées sur un compte réel :
+
+    1. C'est le SEUL endroit où la commission Xepay et le frais Stripe
+       sont séparés. Sur une charge directe en fees_collector="stripe"
+       (notre configuration, voir stripe_service.create_merchant_account)
+       les deux sont prélevés ENSEMBLE sur la transaction de la charge.
+       balance_change_from_activity n'expose qu'une colonne "fee"
+       agrégée, et n'émet AUCUNE ligne platform_earning/fee sur le compte
+       connecté - celles-ci vivent sur le compte PLATEFORME. Vérifié sur
+       acct_1UiCht1BNrgAuQCJ : le rapport ne rend que 3 lignes "charge",
+       d'où des totaux commission et frais systématiquement à 0 et une
+       réconciliation vouée à l'échec. Seul fee_details donne le détail :
+           [("stripe_fee", 2.04), ("application_fee", 1.80)]
+       et il est présent SANS expand sur la liste.
+
+    2. C'est beaucoup plus rapide. Un ReportRun est une file asynchrone :
+       13,3 s mesurées pour 4 transactions (dont 11,4 s de simple
+       attente), contre 0,25 s pour la liste. Et surtout il n'y a plus de
+       fenêtre de consolidation à attendre - les BalanceTransaction sont
+       lisibles tout de suite, là où le rapport pouvait n'être prêt que
+       le lendemain.
+
+    Les montants Stripe sont en centimes (entiers) : convertis en Decimal
+    ici, une seule fois, pour ne jamais faire d'arithmétique en flottant.
     """
-    totals = {}
-    reader = csv.DictReader(io.StringIO(csv_bytes.decode("utf-8")))
-    for row in reader:
-        cat = row.get("reporting_category") or "autre"
-        raw = row.get(column)
-        if not raw:
-            continue
-        try:
-            totals[cat] = totals.get(cat, Decimal("0")) + Decimal(raw)
-        except InvalidOperation:
-            continue
-    return totals
+    d0, d1 = _bornes_activite(debut, fin)
+    params = {
+        "created": {"gte": int(d0.timestamp()), "lt": int(d1.timestamp()) + 1},
+        "limit": 100,
+        "stripe_account": stripe_account_id,
+    }
+    brut = commission = frais = rembourse = net = Decimal("0")
+    debut_lecture = time.time()
+    pages = 0
+    while True:
+        pages += 1
+        if pages > RECONCILE_MAX_PAGES or time.time() - debut_lecture > RECONCILE_BUDGET_SECONDS:
+            raise _TropDeTransactions()
+        lot = stripe.BalanceTransaction.list(**params)
+        for bt in lot.data:
+            if bt.currency != devise.lower():
+                continue
+            montant = Decimal(bt.amount) / 100
+            if bt.type not in MOUVEMENTS_DE_SOLDE:
+                net += Decimal(bt.net) / 100
+            if bt.type in ENCAISSEMENTS:
+                brut += montant
+                for detail in (bt.fee_details or []):
+                    part = Decimal(detail.amount) / 100
+                    if detail.type == "application_fee":
+                        commission += part
+                    elif detail.type == "stripe_fee":
+                        frais += part
+            elif bt.type in REMBOURSEMENTS:
+                rembourse += abs(montant)
+        if not lot.has_more:
+            break
+        params["starting_after"] = lot.data[-1].id
+    return {"brut": brut, "commission": commission, "frais": frais,
+            "rembourse": rembourse, "net": net}
 
 
 def _reconcile_activite(db: Session, profile: Profile, workspace_id: str, debut, fin, devise: str, donnees: dict) -> bool:
     """Vérifie le rapport d'activité contre Stripe, sur la MÊME période
-    EXACTE (voir _clamp_activite_window - PAS _clamp_to_available_window,
-    qui tronquerait silencieusement la dernière journée), composante par
-    composante PLUS un total indépendant :
+    EXACTE (les bornes de _bornes_activite, donc la dernière journée est
+    incluse en entier), composante par composante PLUS un total
+    indépendant :
 
-    - brut/commission/frais/remboursé comparés chacun à SA catégorie
-      Stripe (charge/platform_earning/fee/refund - voir
-      docs.stripe.com/reports/reporting-categories). Les remboursements
+    - brut/commission/frais/remboursé comparés chacun à sa contrepartie
+      Stripe, reconstruite depuis les BalanceTransaction et leurs
+      fee_details (voir _totaux_stripe_activite). Les remboursements
       PARTIELS, dont le montant n'est stocké nulle part côté Xepay (voir
       rapport_activite.collecter), font naturellement diverger ce
-      composant si il y en a sur la période - c'est le comportement
-      voulu, pas un faux positif : le document doit se déclarer non
-      réconcilié plutôt que taire l'écart.
-    - net comparé au total Stripe TOUTES catégories confondues (pas
-      seulement les quatre ci-dessus) : si Stripe impute autre chose sur
-      la période (litige, conversion de devise, ajustement...) que nos
-      quatre composantes ne modélisent pas, brut/commission/frais/
-      remboursé peuvent coller individuellement alors que net diverge -
-      ce total attrape ce cas sans qu'on ait à énumérer les catégories
-      imprévues.
+      composant s'il y en a sur la période - c'est le comportement voulu,
+      pas un faux positif : le document doit se refuser plutôt que taire
+      l'écart.
+    - net comparé au total Stripe de TOUTE l'activité de la période, pas
+      seulement des quatre composantes : si Stripe impute autre chose
+      (litige, conversion de devise, ajustement...) que nous ne
+      modélisons pas, les quatre peuvent coller individuellement alors
+      que net diverge - ce total attrape ce cas sans qu'on ait à
+      énumérer les imprévus. Seuls les virements vers la banque en sont
+      exclus (MOUVEMENTS_DE_SOLDE), parce qu'ils déplacent un solde déjà
+      gagné au lieu de le créer.
 
-    True seulement si tout colle sous RECONCILE_TOLERANCE. Deux issues
-    distinctes en cas d'échec :
-    - _clamp_activite_window détecte que la période demandée dépasse ce
-      que Stripe a déjà consolidé : son HTTPException(400, ...), précise
-      et actionnable ("choisis une date de fin plus ancienne"), remonte
-      TELLE QUELLE jusqu'au client - jamais absorbée en un False
-      générique, qui laisserait croire à un vrai écart de données.
-    - Toute autre erreur Stripe (compte non éligible, ReportRun qui
-      échoue ou prend trop de temps, panne) retombe sur False : le PDF
-      n'est alors PAS servi (voir l'appelant), mais avec le message
-      générique de blocage plutôt qu'un diagnostic erroné."""
+    True seulement si tout colle sous RECONCILE_TOLERANCE. Toute erreur
+    Stripe (compte non éligible, panne) ou une période trop volumineuse
+    pour être lue dans le budget retombent sur False : le PDF n'est alors
+    PAS servi (voir l'appelant)."""
     try:
-        interval_start, interval_end = _clamp_activite_window(
-            RECONCILE_REPORT_TYPE, profile.stripe_account_id, debut, fin,
-        )
-    except stripe.error.StripeError:
+        stripe_totaux = _totaux_stripe_activite(profile.stripe_account_id, debut, fin, devise)
+    except (stripe.error.StripeError, _TropDeTransactions):
         return False
-    try:
-        csv_bytes = _run_stripe_report(
-            RECONCILE_REPORT_TYPE, profile.stripe_account_id, interval_start, interval_end, currency=devise
-        )
-    except stripe.error.StripeError:
-        return False
-    # abs() : fee/platform_earning/refund sont des DÉBITS du solde (négatifs
-    # côté Stripe), nos propres colonnes stockent des magnitudes positives -
-    # le signe diffère, pas le montant. "net" reste en l'état : il doit
-    # correspondre EXACTEMENT à notre propre signe (brut - tout le reste).
-    par_categorie = _sum_by_reporting_category(csv_bytes, "gross")
-    stripe_brut = abs(par_categorie.get("charge", Decimal("0")))
-    stripe_commission = abs(par_categorie.get("platform_earning", Decimal("0")))
-    stripe_frais = abs(par_categorie.get("fee", Decimal("0")))
-    stripe_rembourse = abs(par_categorie.get("refund", Decimal("0")))
-    stripe_net_total = _sum_csv_columns(csv_bytes, ["net"])["net"]
     ecarts = (
-        abs(donnees["brut"] - stripe_brut),
-        abs(donnees["commission"] - stripe_commission),
-        abs(donnees["frais"] - stripe_frais),
-        abs(donnees["rembourse"] - stripe_rembourse),
-        abs(donnees["net"] - stripe_net_total),
+        abs(donnees["brut"] - stripe_totaux["brut"]),
+        abs(donnees["commission"] - stripe_totaux["commission"]),
+        abs(donnees["frais"] - stripe_totaux["frais"]),
+        abs(donnees["rembourse"] - stripe_totaux["rembourse"]),
+        abs(donnees["net"] - stripe_totaux["net"]),
     )
     return all(e <= RECONCILE_TOLERANCE for e in ecarts)
 
@@ -538,11 +530,12 @@ def _download_activite_pdf_blocking(start_date: str, end_date: str, db: Session,
     donnees = collecter_activite(db, owner_id, debut, fin)
     # Vérifié CONTRE STRIPE (brut/commission/frais/remboursé/net, même
     # période) AVANT de servir le document, et BLOQUANT : si un seul
-    # montant diverge, ou si Stripe ne répond pas (compte non éligible,
-    # ReportRun qui échoue ou prend trop de temps), aucun PDF n'est rendu -
+    # montant diverge, ou si Stripe ne répond pas, aucun PDF n'est rendu -
     # un document financier ne doit jamais affirmer ce qu'il n'a pas pu
-    # vérifier. Coût assumé : jusqu'à ~60s (un seul ReportRun), là où ce
-    # PDF serait instantané sans cette vérification.
+    # vérifier. La vérification lit les BalanceTransaction du compte
+    # (voir _totaux_stripe_activite) : pas de ReportRun, donc pas de
+    # fenêtre de consolidation à attendre et un coût de l'ordre de la
+    # seconde, pas de la minute.
     # Période sans paiement : rien à vérifier, donc rien à bloquer.
     if donnees["nb_paiements"] > 0:
         profile = db.query(Profile).filter(Profile.user_id == owner_id).first()
@@ -552,10 +545,10 @@ def _download_activite_pdf_blocking(start_date: str, end_date: str, db: Session,
         if not reconcilie:
             raise HTTPException(
                 409,
-                "Les chiffres de ce rapport ne correspondent pas (encore) à ceux de Stripe sur "
-                "cette période, ou Stripe n'a pas pu être interrogé. Réessaie dans quelques "
-                "instants ; si l'écart persiste, utilise en attendant le « Rapport de solde "
-                "Stripe » ou contacte le support.",
+                "Les chiffres de ce rapport ne correspondent pas à ceux de Stripe sur cette "
+                "période, ou Stripe n'a pas pu être interrogé. Si des paiements sont très "
+                "récents, laisse-leur quelques instants puis réessaie ; si l'écart persiste, "
+                "utilise en attendant le « Rapport de solde Stripe » ou contacte le support.",
             )
     pdf = rendre_activite(donnees)
     nom = f"rapport_activite_{start_date}_{end_date}.pdf"

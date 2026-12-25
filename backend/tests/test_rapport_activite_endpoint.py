@@ -15,6 +15,7 @@ Même recette de stub de base que test_reports_reconciliation.py.
 """
 import unittest
 from datetime import datetime, timezone
+from decimal import Decimal
 from unittest.mock import patch
 
 from fastapi import FastAPI
@@ -195,214 +196,175 @@ class RapportActiviteEndpointTests(unittest.TestCase):
         self.assertTrue(r.content.startswith(b"%PDF"))
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+def _bt(id, type, amount, net, currency="usd", fee_details=()):
+    """Une BalanceTransaction telle que l'SDK Stripe la renvoie : montants
+    en CENTIMES, fee_details déjà peuplés (vérifié sur un compte réel :
+    aucun `expand` n'est nécessaire)."""
+    from unittest.mock import MagicMock
+    bt = MagicMock()
+    bt.id, bt.type, bt.amount, bt.net, bt.currency = id, type, amount, net, currency
+    bt.fee_details = []
+    for t, montant in fee_details:
+        fd = MagicMock()
+        fd.type, fd.amount = t, montant
+        bt.fee_details.append(fd)
+    return bt
 
 
-class SumByReportingCategoryTests(unittest.TestCase):
-    """_sum_by_reporting_category : reporting_category est une COLONNE
-    renvoyée par balance_change_from_activity.itemized.7 (confirmé,
-    docs.stripe.com/reports/reporting-categories), pas seulement un
-    filtre de requête - un seul CSV suffit pour séparer charge (brut),
-    platform_earning (commission Xepay) et fee (frais Stripe)."""
+def _page(data, has_more=False):
+    from unittest.mock import MagicMock
+    lot = MagicMock()
+    lot.data, lot.has_more = data, has_more
+    return lot
 
-    def test_regroupe_et_somme_par_categorie(self):
-        from backend.routes.reports import _sum_by_reporting_category
-        csv_bytes = (
-            "gross,reporting_category\n"
-            "100.00,charge\n"
-            "50.00,charge\n"
-            "-4.50,platform_earning\n"
-            "-4.65,fee\n"
-        ).encode("utf-8")
-        totals = _sum_by_reporting_category(csv_bytes, "gross")
-        from decimal import Decimal
-        self.assertEqual(totals["charge"], Decimal("150.00"))
-        self.assertEqual(totals["platform_earning"], Decimal("-4.50"))
-        self.assertEqual(totals["fee"], Decimal("-4.65"))
 
-    def test_lignes_sans_categorie_ou_vides_ignorees(self):
-        from backend.routes.reports import _sum_by_reporting_category
-        csv_bytes = "gross,reporting_category\n,charge\n10.00,\nabc,charge\n".encode("utf-8")
-        totals = _sum_by_reporting_category(csv_bytes, "gross")
-        self.assertNotIn("charge", totals)   # seule ligne "charge" a un gross invalide/absent
+class TotauxStripeActiviteTests(unittest.TestCase):
+    """_totaux_stripe_activite : reconstruit les totaux depuis les
+    BalanceTransaction, seule source où la commission Xepay et le frais
+    Stripe sont SÉPARÉS.
+
+    Régression visée : le rapport balance_change_from_activity ne les
+    sépare pas sur un compte connecté en charge directe - il n'émet
+    aucune ligne platform_earning/fee, les deux prélèvements étant fondus
+    dans la colonne "fee" de la charge. Vérifié sur acct_1UiCht1BNrgAuQCJ :
+    la réconciliation d'avant lisait commission=0 et frais=0, donc
+    échouait sur CHAQUE rapport contenant un paiement."""
+
+    def _appel(self, pages):
+        from datetime import date
+        from backend.routes.reports import _totaux_stripe_activite
+        with patch("stripe.BalanceTransaction.list", side_effect=pages) as m:
+            totaux = _totaux_stripe_activite("acct_1", date(2026, 12, 2), date(2026, 12, 3), "USD")
+        return totaux, m
+
+    def test_separe_commission_et_frais_depuis_fee_details(self):
+        # Les trois vraies charges relevées sur le compte de test.
+        page = _page([
+            _bt("txn_1", "charge", 6000, 5616, fee_details=[("stripe_fee", 204), ("application_fee", 180)]),
+            _bt("txn_2", "payment", 7000, 6557, fee_details=[("application_fee", 210), ("stripe_fee", 233)]),
+            _bt("txn_3", "payment", 4000, 3734, fee_details=[("stripe_fee", 146), ("application_fee", 120)]),
+        ])
+        totaux, _ = self._appel([page])
+        self.assertEqual(totaux["brut"], Decimal("170"))
+        self.assertEqual(totaux["commission"], Decimal("5.10"))
+        self.assertEqual(totaux["frais"], Decimal("5.83"))
+        self.assertEqual(totaux["net"], Decimal("159.07"))
+        self.assertEqual(totaux["rembourse"], Decimal("0"))
+        # Et la table du document s'additionne toujours.
+        self.assertEqual(totaux["brut"] - totaux["commission"] - totaux["frais"], totaux["net"])
+
+    def test_les_remboursements_comptent_en_valeur_absolue(self):
+        page = _page([
+            _bt("txn_1", "charge", 6000, 5616, fee_details=[("stripe_fee", 204), ("application_fee", 180)]),
+            _bt("txn_2", "refund", -2000, -2000),
+        ])
+        totaux, _ = self._appel([page])
+        self.assertEqual(totaux["rembourse"], Decimal("20"))
+        self.assertEqual(totaux["brut"], Decimal("60"))      # le remboursement ne gonfle pas le brut
+        self.assertEqual(totaux["net"], Decimal("36.16"))    # 56.16 - 20
+
+    def test_les_virements_sortent_du_net_mais_pas_les_autres_imprevus(self):
+        """Un payout déplace un solde déjà gagné : l'inclure fausserait le
+        net. Un litige, lui, doit rester compté - c'est tout l'intérêt du
+        garde-fou."""
+        page = _page([
+            _bt("txn_1", "charge", 6000, 5616, fee_details=[("stripe_fee", 204), ("application_fee", 180)]),
+            _bt("txn_2", "payout", -5000, -5000),
+            _bt("txn_3", "adjustment", -300, -300),
+        ])
+        totaux, _ = self._appel([page])
+        self.assertEqual(totaux["net"], Decimal("53.16"))    # 56.16 - 3.00, le payout exclu
+
+    def test_ignore_les_autres_devises(self):
+        page = _page([
+            _bt("txn_1", "charge", 6000, 5616, fee_details=[("stripe_fee", 204), ("application_fee", 180)]),
+            _bt("txn_2", "charge", 9900, 9500, currency="eur", fee_details=[("stripe_fee", 400)]),
+        ])
+        totaux, _ = self._appel([page])
+        self.assertEqual(totaux["brut"], Decimal("60"))
+        self.assertEqual(totaux["net"], Decimal("56.16"))
+
+    def test_pagine_jusqu_au_bout(self):
+        p1 = _page([_bt("txn_1", "charge", 6000, 5616, fee_details=[("application_fee", 180)])], has_more=True)
+        p2 = _page([_bt("txn_2", "charge", 4000, 3800, fee_details=[("application_fee", 120)])])
+        totaux, m = self._appel([p1, p2])
+        self.assertEqual(m.call_count, 2)
+        self.assertEqual(totaux["brut"], Decimal("100"))
+        self.assertEqual(totaux["commission"], Decimal("3"))
+        # La 2e page repart après le dernier id de la 1re.
+        self.assertEqual(m.call_args_list[1].kwargs["starting_after"], "txn_1")
+
+    def test_periode_trop_volumineuse_refuse_plutot_que_de_tronquer(self):
+        from datetime import date
+        from backend.routes.reports import _totaux_stripe_activite, _TropDeTransactions
+        toujours_plus = _page([_bt("txn_x", "charge", 100, 100)], has_more=True)
+        with patch("stripe.BalanceTransaction.list", return_value=toujours_plus):
+            with self.assertRaises(_TropDeTransactions):
+                _totaux_stripe_activite("acct_1", date(2026, 12, 2), date(2026, 12, 3), "USD")
+
+    def test_la_fenetre_couvre_la_derniere_journee_en_entier(self):
+        """Régression : la période doit aller jusqu'à la fin du dernier
+        jour, pas s'arrêter à son minuit (voir _bornes)."""
+        from datetime import date, datetime, timezone
+        _, m = self._appel([_page([])])
+        cree = m.call_args_list[0].kwargs["created"]
+        self.assertEqual(cree["gte"], int(datetime(2026, 12, 2, tzinfo=timezone.utc).timestamp()))
+        self.assertEqual(cree["lt"], int(datetime(2026, 12, 4, tzinfo=timezone.utc).timestamp()))
+        self.assertEqual((cree["lt"] - cree["gte"]) / 86400, 2)
 
 
 class ReconcileActiviteTests(unittest.TestCase):
-    """_reconcile_activite : compare la base à Stripe composante par
-    composante (brut/commission/frais/remboursé, signe neutralisé) PLUS
-    net contre le total Stripe TOUTES catégories confondues - ce dernier
-    attrape ce que les quatre composantes ne modélisent pas (un litige,
-    un ajustement...), voir le docstring de la fonction."""
+    def _profile(self):
+        from backend.models import Profile
+        return Profile(user_id="u1", stripe_account_id="acct_1")
 
-    def _stripe_csv(self, brut, commission, frais, rembourse="0", autre=None):
-        """`net` vaut `gross` pour chaque ligne (synthèse simplifiée, pas de
-        second niveau de frais par ligne) : la somme des "net" reconstitue
-        donc exactement gross_charge - commission - frais - remboursé,
-        sauf quand `autre` ajoute une ligne hors des quatre catégories
-        comparées - précisément ce que le total "net" doit détecter."""
-        lignes = [(brut, "charge"), (f"-{commission}", "platform_earning"),
-                 (f"-{frais}", "fee"), (f"-{rembourse}", "refund")]
-        out = "gross,net,reporting_category\n"
-        for gross, cat in lignes:
-            out += f"{gross},{gross},{cat}\n"
-        if autre is not None:
-            montant, cat = autre
-            out += f"{montant},{montant},{cat}\n"
-        return out.encode("utf-8")
+    def _donnees(self, **surcharges):
+        d = {"brut": Decimal("170"), "commission": Decimal("5.10"), "frais": Decimal("5.83"),
+             "rembourse": Decimal("0"), "net": Decimal("159.07")}
+        d.update(surcharges)
+        return d
 
-    def test_reconcilie_quand_tout_collait(self):
+    def _reconcilie(self, donnees, totaux_stripe):
         from datetime import date
         from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
-                  "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
-             patch("backend.routes.reports._run_stripe_report",
-                   return_value=self._stripe_csv("150.00", "4.50", "4.65")):
-            self.assertTrue(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
+        with patch("backend.routes.reports._totaux_stripe_activite", return_value=totaux_stripe):
+            return _reconcile_activite(None, self._profile(), "u1",
+                                       date(2026, 12, 2), date(2026, 12, 3), "USD", donnees)
 
-    def test_non_reconcilie_quand_un_seul_montant_diverge(self):
-        from datetime import date
-        from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
-                  "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
-             patch("backend.routes.reports._run_stripe_report",
-                   return_value=self._stripe_csv("150.00", "9.00", "4.65")):  # commission divergente
-            self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
+    def test_reconcilie_quand_tout_colle(self):
+        self.assertTrue(self._reconcilie(self._donnees(), self._donnees()))
 
-    def test_remboursement_non_pris_en_compte_fait_diverger(self):
-        """Un remboursement PARTIEL (montant non stocké côté Xepay, voir
-        rapport_activite.collecter) apparaît chez Stripe mais pas dans
-        donnees["rembourse"] : la réconciliation doit le repérer, ce
-        n'est pas un faux positif."""
-        from datetime import date
-        from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
-                  "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
-             patch("backend.routes.reports._run_stripe_report",
-                   return_value=self._stripe_csv("150.00", "4.50", "4.65", rembourse="20.00")):
-            self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
+    def test_commission_divergente_bloque(self):
+        self.assertFalse(self._reconcilie(self._donnees(), self._donnees(commission=Decimal("9"))))
 
-    def test_net_diverge_meme_si_les_quatre_composantes_collent(self):
-        """Une catégorie Stripe imprévue (ici fictive, "other_adjustment")
-        ne fait partie d'AUCUNE des quatre composantes comparées : brut/
-        commission/frais/remboursé collent tous, mais le total net,
-        toutes catégories confondues, diverge - c'est exactement ce que
-        cette comparaison supplémentaire doit attraper."""
-        from datetime import date
-        from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("150.00"), "commission": Decimal("4.50"),
-                  "frais": Decimal("4.65"), "rembourse": Decimal("0"), "net": Decimal("140.85")}
-        with patch("backend.routes.reports._clamp_activite_window", return_value=(0, 1)), \
-             patch("backend.routes.reports._run_stripe_report",
-                   return_value=self._stripe_csv("150.00", "4.50", "4.65", autre=("-3.00", "other_adjustment"))):
-            self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
+    def test_frais_divergents_bloquent(self):
+        self.assertFalse(self._reconcilie(self._donnees(), self._donnees(frais=Decimal("9"))))
 
-    def test_erreur_stripe_rend_non_reconcilie_sans_lever(self):
+    def test_remboursement_partiel_non_suivi_bloque(self):
+        """Son montant n'est stocké nulle part côté Xepay : Stripe le voit,
+        nous non - la réconciliation doit le repérer."""
+        self.assertFalse(self._reconcilie(self._donnees(), self._donnees(rembourse=Decimal("20"))))
+
+    def test_net_divergent_bloque_meme_si_les_quatre_collent(self):
+        self.assertFalse(self._reconcilie(self._donnees(), self._donnees(net=Decimal("156.07"))))
+
+    def test_erreur_stripe_bloque_sans_lever(self):
         from datetime import date
         import stripe as stripe_module
         from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("1"), "commission": Decimal("1"), "frais": Decimal("1"),
-                  "rembourse": Decimal("0"), "net": Decimal("0")}
-        with patch("backend.routes.reports._clamp_activite_window",
-                   side_effect=stripe_module.error.StripeError("down")):
-            self.assertFalse(_reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees))
+        with patch("backend.routes.reports._totaux_stripe_activite",
+                   side_effect=stripe_module.error.StripeError("panne")):
+            self.assertFalse(_reconcile_activite(None, self._profile(), "u1",
+                                                 date(2026, 12, 2), date(2026, 12, 3), "USD", self._donnees()))
+
+    def test_periode_trop_volumineuse_bloque_sans_lever(self):
+        from datetime import date
+        from backend.routes.reports import _reconcile_activite, _TropDeTransactions
+        with patch("backend.routes.reports._totaux_stripe_activite", side_effect=_TropDeTransactions()):
+            self.assertFalse(_reconcile_activite(None, self._profile(), "u1",
+                                                 date(2026, 12, 2), date(2026, 12, 3), "USD", self._donnees()))
 
 
-from decimal import Decimal  # noqa: E402  (utilisé par les classes ci-dessus)
-
-
-class ClampActiviteWindowTests(unittest.TestCase):
-    """_clamp_activite_window : la fenêtre envoyée à Stripe doit couvrir
-    EXACTEMENT celle que rapport_activite.collecter a comptée en base.
-
-    Régression visée : la fonction partagée _clamp_to_available_window
-    reparse une date nue ("2026-11-30") en MINUIT, ce qui excluait toute
-    la dernière journée côté Stripe alors que la base la compte en entier
-    - un écart systématique, sur la quasi-totalité des périodes réelles.
-    """
-
-    def _report_type(self, dispo_debut, dispo_fin):
-        from unittest.mock import MagicMock
-        obj = MagicMock()
-        obj.data_available_start = dispo_debut
-        obj.data_available_end = dispo_fin
-        return obj
-
-    def test_la_fenetre_couvre_la_derniere_journee_en_entier(self):
-        from datetime import date, datetime, timezone
-        from backend.routes.reports import _clamp_activite_window
-        debut, fin = date(2026, 11, 1), date(2026, 11, 30)
-        # Stripe a tout consolidé, largement au-delà : aucun rognage.
-        large_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
-        large_fin = int(datetime(2027, 1, 1, tzinfo=timezone.utc).timestamp())
-        with patch("stripe.reporting.ReportType.retrieve",
-                   return_value=self._report_type(large_debut, large_fin)):
-            start, end = _clamp_activite_window("t", "acct_1", debut, fin)
-        # Le 1er à 00:00:00 UTC, et le 30 jusqu'à la toute fin de journée.
-        self.assertEqual(start, int(datetime(2026, 11, 1, 0, 0, 0, tzinfo=timezone.utc).timestamp()))
-        self.assertEqual(end, int(datetime(2026, 12, 1, 0, 0, 0, tzinfo=timezone.utc).timestamp()))
-        # Soit très exactement 30 jours, pas 29.
-        self.assertEqual((end - start) / 86400, 30)
-
-    def test_periode_partiellement_non_consolidee_leve_un_message_actionnable(self):
-        """Stripe n'a consolidé que jusqu'au 28 alors qu'on demande
-        jusqu'au 30 : il ne faut PAS comparer un total Stripe tronqué à
-        un total base complet (divergence garantie, diagnostic faux) -
-        mais dire au marchand de choisir une date de fin plus ancienne."""
-        from datetime import date, datetime, timezone
-        from fastapi import HTTPException
-        from backend.routes.reports import _clamp_activite_window
-        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
-        dispo_fin = int(datetime(2026, 11, 28, tzinfo=timezone.utc).timestamp())
-        with patch("stripe.reporting.ReportType.retrieve",
-                   return_value=self._report_type(dispo_debut, dispo_fin)):
-            with self.assertRaises(HTTPException) as ctx:
-                _clamp_activite_window("t", "acct_1", date(2026, 11, 1), date(2026, 11, 30))
-        self.assertEqual(ctx.exception.status_code, 400)
-        self.assertIn("pas encore fini de consolider", ctx.exception.detail)
-        self.assertIn("28/11/2026", ctx.exception.detail)
-
-    def test_periode_entierement_hors_fenetre_le_dit_autrement(self):
-        from datetime import date, datetime, timezone
-        from fastapi import HTTPException
-        from backend.routes.reports import _clamp_activite_window
-        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
-        dispo_fin = int(datetime(2026, 2, 1, tzinfo=timezone.utc).timestamp())
-        with patch("stripe.reporting.ReportType.retrieve",
-                   return_value=self._report_type(dispo_debut, dispo_fin)):
-            with self.assertRaises(HTTPException) as ctx:
-                _clamp_activite_window("t", "acct_1", date(2026, 11, 1), date(2026, 11, 30))
-        self.assertEqual(ctx.exception.status_code, 400)
-        self.assertIn("Aucune donnée Stripe", ctx.exception.detail)
-
-    def test_message_de_non_consolidation_remonte_au_client_sans_devenir_un_409(self):
-        """Le 400 précis ne doit PAS être absorbé en False par
-        _reconcile_activite, sinon le marchand lirait "les chiffres ne
-        correspondent pas" là où il s'agit juste d'attendre Stripe."""
-        from datetime import date, datetime, timezone
-        from fastapi import HTTPException
-        from backend.routes.reports import _reconcile_activite
-        from backend.models import Profile
-        profile = Profile(user_id="u1", stripe_account_id="acct_1")
-        donnees = {"brut": Decimal("1"), "commission": Decimal("0"), "frais": Decimal("0"),
-                  "rembourse": Decimal("0"), "net": Decimal("1")}
-        dispo_debut = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
-        dispo_fin = int(datetime(2026, 11, 28, tzinfo=timezone.utc).timestamp())
-        with patch("stripe.reporting.ReportType.retrieve",
-                   return_value=self._report_type(dispo_debut, dispo_fin)):
-            with self.assertRaises(HTTPException) as ctx:
-                _reconcile_activite(None, profile, "u1", date(2026, 11, 1), date(2026, 11, 30), "USD", donnees)
-        self.assertEqual(ctx.exception.status_code, 400)
+if __name__ == "__main__":
+    unittest.main()
