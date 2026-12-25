@@ -85,7 +85,7 @@ class RapportActiviteEndpointTests(unittest.TestCase):
             user_id=self.owner.id, client_email="client@ex.com", amount=420.0, currency="USD",
             status="paid", created_at=datetime(2026, 11, 12, tzinfo=timezone.utc),
             application_fee_requested=12.65, stripe_fee_amount=12.48,
-            stripe_fee_is_estimated=False, payment_method_type="card", card_brand="visa",
+            payment_method_type="card", card_brand="visa",
         ))
         # Paiement PERSONNEL du membre : hors du workspace, jamais dans le rapport.
         self.db.add(Payment(

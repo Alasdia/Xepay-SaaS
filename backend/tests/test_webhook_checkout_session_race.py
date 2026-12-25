@@ -392,9 +392,10 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         # 100 - 3,00 (commission) - 3,20 (Stripe) = 93,80 -> 93 XOF
         # (session en XOF : pas de conversion, voir la branche currency).
         self.assertEqual(wallet.balance, 93)
-        # Le frais réel, pas une estimation.
+        # Le vrai frais retenu (lu sur fee_details), pas une estimation -
+        # payment.stripe_fee_is_estimated et sa colonne ont été retirés le
+        # 2026-12-25, cette distinction n'est donc plus persistée.
         self.assertEqual(payment.stripe_fee_amount, 3.20)
-        self.assertFalse(payment.stripe_fee_is_estimated)
 
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")
@@ -431,10 +432,15 @@ class TestProcessCheckoutSessionPaymentRace(unittest.TestCase):
         db.close()
 
         self.assertIsNotNone(payment)
-        # 100 - 3,00 (commission seule) = 97
+        # 100 - 3,00 (commission seule) = 97 : l'estimation d'affichage
+        # (ci-dessous) n'a jamais bougé le wallet, calculé indépendamment
+        # (voir _stripe_fee_from_balance_tx dans merchant_amount).
         self.assertEqual(wallet.balance, 97)
-        # Affichage seulement : estimation, et elle n'a pas bougé le wallet.
-        self.assertTrue(payment.stripe_fee_is_estimated)
+        # Affichage seulement : ESTIMÉE (aucune entrée "stripe_fee" dans
+        # cette balance_transaction, repli sur le taux publié) - vérifié
+        # par la valeur elle-même, stripe_fee_is_estimated ayant été
+        # retiré le 2026-12-25.
+        self.assertAlmostEqual(payment.stripe_fee_amount, 3.20, places=2)
 
     @patch("backend.routes.webhook.paiement.time.sleep")
     @patch("backend.routes.webhook.paiement.send_webhook_event_blocking")

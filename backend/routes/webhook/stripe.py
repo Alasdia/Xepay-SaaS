@@ -14,7 +14,7 @@ from backend.services.stripe_service import (create_connect_invoice, create_conn
 from backend.services import commission_service, stripe_branding_service
 from backend.services import rate_limit as rate_limit_service
 from backend.services.email_service import send_account_updated_email, send_payout_success_email, send_payout_failed_email, send_connect_invoice_email, send_merchant_invoice_email, is_notification_enabled
-from backend.routes.webhook.paiement import _download_invoice_pdf, _estimate_stripe_fee_amount, process_payment_link_invoice_paid
+from backend.routes.webhook.paiement import _compute_balance_transaction_net, _download_invoice_pdf, _resolve_stripe_fee_amount, process_payment_link_invoice_paid
 from backend.services.webhook_service import send_webhook_event
 import stripe
 import os
@@ -297,21 +297,20 @@ def process_invoice_paid_event(
     )
     created_at = datetime.fromtimestamp(intent.created, tz=timezone.utc)
 
-    # StripeFee pour cette charge directe - CORRIGÉ le 2026-11-18 : cette
-    # recherche cherchait une balance_transaction de type "stripe_fee" côté
-    # plateforme, qui ne représente jamais les frais de traitement carte
-    # (réservé aux produits Stripe - Radar/Connect/Billing/Identity) ;
-    # confirmé avec le support Stripe, elle ne trouvait donc jamais rien.
-    # ESTIMÉ depuis le 2026-11-18 (même correction que process_checkout_
-    # session_payment, paiement.py) plutôt que laissé à None : ce flux est
-    # un direct charge sur le même type de compte connecté (solde en USD)
-    # que les liens de paiement - _estimate_stripe_fee_amount (taux publiés
-    # Stripe, 2,9% + 0,30 $ domestique, +1,5% carte internationale) s'y
-    # applique donc de la même façon, avec le pays de la carte déjà lu sur
-    # card_info ci-dessus.
+    # StripeFee pour cette charge directe - CORRIGÉ le 2026-11-18 une
+    # première fois (une recherche de balance_transaction type "stripe_fee"
+    # côté PLATEFORME ne trouvait jamais rien : réservé aux produits Stripe
+    # - Radar/Connect/Billing/Identity -, jamais aux frais de traitement
+    # carte), puis RE-CORRIGÉ le 2026-12-25 : le repli choisi alors
+    # (_estimate_stripe_fee_amount, systématique) ignorait balance_tx,
+    # pourtant déjà relu juste au-dessus sur CE MÊME compte connecté - sa
+    # fee_details porte le vrai frais Stripe dès que fees_collector="stripe"
+    # (voir _resolve_stripe_fee_amount, paiement.py, qui fait déjà cette
+    # lecture pour process_checkout_session_payment).
     card_country = getattr(card_info, "country", None) if card_info else None
-    stripe_fee_amount = _estimate_stripe_fee_amount(float(gross_amount), card_country)
-    stripe_fee_is_estimated = True
+    stripe_fee_amount = _resolve_stripe_fee_amount(
+        connected_account_id, balance_tx if has_balance_tx else None, float(gross_amount), card_country
+    )
 
     stripe_description = (
         getattr(latest_charge, "description", None) if latest_charge else None
@@ -438,14 +437,17 @@ def process_invoice_paid_event(
         fee_id=fee_id,
         fee_amount=float(fee_amount),
         stripe_fee_amount=stripe_fee_amount,
-        stripe_fee_is_estimated=stripe_fee_is_estimated,
-        # brut - commission globale, jamais - StripeFee en plus : le
-        # StripeFee ne touche jamais le marchand sur ce flux (payé par la
-        # plateforme, voir stripe_fee_amount ci-dessus) - même principe que
-        # pour les liens de paiement, confirmé par la balance_transaction
-        # réelle du compte connecté (net = amount - fee, sans autre
-        # déduction).
-        balance_transaction_net=float(gross_amount - fee_amount),
+        # CORRIGÉ le 2026-12-25 : calculé ici à la main (gross - commission
+        # SEULEMENT) jusqu'alors, sans jamais passer par
+        # _compute_balance_transaction_net ni soustraire stripe_fee_amount -
+        # le net stocké surestimait donc systématiquement de son montant
+        # (fees_collector="stripe" : Stripe prélève son frais SÉPARÉMENT,
+        # directement sur le compte connecté, en plus de la commission -
+        # confirmé sur ce flux via fee_details, voir _resolve_stripe_fee_
+        # amount/_stripe_fee_from_balance_tx, paiement.py).
+        balance_transaction_net=_compute_balance_transaction_net(
+            float(gross_amount), float(fee_amount), stripe_fee_amount
+        ),
         available_at=available_at,
         payment_method_id=intent.payment_method,
         payment_method_type=payment_method_type,

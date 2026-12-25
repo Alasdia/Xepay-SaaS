@@ -119,7 +119,8 @@ def _estimate_stripe_fee_amount(amount_usd, card_country):
     Stripe sous l'ancien modèle destination charge, où balance_tx.fee
     portait encore le vrai montant - voir conversation du 2026-11-18.
     N'est PAS le montant exact que Stripe facture réellement en direct
-    charge (voir stripe_fee_is_estimated, models.py)."""
+    charge - seul repli quand _resolve_stripe_fee_amount ne trouve aucune
+    source fiable (voir ce docstring)."""
     if amount_usd is None:
         return None
     rate = 0.029
@@ -202,33 +203,29 @@ def _issue_credit_note_pdf(payment, tx, charge, connected_account_id):
     return _download_invoice_pdf(getattr(credit_note, "pdf", None))
 
 
-def _compute_balance_transaction_net(gross_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated):
+def _compute_balance_transaction_net(gross_usd, application_fee_requested, stripe_fee_amount):
     """Net réellement réglé au compte connecté, en USD.
 
-    application_fee_requested (la "commission globale" affichée) n'inclut
-    le frais Stripe QUE quand Stripe l'a prélevé SUR ELLE - le cas d'un
-    compte resté en fees_collector="application", où aucune source fiable
-    par transaction n'existe et stripe_fee_amount n'est alors qu'une
-    ESTIMATION d'affichage (voir _resolve_stripe_fee_amount) : le frais
-    ne doit pas être soustrait une seconde fois ici.
+    Configuration SaaS stricte (fees_collector="stripe", voir
+    stripe_service.create_merchant_account) : application_fee_requested
+    ne porte QUE la commission Xepay, Stripe prélève son propre frais
+    SÉPARÉMENT, directement sur le compte connecté, en plus de cette
+    commission - toujours soustrait ici.
 
-    Depuis fees_collector="stripe" (voir stripe_service.create_merchant_
-    account), Stripe prélève son frais directement sur le compte
-    connecté, EN PLUS de la commission - un frais RÉEL et non estimé
-    (stripe_fee_is_estimated=False) signale justement ce cas, et doit
-    être soustrait ici en plus de la commission, sous peine d'afficher un
-    net supérieur à ce que Stripe règle réellement (voir merchant_amount
-    dans process_checkout_session_payment, qui fait déjà cette même
-    distinction pour le crédit du wallet)."""
+    stripe_fee_is_estimated et sa colonne ont été retirés le 2026-12-25 :
+    la distinction ne protégeait plus qu'un seul compte resté sur l'ancien
+    modèle fees_collector="application" (acct_1Ud9Pg..., voir
+    routes/reports.py) où le frais était estimé et déjà inclus dans la
+    commission - pour CE compte précis, stripe_fee_amount est maintenant
+    soustrait en plus, par erreur, jusqu'à ce qu'il soit migré ou exclu."""
     net = gross_usd - application_fee_requested
-    if stripe_fee_amount is not None and stripe_fee_is_estimated is False:
+    if stripe_fee_amount is not None:
         net -= stripe_fee_amount
     return round(net, 2)
 
 
 def _resolve_stripe_fee_amount(connected_account_id, balance_tx, amount_usd, card_country):
-    """Frais Stripe de CETTE charge, en USD, et si c'est une estimation.
-    Retourne (montant, est_une_estimation).
+    """Frais Stripe de CETTE charge, en USD.
 
     Source réelle, privilégiée dans tous les cas : l'entrée "stripe_fee"
     de balance_tx.fee_details (voir _stripe_fee_from_balance_tx). Elle
@@ -241,17 +238,15 @@ def _resolve_stripe_fee_amount(connected_account_id, balance_tx, amount_usd, car
     pour un direct charge sans cette entrée : compte créé avant la
     bascule, resté en fees_collector="application", où Stripe facture la
     plateforme et où aucune source fiable par transaction n'existe (seul
-    le Platform Earnings Report, mensuel, donne le chiffre exact). Cette
-    estimation ne sert qu'à l'AFFICHAGE : elle n'entre jamais dans le
-    calcul du montant crédité au wallet."""
+    le Platform Earnings Report, mensuel, donne le chiffre exact)."""
     if not balance_tx:
-        return None, False
+        return None
     real_fee = _stripe_fee_from_balance_tx(balance_tx)
     if real_fee is not None:
-        return real_fee, False
+        return real_fee
     if not connected_account_id:
-        return balance_tx.fee / 100, False
-    return _estimate_stripe_fee_amount(amount_usd, card_country), True
+        return balance_tx.fee / 100
+    return _estimate_stripe_fee_amount(amount_usd, card_country)
 
 
 def process_checkout_session_payment(session_dict, user_id, link_id, reference_key, pi_id, event_type, connected_account_id=None):
@@ -293,7 +288,6 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
         card_brand = card_last4 = card_exp_month = card_exp_year = card_country = None
         fee_id = payment_method_id = payment_method_type = None
         fee_amount = stripe_fee_amount = None
-        stripe_fee_is_estimated = None
         application_fee_requested = None
         balance_transaction_net = None
         amount_usd = None
@@ -355,20 +349,16 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
                 # - frais Stripe : balance_tx.fee de la charge pour un
                 #   destination charge (comportement historique) ; pour un
                 #   direct charge, voir _resolve_stripe_fee_amount - lu sur
-                #   balance_tx.fee (destination charge, réel) ou estimé
-                #   (direct charge, voir stripe_fee_is_estimated).
+                #   balance_tx.fee_details (fees_collector="stripe") ou
+                #   estimé (compte resté en fees_collector="application").
                 # - net marchand : voir _compute_balance_transaction_net -
-                #   brut - commission globale, et EN PLUS - frais Stripe
-                #   réel si Stripe l'a prélevé directement sur CE compte
-                #   (fees_collector="stripe"), jamais sur une simple
-                #   estimation (fees_collector="application", frais déjà
-                #   inclus dans la commission globale dans ce cas).
-                stripe_fee_amount, stripe_fee_is_estimated = _resolve_stripe_fee_amount(
+                #   brut - commission globale - frais Stripe, toujours.
+                stripe_fee_amount = _resolve_stripe_fee_amount(
                     connected_account_id, balance_tx, amount_usd, card_country
                 )
                 if application_fee_requested is not None:
                     balance_transaction_net = _compute_balance_transaction_net(
-                        amount_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated
+                        amount_usd, application_fee_requested, stripe_fee_amount
                     )
                 available_on = balance_tx.available_on
                 available_at = datetime.fromtimestamp(available_on, tz=timezone.utc)
@@ -438,7 +428,7 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
                 )
         if balance_transaction_net is None:
             balance_transaction_net = _compute_balance_transaction_net(
-                amount_usd, application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated
+                amount_usd, application_fee_requested, stripe_fee_amount
             )
 
         # merchant_amount = net de commission, dans la MÊME devise que
@@ -520,7 +510,6 @@ def process_checkout_session_payment(session_dict, user_id, link_id, reference_k
             fee_amount=fee_amount,
             application_fee_requested=application_fee_requested,
             stripe_fee_amount=stripe_fee_amount,
-            stripe_fee_is_estimated=stripe_fee_is_estimated,
             balance_transaction_net=balance_transaction_net,
             available_at=available_at,
             card_brand=card_brand,
@@ -873,25 +862,20 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
             # payment) - lu directement sur l'event, pas de nouvel appel.
             payment_method_details = object_data.get("payment_method_details") or {}
             card_country = (payment_method_details.get("card") or {}).get("country")
-            # Voir _resolve_stripe_fee_amount - réel (destination charge) ou
-            # estimé (direct charge, voir stripe_fee_is_estimated).
-            stripe_fee_amount, stripe_fee_is_estimated = _resolve_stripe_fee_amount(
+            # Voir _resolve_stripe_fee_amount - réel (fees_collector="stripe")
+            # ou estimé (compte resté en fees_collector="application").
+            stripe_fee_amount = _resolve_stripe_fee_amount(
                 connected_account_id, balance_tx, amount_usd, card_country
             )
             payment.stripe_fee_amount = stripe_fee_amount
-            payment.stripe_fee_is_estimated = stripe_fee_is_estimated
             # application_fee_requested vient désormais de l'event dédié
             # application_fee.created (ApplicationFee.balance_transaction.
             # amount, voir ci-dessous) - jamais de charge.
             # application_fee_amount ici. Ne recalcule le net que si cette
             # valeur est déjà connue (sinon application_fee.created le fera).
-            # Voir _compute_balance_transaction_net : la commission globale
-            # n'inclut le frais Stripe que si Stripe l'a prélevé sur ELLE
-            # (fees_collector="application") - sinon (fees_collector=
-            # "stripe", frais réel non estimé) il faut le soustraire en plus.
             if payment.application_fee_requested is not None:
                 payment.balance_transaction_net = _compute_balance_transaction_net(
-                    amount_usd, payment.application_fee_requested, stripe_fee_amount, stripe_fee_is_estimated
+                    amount_usd, payment.application_fee_requested, stripe_fee_amount
                 )
             payment.available_at = datetime.fromtimestamp(balance_tx.available_on, tz=timezone.utc)
             db.commit()
@@ -912,14 +896,13 @@ async def stripe_payment_webhook(request: Request, background_tasks: BackgroundT
                 print(f"⚠️ BalanceTransaction.retrieve (application_fee) a échoué pour {fee_balance_transaction_id} (charge={originating_transaction}): {e}")
                 return {"status": "ok"}
             payment.fee_id = object_data.id
-            # Voir _compute_balance_transaction_net - stripe_fee_amount/
-            # stripe_fee_is_estimated déjà posés sur ce Payment (par
-            # process_checkout_session_payment ou charge.updated, qui
-            # arrivent toujours avant cet event dans le cycle de règlement).
+            # Voir _compute_balance_transaction_net - stripe_fee_amount déjà
+            # posé sur ce Payment (par process_checkout_session_payment ou
+            # charge.updated, qui arrivent toujours avant cet event dans le
+            # cycle de règlement).
             payment.application_fee_requested = fee_balance_tx.amount / 100
             payment.balance_transaction_net = _compute_balance_transaction_net(
-                payment.amount, payment.application_fee_requested,
-                payment.stripe_fee_amount, payment.stripe_fee_is_estimated
+                payment.amount, payment.application_fee_requested, payment.stripe_fee_amount
             )
             db.commit()
             return {"status": "ok"}

@@ -466,33 +466,27 @@ export async function mount(container, params = {}) {
     return formatMoney(Number(value) * getRate(currency, target), target);
   }
 
-  // Part Xepay réelle = commission globale (t.commission_xepay, qui inclut
-  // le StripeFee dedans) moins le StripeFee lui-même - jamais exposée comme
-  // champ séparé par le backend, donc calculée ici à l'affichage.
+  // Part Xepay réelle = t.commission_xepay (application_fee_requested) tel
+  // quel. Configuration SaaS stricte (fees_collector="stripe", voir
+  // stripe_service.create_merchant_account) : Stripe prélève TOUJOURS son
+  // propre frais directement sur le compte connecté, séparément de la
+  // commission Xepay - jamais prélevé sur Xepay elle-même, jamais inclus
+  // dedans. stripe_fee_estimated (Payment.stripe_fee_is_estimated) a été
+  // retiré le 2026-12-25, colonne comprise : il ne distinguait plus qu'un
+  // seul compte resté sur l'ancien modèle (fees_collector="application"),
+  // devenu une anomalie documentée (routes/reports.py) plutôt qu'un cas à
+  // gérer ici à l'affichage.
   function xepayShare(t) {
-    if (t.commission_xepay == null) return null;
-    // Le frais Stripe ne réduit la part Xepay que lorsqu'il s'agit d'une
-    // ESTIMATION d'affichage (Stripe l'a prélevé sur la commission
-    // elle-même, compte resté en fees_collector="application") - un
-    // frais RÉEL (stripe_fee_estimated === false, fees_collector="stripe")
-    // est prélevé directement sur le marchand, jamais sur Xepay (voir
-    // _compute_balance_transaction_net côté backend, même logique).
-    if (t.stripe_fee == null || !t.stripe_fee_estimated) return t.commission_xepay;
-    return t.commission_xepay - t.stripe_fee;
+    return t.commission_xepay;
   }
 
   // Commission globale = tout ce que le marchand paie au-delà du net reçu,
-  // càd part Xepay + frais Stripe - logique inverse de xepayShare ci-dessus.
-  // t.commission_xepay inclut déjà le frais Stripe quand celui-ci n'est
-  // qu'une ESTIMATION (fees_collector="application", frais prélevé SUR la
-  // commission elle-même, jamais sur le marchand) : rien à ajouter dans ce
-  // cas, la valeur brute est déjà la somme. Un frais RÉEL (fees_collector=
-  // "stripe") est en revanche prélevé EN PLUS sur le marchand, donc à
-  // additionner ici pour obtenir le vrai total.
+  // TOUJOURS part Xepay + frais Stripe - jamais l'un des deux seul. Les
+  // deux sont prélevés séparément sur le compte connecté (voir xepayShare
+  // ci-dessus), donc toujours additionnés ici, sans condition.
   function commissionGlobale(t) {
     if (t.commission_xepay == null) return null;
-    if (t.stripe_fee == null || t.stripe_fee_estimated) return t.commission_xepay;
-    return t.commission_xepay + t.stripe_fee;
+    return t.commission_xepay + (t.stripe_fee ?? 0);
   }
 
   function renderPaymentRow(t, i) {
