@@ -34,7 +34,7 @@ export function lancerPluie() {
   }
   function goutte(cote,place){
     const z=Math.random(),large=cote.l,tirage=Math.random(),type=tirage<.34?"sym":tirage<.56?"nom":tirage<.7?"mot":"tout",max=type==="tout"?large/9.2:type==="sym"?30:large/4.6;
-    const taille=Math.min(max,10+z*13),im=image(type,taille,TONS[Math.random()*3|0],z>.88?1.6:0);
+    const taille=Math.min(max,10+z*13)*.5,im=image(type,taille,TONS[Math.random()*3|0],z>.88?1.6:0);
     const derive=h(4,Math.min(16,large*.08)),demi=Math.min(im.L/2+derive,large/2); // le mot entier reste dans la marge
     return{im,z,x:h(demi,Math.max(demi,large-demi*.8)),y:place===undefined?-im.L*.6-h(0,60):place,v:20+z*30,frein:1,a:h(-.45,.45),amp:h(.10,.32),rythme:h(.35,.9),ph:h(0,6.28),derive,px:0,o:z>.88?.30:.20+z*.42}
   }
