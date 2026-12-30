@@ -541,30 +541,10 @@ nav:hover .btn-nav-primary { color: #ffffff; }
    globe-section, feature-section, xp-conf) : calc(50% - 620px), qui retombe
    sur 0 (bord du viewport) dès que ces sections ne sont plus limitées par leur max-width. ── */
 .page-rails { position: relative; }
-/* Fond animé des marges (canvas dans marketing.html, animation dans
-   marketing/globe-bg.js). Largeur = exactement la marge laissée par le
-   conteneur 1240px, soit la même expression que la position des traits
-   verticaux ci-dessous : les deux coïncident donc toujours, à n'importe
-   quelle largeur d'écran. Sous 1240px cette largeur tombe à 0 et il n'y
-   a plus rien à dessiner. z-index 0 et pointer-events:none : le fond ne
-   passe jamais devant le contenu et n'intercepte aucun clic. */
-.page-gutter-bg {
-  position: fixed;
-  top: 0;
-  height: 100vh;
-  width: max(0px, calc(50% - 620px));
-  z-index: 0;
-  pointer-events: none;
-}
-.page-gutter-bg--left { left: 0; }
-.page-gutter-bg--right { right: 0; }
-/* Sous 1240px il n'y a plus de marge : on retire les canvas du rendu
-   plutôt que de les laisser à 0 de large. L'IntersectionObserver de
-   globe-bg.js voit alors un élément non visible et met l'animation en
-   pause - aucune boucle d'animation ne tourne pour rien sur mobile. */
-@media (max-width: 1240px) {
-  .page-gutter-bg { display: none; }
-}
+/* Le fond animé des marges (ex. .page-gutter-bg, canvas statiques +
+   marketing/globe-bg.js) est retiré : remplacé par la pluie
+   (marketing/pluie.js), dont les canvas .xp-pluie se créent eux-mêmes
+   en JS, avec leurs propres styles inline (voir ce fichier). */
 
 /* Traits latéraux : plus un gris plat mais un dégradé de la couleur du
    site qui défile verticalement, de 10% à 80% d'opacité (demande du

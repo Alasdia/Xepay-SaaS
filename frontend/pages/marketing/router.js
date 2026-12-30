@@ -12,7 +12,7 @@ import { render as renderStatut, title as titleStatut } from "/marketing/views/s
 import { render as renderSecurite, title as titleSecurite } from "/marketing/views/securite.js";
 import { render as renderMentionsLegales, title as titleMentionsLegales } from "/marketing/views/mentions-legales.js";
 import { render as renderCookies, title as titleCookies } from "/marketing/views/cookies.js";
-import { mountGutterBg } from "/marketing/globe-bg.js";
+import { lancerPluie } from "/marketing/pluie.js";
 
 const ROUTES = {
   "/accueil": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
@@ -313,12 +313,16 @@ if (navDropdowns.length) {
   }
 }
 
-// Fond animé des marges latérales (de part et d'autre des traits
-// verticaux) - monté UNE SEULE FOIS ici, sur les canvas du shell
-// marketing.html, et non depuis une vue : il reste ainsi en place d'une
-// route à l'autre, sans être détruit et reconstruit à chaque navigation.
-// Pas de cleanup à appeler : ces canvas vivent aussi longtemps que la
-// page, et globe-bg.js met déjà l'animation en pause hors écran
-// (IntersectionObserver) et la coupe si prefers-reduced-motion est
-// activé.
-mountGutterBg(document);
+// Pluie des marges latérales (marketing/pluie.js, maquettes/pluie/) -
+// remplace les points reliés (mountGutterBg/globe-bg.js, retiré).
+// Lancée UNE SEULE FOIS ici, à l'arrivée sur la page marketing : ses
+// deux canvas .xp-pluie se créent eux-mêmes (document.body.prepend),
+// pas besoin de les poser dans chaque shell statique. Elle reste donc
+// en place d'une route à l'autre sans être détruite et reconstruite à
+// chaque navigation (jamais plus de deux canvas .xp-pluie puisqu'elle
+// n'est appelée qu'une fois par chargement de page) ; "pagehide" est le
+// seul moment où l'on quitte vraiment une page marketing côté client
+// (navigation interne = même page, pas de rechargement), d'où l'appel
+// de la fonction de retrait à ce moment plutôt qu'à chaque route.
+const arreterPluie = lancerPluie();
+addEventListener("pagehide", () => arreterPluie());
