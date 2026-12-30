@@ -41,9 +41,10 @@ def create_merchant_account(email: str, country: str = "US"):
 
     Ne pose ici QUE la création du compte - l'horaire de virement manuel,
     la capacité tax_reporting_us_1099_k et le branding par défaut sont
-    posés après coup en tâche de fond par _finalize_merchant_account_setup
-    (routes/users.py), pour ne jamais faire attendre /signup et
-    /auth/google sur ces appels Stripe supplémentaires."""
+    posés après coup en tâche de fond par finalize_merchant_account_setup
+    ci-dessous (déclenché depuis routes/users.py), pour ne jamais faire
+    attendre /signup et /auth/google sur ces appels Stripe
+    supplémentaires."""
     client = stripe.StripeClient(os.getenv("STRIPE_SECRET_KEY"))
     account = client.v2.core.accounts.create(
         params={

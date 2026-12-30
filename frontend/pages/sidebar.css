@@ -182,6 +182,26 @@
 #post-llc-onboarding-banner-cta:active {
   transform: translateY(1px);
 }
+/* "Plus tard" (étape branding uniquement, skippable:true) - même gabarit
+   que la CTA, sans remplissage ni bordure colorée : secondaire. */
+#post-llc-onboarding-banner-skip {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  border-radius: 8px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+#post-llc-onboarding-banner-skip:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
 @media (max-width: 480px) {
   #post-llc-onboarding-banner {
     flex-direction: column;
