@@ -1,6 +1,7 @@
 import { mountCheckoutFlow } from "/marketing/checkoutFlow.js";
 import { mountTxnFlow } from "/marketing/txnFlow.js";
 import { mountBlocsFonctionnalites } from "/marketing/blocsFonctionnalites.js";
+import { mountCta, ctaSectionHtml } from "/marketing/cta.js";
 
 export const title = "Xepay — Fonctionnalités";
 
@@ -335,6 +336,7 @@ export function render() {
           <div><u class="att"></u>En attente<b class="num" id="p5-la">320,00 USD</b></div>
         </div>
       </div>
+      <span id="retraits" aria-hidden="true" style="scroll-margin-top:90px"></span>
       <button class="p5-go" id="p5-go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Retirer des fonds</button>
       <div class="p5-hi">
         <h5>Historique des retraits</h5>
@@ -545,16 +547,8 @@ export function render() {
   </div>
 </section>
 
-<section class="cta-section reveal">
-  <div class="cta-inner">
-    <h2>Lancez-vous <mark>sans frais initiaux</mark>.</h2>
-    <p>Aucun abonnement, aucun frais fixe : vous ne payez qu'une commission sur ce que vous encaissez réellement. Aucune carte bancaire requise pour commencer.</p>
-    <div class="cta-actions">
-      <a href="/signup" class="btn-primary">Créer un compte gratuit</a>
-      <a href="/tarif" class="btn-ghost">Voir les tarifs →</a>
-    </div>
-  </div>
-</section>
+<!-- ─── CTA finale (marketing/cta.js, maquettes/cta/index.html) ─── -->
+${ctaSectionHtml()}
 </div>
 `;
 }
@@ -566,6 +560,6 @@ export function mount(root) {
   // Chaque maquette rend sa propre fonction d'arrêt. Le routeur n'en appelle
   // qu'une, donc on les enchaîne : sans cela, l'observateur de la seconde
   // maquette survivrait au changement de route.
-  const arrets = [mountCheckoutFlow(root), mountTxnFlow(root), mountBlocsFonctionnalites(root)];
+  const arrets = [mountCheckoutFlow(root), mountTxnFlow(root), mountBlocsFonctionnalites(root), mountCta(root)];
   return () => arrets.forEach((arret) => arret());
 }
