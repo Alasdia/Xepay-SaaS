@@ -6261,6 +6261,9 @@ async function renderPaymentMethods(container) {
                                     <th>
                                         Popularité
                                     </th>
+                                    <th>
+                                        Activer
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -6348,6 +6351,19 @@ async function renderPaymentMethods(container) {
                                                                 ${popularity}
                                                             </span>
                                                         </td>
+                                                        <!-- ACTIVER/DÉSACTIVER -->
+                                                        <td>
+                                                            <div class="form-check form-switch m-0" title="${method.blocked ? "Bloqué par Stripe, non modifiable" : ""}">
+                                                                <input
+                                                                    class="form-check-input payment-method-toggle"
+                                                                    type="checkbox"
+                                                                    role="switch"
+                                                                    data-payment-method="${method.id}"
+                                                                    ${method.enabled ? "checked" : ""}
+                                                                    ${method.blocked ? "disabled" : ""}
+                                                                >
+                                                            </div>
+                                                        </td>
                                                     </tr>
                                                 `;
                                             }
@@ -6356,7 +6372,7 @@ async function renderPaymentMethods(container) {
                                             <tr>
 
                                                 <td
-                                                    colspan="3"
+                                                    colspan="4"
                                                     style="
                                                         text-align:center;
                                                         padding:30px;
@@ -6397,6 +6413,38 @@ async function renderPaymentMethods(container) {
                 if (methodsPageStart + methodsPageSize >= filteredMethods.length) return;
                 methodsPageNumber++;
                 renderTable(filter, { resetPage: false });
+            });
+
+            // Active/désactive un moyen de paiement - met à jour `methods`
+            // (la source commune au tableau ET aux compteurs KPI, voir
+            // activeCount/inactiveCount plus haut) avant de redessiner,
+            // jamais l'inverse : sans ça les compteurs resteraient faux
+            // tant que le filtre actif n'est pas changé une fois.
+            tableContainer.querySelectorAll(".payment-method-toggle").forEach(toggle => {
+                toggle.addEventListener("change", async () => {
+                    const id = toggle.dataset.paymentMethod;
+                    const method = methods.find(m => m.id === id);
+                    const enabled = toggle.checked;
+                    toggle.disabled = true;
+                    try {
+                        const response = await apiFetch(
+                            `/stripe/connect/payment-methods/${encodeURIComponent(id)}`,
+                            { method: "PATCH", body: { enabled } }
+                        );
+                        const data = await response.json();
+                        if (!response.ok) {
+                            throw new Error(data.detail || "Impossible de mettre à jour ce moyen de paiement");
+                        }
+                        if (method) method.enabled = enabled;
+                        showToast(`${method ? method.name : id} ${enabled ? "activé" : "désactivé"}`, "success");
+                        renderTable(filter, { resetPage: false });
+                    } catch (err) {
+                        toggle.checked = !enabled;
+                        showToast(err.message || "Impossible de mettre à jour ce moyen de paiement", "error");
+                    } finally {
+                        toggle.disabled = method ? method.blocked : false;
+                    }
+                });
             });
         }
 
