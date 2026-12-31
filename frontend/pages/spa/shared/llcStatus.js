@@ -1,19 +1,22 @@
 // Source de vérité de l'état "le marchand a-t-il une société américaine ?",
 // lue par llcBanner.js et postLlcOnboardingBanner.js.
 //
-// Remplace fetchBuildnessStatus (shared/buildnessStatus.js, supprimé avec
-// le produit Buildness) : c'est ICI que l'iFrame doola viendra se brancher.
-//
-// En attendant, la seule source est la DÉCLARATION du marchand
-// (profiles.llc_self_declared, posée par le bouton "J'ai déjà une société"
-// du bandeau) - Xepay ne forme plus de société et n'a aucun moyen de
-// vérifier quoi que ce soit. "completed" signifie donc "il affirme en
-// avoir une", pas "c'est vérifié".
+// CORRIGÉ le 2026-12-31 (signalé par l'utilisateur : le bandeau ne
+// disparaissait jamais après une vraie formation de LLC) - Buildness a
+// été restauré (voir backend/routes/buildness.py) depuis que ce fichier
+// a été écrit le 19 décembre, mais ne lisait toujours QUE la DÉCLARATION
+// du marchand (profiles.llc_self_declared, bouton "J'ai déjà une
+// société"), jamais le vrai statut du dossier - "completed" côté
+// Buildness ne faisait donc rien ici. "completed" signifie maintenant
+// société FORMÉE PAR XEPAY (BuildnessCompany.status) OU déclarée par le
+// marchand (il en avait déjà une) - les deux sont des preuves valables,
+// jamais l'une exclusive de l'autre.
 //
 // Les deux bandeaux restent mutuellement exclusifs : tant que rien n'est
-// déclaré, inutile de lister les étapes d'activation Stripe/Verto qui
-// viennent après.
+// déclaré/formé, inutile de lister les étapes d'activation Stripe/Verto
+// qui viennent après.
 import { apiFetch } from "../core/apiClient.js";
+import { fetchBuildnessStatus } from "./buildnessStatus.js";
 
 // Mémoïsé : llcBanner et postLlcOnboardingBanner s'initialisent tous les
 // deux au démarrage de l'app et liraient sinon /profile deux fois pour la
@@ -26,7 +29,21 @@ export async function fetchLlcStatus() {
   const res = await apiFetch("/profile");
   if (!res.ok) throw new Error("Statut de la société indisponible.");
   const profile = await res.json();
-  _cache = { status: profile.llc_self_declared ? "completed" : "not_started" };
+
+  // GET /buildness/status exige manage_company_formation (owner par
+  // défaut, personnalisable) - un membre non-owner y reçoit un 403,
+  // jamais une raison de bloquer TOUT le bandeau pour lui : on retombe
+  // alors silencieusement sur la seule déclaration, déjà fiable pour cet
+  // usage (masquer/montrer un bandeau, pas une preuve légale).
+  let buildnessCompleted = false;
+  try {
+    const buildness = await fetchBuildnessStatus();
+    buildnessCompleted = buildness.status === "completed";
+  } catch (err) {
+    // 403, panne temporaire de doola, etc. - jamais bloquant ici.
+  }
+
+  _cache = { status: (buildnessCompleted || profile.llc_self_declared) ? "completed" : "not_started" };
   return _cache;
 }
 
