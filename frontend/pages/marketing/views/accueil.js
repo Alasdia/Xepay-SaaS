@@ -7,6 +7,7 @@ import { mountPayments } from "/marketing/payments.js";
 import { mountTransactions } from "/marketing/transactions.js";
 import { mountCta, ctaSectionHtml } from "/marketing/cta.js";
 import { mountRoue, roueSectionHtml } from "/marketing/roue.js";
+import { mountLlc, llcSectionHtml } from "/marketing/llc.js";
 
 export const title = "Xepay — Paiements fintech, de l'Afrique de l'Ouest au monde";
 
@@ -426,49 +427,8 @@ ${roueSectionHtml()}
   </div>
 </section>
 
-<!-- ─── FEATURE 3 : SOLDE & RETRAITS ─── -->
-<div class="sec-rule reveal"><span>Votre tableau de bord</span></div>
-
-<section class="feature-section reveal">
-  <div class="feature-text">
-    <h2>Pilotez votre solde depuis <mark>votre tableau de bord</mark>.</h2>
-    <p>
-      Visualisez vos fonds disponibles et verrouillés, détaillés par
-      source de paiement, et retirez-les vers votre compte bancaire
-      quand vous le décidez.
-    </p>
-    <ul class="feature-checklist">
-      <li>Détail par source : liens, abonnements, factures</li>
-      <li>Montant verrouillé vs disponible, en un coup d'œil</li>
-      <li>Retrait à la demande vers votre banque locale en zone UEMOA (via Verto) ou vers un compte Europe/US</li>
-      <li>Historique complet de chaque retrait</li>
-    </ul>
-    <a href="/signup" class="btn-primary" style="display:inline-flex">Voir mon solde →</a>
-  </div>
-  <div class="feature-mockup">
-    <div class="feature-mockup-inner">
-      <div class="fmock-header">
-        <div class="fmock-title">SOLDE</div>
-        <div class="fmock-status">USD</div>
-      </div>
-      <div class="fmock-body">
-        <div class="bal-sources">
-          <div class="bal-source-row active"><span>Solde principal</span><strong>1 847,30 $US</strong></div>
-          <div class="bal-source-row"><span>Paiements par liens</span><strong>1 240,00 $US</strong></div>
-          <div class="bal-source-row"><span>Abonnements</span><strong>512,50 $US</strong></div>
-          <div class="bal-source-row"><span>Factures</span><strong>94,80 $US</strong></div>
-        </div>
-        <div class="bal-main">
-          <div class="bal-amount">1 847,30 $US</div>
-          <div class="bal-bar"><div class="bal-bar-available" style="width:78%"></div><div class="bal-bar-locked" style="width:22%"></div></div>
-          <div class="bal-row"><span><span class="bal-dot bal-dot-locked"></span>Montant verrouillé</span><strong>406,40 $US</strong></div>
-          <div class="bal-row"><span><span class="bal-dot bal-dot-available"></span>Montant disponible</span><strong>1 440,90 $US</strong></div>
-          <button class="bal-withdraw-btn">Retirer des fonds</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+<!-- ─── FEATURE 3 : LLC AMÉRICAINE (maquettes/llc/index.html, intégré à l'identique) ─── -->
+${llcSectionHtml()}
 
 <div class="section-glow"></div>
 
@@ -614,6 +574,7 @@ export function mount(root) {
   const cleanupPayments = mountPayments(root);
   const cleanupTransactions = mountTransactions(root);
   const cleanupCta = mountCta(root);
+  const cleanupLlc = mountLlc(root);
   return function cleanupAll() {
     cleanupProduits();
     cleanupEtoffe();
@@ -626,5 +587,6 @@ export function mount(root) {
     cleanupPayments();
     cleanupTransactions();
     cleanupCta();
+    cleanupLlc();
   };
 }
