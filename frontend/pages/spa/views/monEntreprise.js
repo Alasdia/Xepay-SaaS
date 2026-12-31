@@ -76,7 +76,7 @@ const BUILDNESS_SIGNATURE_MODAL_HTML = `
 // hors du bandeau, dans #mon-entreprise-container (même patron que les
 // onglets Shopify, jamais sticky).
 const TEMPLATE = `
-  <div class="subview-sticky-intro">
+  <div class="subview-sticky-intro subview-sticky-intro--compact">
     <div class="subview-sticky-intro-top">
       <div class="subview-sticky-intro-main">
         <div class="subview-sticky-intro-icon"><i class="fa-solid fa-building"></i></div>
