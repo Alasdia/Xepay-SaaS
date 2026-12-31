@@ -1110,6 +1110,12 @@ nav:hover .btn-nav-primary { color: #ffffff; }
    dupliqué). Remplace l'ancien bloc "Pilotez votre solde depuis votre
    tableau de bord" (feature-section, retiré). ── */
 .xpl{--k:.88;font-family:"DM Sans",system-ui,sans-serif;color:#0f1115;overflow:hidden;padding:80px 24px;line-height:1.4}.xpl *{box-sizing:border-box}.xpl-g{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) calc(640px*var(--k));gap:48px;align-items:center}
+/* Visuel à gauche, texte à droite (demande explicite) - ordre DOM
+   inchangé (.xpl-x avant .xpl-v, lecture/SEO naturelles), seule la
+   position visuelle est inversée via order, et seulement au-delà du
+   point de bascule une colonne (1061px, voir plus bas) : en une
+   colonne, le texte redevient naturellement au-dessus. */
+@media(min-width:1061px){.xpl-g{grid-template-columns:calc(640px*var(--k)) minmax(0,1fr)}.xpl-x{order:2}.xpl-v{order:1}}
 .xpl .su{margin:0 0 14px;color:#9e5419;font-weight:500;font-size:16px}.xpl h2{margin:0;font-weight:400;font-size:clamp(34px,3.9vw,52px);line-height:1.07;letter-spacing:-.04em;text-wrap:balance}.xpl h2 em{font-style:normal;color:#9e5419}.xpl .so{margin:20px 0 24px;max-width:27em;font-size:18px;line-height:1.55;color:#5b6270}
 .xpl ul{list-style:none;margin:0 0 32px;padding:0;display:grid;gap:12px;font-size:17px}.xpl li{display:flex;align-items:center;gap:12px}.xpl li svg{flex:none;width:24px;height:24px;padding:5px;border-radius:50%;background:#f3dfcb;fill:none;stroke:#8a4213;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .xpl .ac{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}.xpl .bp{padding:15px 28px;border-radius:14px;background:linear-gradient(100deg,#cd8a56,#dcab86);color:#171310;font-weight:600;font-size:17px;text-decoration:none}.xpl .bs{color:#0f1115;font-size:16.5px;text-underline-offset:5px;padding:10px 0}.xpl a:focus-visible{outline:3px solid #0f1115;outline-offset:3px}

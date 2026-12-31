@@ -2,10 +2,12 @@
 // Fonctionnalités - un seul endroit pour son HTML et pour le lien du
 // bouton principal, au lieu de dupliquer les deux dans chaque vue.
 //
-// CTA_HREF : mailto temporaire (2026-12-29, demande explicite) - à
-// remplacer par /signup au lancement. Un seul endroit à changer alors.
+// CTA_HREF : /signup (revenu du mailto temporaire du 2026-12-29 - demande
+// explicite du 2026-12-31, le mail n'était jamais une action Xepay) - un
+// seul endroit pour ce lien, partagé par la section CTA, la roue Produits
+// (marketing/roue.js) et le bloc LLC (marketing/llc.js).
 export const CTA_LABEL = "Demander un accès";
-export const CTA_HREF = "mailto:support@alasdia.com?subject=Demande%20d%27acc%C3%A8s%20%C3%A0%20Xepay";
+export const CTA_HREF = "/signup";
 export const CONTACT_HREF = "mailto:support@alasdia.com";
 
 export function ctaSectionHtml() {
