@@ -32,6 +32,7 @@ dur dans le code finirait immanquablement par partir en prod tel quel.
 Positionner DOOLA_WEBHOOK_SECRET=test_secret dans le .env LOCAL suffit
 pour le flux de test (voir scripts/test_doola_webhook.py)."""
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -132,16 +133,37 @@ async def _apply_doola_event(event_type: str, payload: dict) -> None:
             # Le payload webhook ne contient JAMAIS l'EIN (confirmé par la
             # doc officielle) - seul un GET /v1/partner/companies/{id}
             # après cet événement renvoie le champ "ein" réel.
-            try:
-                doola = get_doola_service()
-                status_data = await doola.get_company_status(str(doola_company_id))
-            except (DoolaNotConfiguredError, DoolaAPIError):
-                logger.exception(
-                    "Echec récupération EIN doola pour doolaCompanyId=%s après company_ein_issued",
-                    doola_company_id,
-                )
-                return
-            ein = status_data.get("ein")
+            #
+            # CORRIGÉ le 2026-12-31 (bug réel trouvé via backend/scripts/
+            # test_doola_webhook.py - 2e webhook du test échouait) : un
+            # échec de CE SEUL appel (timeout, erreur transitoire, 404...)
+            # laissait le statut bloqué indéfiniment sur "processing" -
+            # jamais "completed", jamais retenté, jamais signalé au
+            # marchand, alors que company_ein_issued est en lui-même la
+            # preuve côté doola que la société EST formée. Jusqu'à 3
+            # tentatives rapprochées (la tâche tourne déjà en arrière-plan,
+            # après la réponse 200 à doola - aucun coût pour doola
+            # d'attendre un peu plus ici), puis passage à "completed" quand
+            # même : ein_number reste vide le temps qu'un humain le
+            # récupère manuellement (GET /buildness/status/{id}/raw)
+            # plutôt que de priver le marchand de son statut réel pour un
+            # souci de LECTURE seule, indépendant de la formation elle-même.
+            ein = None
+            for attempt in range(3):
+                try:
+                    doola = get_doola_service()
+                    status_data = await doola.get_company_status(str(doola_company_id))
+                    ein = status_data.get("ein")
+                    break
+                except (DoolaNotConfiguredError, DoolaAPIError):
+                    if attempt == 2:
+                        logger.exception(
+                            "Echec recuperation EIN doola pour doolaCompanyId=%s apres company_ein_issued "
+                            "(abandon apres 3 tentatives, passage a completed sans EIN)",
+                            doola_company_id,
+                        )
+                    else:
+                        await asyncio.sleep(2 ** attempt)
             company.status = "completed"
             company.last_successful_step = "completed"
             if ein:
