@@ -24,21 +24,6 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
 
 router = APIRouter()
 
-# Clés reconnues par PaymentMethodConfiguration côté Stripe - même liste
-# que PAYMENT_METHOD_LABELS (spa/views/commerce.js), dupliquée ici car
-# chaque API Stripe (démarrée par un payment_method_configuration_id)
-# n'accepte QUE ces noms de champ en kwargs : un nom hors liste ferait
-# passer un paramètre arbitraire à l'API Stripe (voir
-# update_merchant_payment_method ci-dessous), jamais juste "inconnu".
-PAYMENT_METHOD_CONFIGURATION_KEYS = {
-    "acss_debit", "affirm", "afterpay_clearpay", "alipay", "alma", "amazon_pay",
-    "au_becs_debit", "bacs_debit", "bancontact", "billie", "blik", "boleto",
-    "card", "cartes_bancaires", "cashapp", "eps", "fpx", "giropay", "grabpay",
-    "ideal", "klarna", "link", "mobilepay", "multibanco", "oxxo", "p24",
-    "paypal", "paynow", "promptpay", "revolut_pay", "samsung_pay", "sepa_debit",
-    "sofort", "swish", "twint", "us_bank_account", "wechat_pay", "zip",
-}
-
 # Les montants Stripe sont exprimés dans l'unité minimale de la devise.
 # XOF est une devise sans sous-unité (partagé entre PaymentIntent et facture).
 ZERO_DECIMAL_CURRENCIES = {
@@ -2016,10 +2001,17 @@ def update_merchant_payment_method(
     seule ci-dessus) : ça change ce que PEUVENT payer TOUS les clients
     de ce marchand, pas une simple consultation.
 
-    payment_method vérifié contre PAYMENT_METHOD_CONFIGURATION_KEYS
-    (même liste que PAYMENT_METHOD_LABELS, commerce.js) avant de
-    l'utiliser comme nom de paramètre Stripe - jamais une valeur libre
-    transmise telle quelle à l'API.
+    payment_method vérifié par sa FORME dans la configuration réelle de
+    CE compte (champ présent ET structuré en available/
+    display_preference, même filtre que celui déjà utilisé côté
+    frontend pour peupler le tableau, voir commerce.js) - PAS contre une
+    liste figée côté Xepay (CORRIGÉ le 2026-12-31 : un premier jet avait
+    une liste de ~36 clés copiée de PAYMENT_METHOD_LABELS, qui n'a
+    jamais été pensée comme exhaustive - une vraie config Stripe en
+    expose ~45, Stripe en ajoute régulièrement - "google_pay" et 18
+    autres clés réelles en étaient absentes, rejetées à tort en 400).
+    Toujours à jour par construction, jamais une 2e liste à maintenir en
+    parallèle de Stripe.
 
     Une liste de configurations peut remonter pour un compte Connect :
     celle de la plateforme (son propre is_default) ET celle, propre à
@@ -2028,9 +2020,6 @@ def update_merchant_payment_method(
     frontend pour l'affichage, voir commerce.js : configurations.find
     (c => c.application) || configurations[0]), jamais celle de la
     plateforme qui affecterait tous les autres marchands."""
-    if payment_method not in PAYMENT_METHOD_CONFIGURATION_KEYS:
-        raise HTTPException(400, f"Moyen de paiement inconnu : {payment_method}")
-
     profile = db.query(Profile).filter(
         Profile.user_id == membership.workspace_id
     ).first()
@@ -2047,7 +2036,21 @@ def update_merchant_payment_method(
         )
         if not configuration:
             raise HTTPException(404, "Aucune configuration de moyens de paiement trouvée")
-        if payment_method not in configuration:
+
+        # "card"/"livemode"/"id"... sont tous des champs PRESENTS sur
+        # l'objet (payment_method not in configuration ne suffit pas à
+        # les distinguer) - seuls les vrais moyens de paiement sont
+        # eux-mêmes structurés en available/display_preference (voir
+        # docstring ci-dessus). bool/str/int n'ont pas de "in" (TypeError
+        # attrapée ci-dessous), jamais un champ moyen de paiement valide.
+        pm_field = configuration[payment_method] if payment_method in configuration else None
+        try:
+            is_payment_method_field = pm_field is not None and (
+                "available" in pm_field or "display_preference" in pm_field
+            )
+        except TypeError:
+            is_payment_method_field = False
+        if not is_payment_method_field:
             raise HTTPException(400, f"Moyen de paiement non proposé par Stripe : {payment_method}")
 
         updated = stripe.PaymentMethodConfiguration.modify(
