@@ -33,6 +33,7 @@ const ROUTE_BY_PAGE = {
   risque: "commerce/risque",
   shopify: "commerce/shopify",
 
+  "mon-entreprise": "mon-entreprise",
   api: "api",
   profile: "profil",
   securité: "securite",

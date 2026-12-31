@@ -293,7 +293,8 @@ async def shopify_orders_create_webhook(request: Request):
     except IntegrityError:
         # UniqueConstraint(shop_domain, shopify_order_id) : livraison
         # dupliquée du même webhook (retry Shopify) - jamais un second
-        # Link pour la même commande.
+        # Link pour la même commande, même principe que
+        # BuildnessWebhookLog.event_id (routes/webhook/doola.py).
         db.rollback()
         db.close()
         return {"ok": True}
