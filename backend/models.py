@@ -461,6 +461,12 @@ class ConnectInvoiceUpdateRequest(BaseModel):
     # facture encore en brouillon ou ouverte (jamais payee/annulee).
     days_until_due: int = Field(..., ge=0)
 
+class ConnectPaymentMethodUpdateRequest(BaseModel):
+    # on/off du display_preference d'UN SEUL moyen de paiement (ex.
+    # "klarna") dans la PaymentMethodConfiguration du compte Connect -
+    # voir PUT /stripe/connect/payment-methods/{payment_method}.
+    enabled: bool
+
 class RefundRequest(BaseModel):
     amount: Optional[int] = Field(default=None, gt=0)
     reason: Optional[str] = None

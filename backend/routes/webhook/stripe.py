@@ -8,7 +8,7 @@ from PIL import Image
 import stripe
 
 from backend.database import get_db
-from backend.models import Profile, Wallet, WalletTransaction, Withdrawal, UserDB, WorkspaceUser, ConnectInvoiceCreateRequest, ConnectSubscriptionCreateRequest, ConnectSubscriptionQuantityUpdateRequest, ConnectProductCreateRequest, ConnectCustomerCreateRequest, ConnectInvoiceUpdateRequest, Payment
+from backend.models import Profile, Wallet, WalletTransaction, Withdrawal, UserDB, WorkspaceUser, ConnectInvoiceCreateRequest, ConnectSubscriptionCreateRequest, ConnectSubscriptionQuantityUpdateRequest, ConnectProductCreateRequest, ConnectCustomerCreateRequest, ConnectInvoiceUpdateRequest, ConnectPaymentMethodUpdateRequest, Payment
 from backend.middleware.authorization import require_capability
 from backend.services.stripe_service import (create_connect_invoice, create_connect_product, create_connect_customer, update_connect_customer, ensure_merchant_stripe_account)
 from backend.services import commission_service, stripe_branding_service
@@ -23,6 +23,21 @@ STRIPE_WEBHOOK_SECRET_CONNECT = os.getenv("STRIPE_WEBHOOK_SECRET_CONNECT")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
 
 router = APIRouter()
+
+# Clés reconnues par PaymentMethodConfiguration côté Stripe - même liste
+# que PAYMENT_METHOD_LABELS (spa/views/commerce.js), dupliquée ici car
+# chaque API Stripe (démarrée par un payment_method_configuration_id)
+# n'accepte QUE ces noms de champ en kwargs : un nom hors liste ferait
+# passer un paramètre arbitraire à l'API Stripe (voir
+# update_merchant_payment_method ci-dessous), jamais juste "inconnu".
+PAYMENT_METHOD_CONFIGURATION_KEYS = {
+    "acss_debit", "affirm", "afterpay_clearpay", "alipay", "alma", "amazon_pay",
+    "au_becs_debit", "bacs_debit", "bancontact", "billie", "blik", "boleto",
+    "card", "cartes_bancaires", "cashapp", "eps", "fpx", "giropay", "grabpay",
+    "ideal", "klarna", "link", "mobilepay", "multibanco", "oxxo", "p24",
+    "paypal", "paynow", "promptpay", "revolut_pay", "samsung_pay", "sepa_debit",
+    "sofort", "swish", "twint", "us_bank_account", "wechat_pay", "zip",
+}
 
 # Les montants Stripe sont exprimés dans l'unité minimale de la devise.
 # XOF est une devise sans sous-unité (partagé entre PaymentIntent et facture).
@@ -1985,6 +2000,70 @@ def list_merchant_payment_methods(
             status_code=400,
             detail=e.user_message or str(e)
         )
+
+
+@router.patch("/stripe/connect/payment-methods/{payment_method}")
+def update_merchant_payment_method(
+    payment_method: str,
+    body: ConnectPaymentMethodUpdateRequest,
+    db: Session = Depends(get_db),
+    membership: WorkspaceUser = Depends(require_capability("manage_stripe_account_config")),
+):
+    """Active/désactive UN moyen de paiement (ex. "klarna") sur la
+    PaymentMethodConfiguration DE CE marchand - jamais celle de la
+    plateforme. manage_stripe_account_config (owner par défaut, comme
+    le branding ci-dessous) plutôt que manage_stripe_billing (lecture
+    seule ci-dessus) : ça change ce que PEUVENT payer TOUS les clients
+    de ce marchand, pas une simple consultation.
+
+    payment_method vérifié contre PAYMENT_METHOD_CONFIGURATION_KEYS
+    (même liste que PAYMENT_METHOD_LABELS, commerce.js) avant de
+    l'utiliser comme nom de paramètre Stripe - jamais une valeur libre
+    transmise telle quelle à l'API.
+
+    Une liste de configurations peut remonter pour un compte Connect :
+    celle de la plateforme (son propre is_default) ET celle, propre à
+    CE compte, dont `application` pointe vers son account id - jamais
+    la même chose. On modifie TOUJOURS celle-ci (déjà le choix du
+    frontend pour l'affichage, voir commerce.js : configurations.find
+    (c => c.application) || configurations[0]), jamais celle de la
+    plateforme qui affecterait tous les autres marchands."""
+    if payment_method not in PAYMENT_METHOD_CONFIGURATION_KEYS:
+        raise HTTPException(400, f"Moyen de paiement inconnu : {payment_method}")
+
+    profile = db.query(Profile).filter(
+        Profile.user_id == membership.workspace_id
+    ).first()
+    if not profile or not profile.stripe_account_id:
+        raise HTTPException(404, "Compte Stripe introuvable")
+
+    try:
+        configurations = list(stripe.PaymentMethodConfiguration.list(
+            limit=100,
+            stripe_account=profile.stripe_account_id,
+        ).auto_paging_iter())
+        configuration = next((c for c in configurations if c.application), None) or (
+            configurations[0] if configurations else None
+        )
+        if not configuration:
+            raise HTTPException(404, "Aucune configuration de moyens de paiement trouvée")
+        if payment_method not in configuration:
+            raise HTTPException(400, f"Moyen de paiement non proposé par Stripe : {payment_method}")
+
+        updated = stripe.PaymentMethodConfiguration.modify(
+            configuration.id,
+            **{payment_method: {"display_preference": {"preference": "on" if body.enabled else "off"}}},
+            stripe_account=profile.stripe_account_id,
+        )
+        return updated.to_dict()
+    except HTTPException:
+        raise
+    except stripe.error.StripeError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=e.user_message or str(e)
+        )
+
 
 @router.get("/stripe/connect/risk")
 def list_merchant_risk(
