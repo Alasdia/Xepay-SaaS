@@ -383,10 +383,28 @@ async def get_buildness_status_raw(
     except DoolaNotConfiguredError:
         raise HTTPException(503, "Buildness n'est pas encore disponible. Réessayez plus tard.")
     try:
-        return await doola.get_company_status(company.doola_company_id)
+        raw = await doola.get_company_status(company.doola_company_id)
     except DoolaAPIError:
         logger.exception("Echec recuperation statut brut doola pour company_id=%s", company.id)
         raise HTTPException(502, "Impossible de recuperer le statut depuis doola.")
+
+    # Auto-resynchronisation (ajoutée le 2026-12-31) : un échec passé du
+    # webhook company_ein_issued (voir routes/webhook/doola.py, corrigé le
+    # même jour) a pu laisser company.status bloqué en base alors que
+    # doola a DÉJÀ l'EIN depuis longtemps - cette route est déjà appelée à
+    # chaque chargement de "Mon entreprise" et fait déjà cet appel doola,
+    # donc profite de la réponse déjà en main pour corriger la dérive au
+    # lieu d'exiger une intervention manuelle en base par dossier bloqué.
+    # ein présent = preuve suffisante côté doola que la société est
+    # formée, quel que soit le statut local actuel (y compris "failed").
+    ein = raw.get("ein")
+    if ein and company.status != "completed":
+        company.status = "completed"
+        company.last_successful_step = "completed"
+        company.ein_number = str(ein)
+        db.commit()
+
+    return raw
 
 
 @router.post("/buildness/signature-session/{merchant_id}")
