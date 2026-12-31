@@ -68,9 +68,26 @@ const BUILDNESS_SIGNATURE_MODAL_HTML = `
 </div>
 `;
 
+// Bandeau sticky (demande du 2026-12-31, même mécanisme que Commerce/
+// Liens/Transactions - voir .subview-sticky-intro, parametres.css) : la
+// card de statut (#mon-entreprise-status-banner) vit ICI, à demeure dans
+// le bandeau sticky, jamais recréée par render() ci-dessous - seul son
+// contenu est remplacé en place (poll inclus). Les onglets, eux, restent
+// hors du bandeau, dans #mon-entreprise-container (même patron que les
+// onglets Shopify, jamais sticky).
 const TEMPLATE = `
-  <h1 class="page-title"><i class="fa-solid fa-building"></i> Mon entreprise</h1>
-  <p class="params-subsection-sub" style="max-width:640px; margin-bottom:24px;">Suivi de la formation de votre société américaine (LLC) et de l'obtention de son EIN (identifiant fiscal fédéral) via notre partenaire doola.</p>
+  <div class="subview-sticky-intro">
+    <div class="subview-sticky-intro-top">
+      <div class="subview-sticky-intro-main">
+        <div class="subview-sticky-intro-icon"><i class="fa-solid fa-building"></i></div>
+        <div class="subview-sticky-intro-body">
+          <h1>Mon entreprise</h1>
+          <p>Suivi de la formation de votre société américaine (LLC) et de l'obtention de son EIN (identifiant fiscal fédéral) via notre partenaire doola.</p>
+        </div>
+      </div>
+    </div>
+    <div id="mon-entreprise-status-banner"></div>
+  </div>
   <div id="mon-entreprise-container">${viewLoadingHtml()}</div>
 `;
 
@@ -604,31 +621,29 @@ export async function mount(container) {
   // hasRenderedLayout (ajouté le 2026-11-25, même correctif que les
   // onglets Shopify) : render() est aussi appelé à chaque tick du
   // poll ci-dessous, pas juste au premier chargement - sans ce
-  // garde-fou, la reconstruction complète du HTML (+ les onglets)
-  // remettait tout en "Chargement..." à CHAQUE refresh auto, faisant
-  // sauter la vue. Seul le bandeau de statut est remis à jour en place
-  // sur les rafraîchissements suivants ; les 4 panneaux gardent leur
+  // garde-fou, la reconstruction complète des onglets remettait tout en
+  // "Chargement..." à CHAQUE refresh auto, faisant sauter la vue. Le
+  // bandeau de statut (#mon-entreprise-status-banner, désormais à
+  // demeure dans le bandeau sticky du TEMPLATE, jamais recréé ici) est
+  // toujours remis à jour en place ; les 4 panneaux gardent leur
   // contenu jusqu'à ce que les nouvelles données soient prêtes.
   let hasRenderedLayout = false;
 
   function render(data) {
     const el = document.getElementById("mon-entreprise-container");
+    const banner = document.getElementById("mon-entreprise-status-banner");
     if (!el) return;
     if (!data.status || data.status === "not_started") {
+      if (banner) banner.innerHTML = "";
       el.innerHTML = notStartedHtml();
       const btn = document.getElementById("p-mon-entreprise-goto-params");
       if (btn) btn.addEventListener("click", gotoParametresEntreprise);
       hasRenderedLayout = false;
       return;
     }
-    if (hasRenderedLayout) {
-      const banner = document.getElementById("mon-entreprise-status-banner");
-      if (banner) banner.innerHTML = statusHeaderHtml(data);
-    } else {
-      el.innerHTML = `
-        <div id="mon-entreprise-status-banner">${statusHeaderHtml(data)}</div>
-        ${monEntrepriseTabsHtml()}
-      `;
+    if (banner) banner.innerHTML = statusHeaderHtml(data);
+    if (!hasRenderedLayout) {
+      el.innerHTML = monEntrepriseTabsHtml();
       wireMonEntrepriseTabs(el);
       hasRenderedLayout = true;
     }

@@ -1318,6 +1318,79 @@
 }
 .params-promo-steps li { margin-bottom: 10px; }
 
+/* Bandeau sticky de "Mon entreprise" (demande du 2026-12-31, même
+   mécanisme que .subview-sticky-intro de Commerce/Liens/Transactions -
+   voir commerce.css pour le détail du correctif top:5vh/trait sans
+   ombre) - dupliqué ici car cette vue ne charge QUE parametres.css,
+   jamais commerce.css (même raison que .page-title/.pagination-nav-btn
+   plus bas dans ce fichier). Contrairement au patron Shopify (tabs
+   JAMAIS dans la barre sticky), la card de statut (#mon-entreprise-
+   status-banner) est ICI incluse DANS le bandeau sticky, juste sous
+   icône+titre+description - demande explicite, elle aussi doit rester
+   visible pendant que le contenu de l'onglet actif défile dessous. Les
+   onglets eux-mêmes (.mon-entreprise-tabs) restent EN DEHORS, comme
+   Shopify. */
+.subview-sticky-intro {
+  position: sticky;
+  top: 5vh;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 14px 0 20px;
+  margin-bottom: 20px;
+}
+.subview-sticky-intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.subview-sticky-intro-main {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.subview-sticky-intro-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(180, 83, 9, 0.1);
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.subview-sticky-intro-body { min-width: 0; }
+.subview-sticky-intro-body h1 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+  color: #111827;
+}
+.subview-sticky-intro-body p {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  line-height: 1.5;
+  margin: 0;
+  max-width: 640px;
+}
+@media (max-width: 768px) {
+  .subview-sticky-intro { padding: 20px 0; gap: 14px; }
+  .subview-sticky-intro-top { gap: 14px; }
+  .subview-sticky-intro-main { gap: 12px; }
+  .subview-sticky-intro-icon { width: 44px; height: 44px; font-size: 18px; }
+  .subview-sticky-intro-body h1 { font-size: 18px; }
+  .subview-sticky-intro-body p { font-size: 14px; }
+}
+
 /* "Mon entreprise" (spa/views/monEntreprise.js) - affichage dédié,
    volontairement distinct de .params-promo-card ci-dessus (réservée à
    la carte CTA de Paramètres > Entreprise, fond teinté) : fond blanc
