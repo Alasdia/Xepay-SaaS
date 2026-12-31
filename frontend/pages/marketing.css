@@ -1121,6 +1121,14 @@ nav:hover .btn-nav-primary { color: #ffffff; }
 .xpl .ac{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}.xpl .bp{padding:15px 28px;border-radius:14px;background:linear-gradient(100deg,#cd8a56,#dcab86);color:#171310;font-weight:600;font-size:17px;text-decoration:none}.xpl .bs{color:#0f1115;font-size:16.5px;text-underline-offset:5px;padding:10px 0}.xpl a:focus-visible{outline:3px solid #0f1115;outline-offset:3px}
 .xpl-v{position:relative;height:calc(722px*var(--k))}.xpl .xpl-s{width:640px;height:722px;transform:scale(var(--k))}.xpl-s span{display:block}
 .xpl-f{position:absolute;left:-60px;top:90px;width:900px;height:540px;background:url(/assets/fils-clair.webp) 0 0/1240px 540px;-webkit-mask-image:radial-gradient(50% 50% at 50% 50%,#000 50%,transparent);mask-image:radial-gradient(50% 50% at 50% 50%,#000 50%,transparent)}
+/* Débord vers la droite par défaut (60px à gauche / 200px à droite) -
+   correct tant que .xpl-v est en colonne de droite (le débord part
+   dans la marge extérieure vide). Au-delà de 1061px, .xpl-v passe en
+   colonne de gauche (voir la règle d'inversion plus haut) : le débord
+   est donc inversé en miroir ici (right au lieu de left), pour qu'il
+   continue de partir vers la marge extérieure plutôt que dans la
+   colonne de texte. */
+@media(min-width:1061px){.xpl-f{left:auto;right:-60px}}
 .xpl .xpl-w{left:0;top:10px;width:438px;height:468px}.xpl-in{padding:22px 0 0 26px;width:350px}.xpl-in .fl{margin-top:14px}.xpl .xpl-in .fd{margin:5px 0 0;padding:12px 14px;font-size:17px;height:49px}.xpl .xpl-in .bt{margin-top:20px;font-size:17px;padding:13px}.xpl .ty{display:inline-block!important;overflow:hidden;white-space:nowrap}
 .xpl .xpl-t{right:0;top:96px;width:266px;height:316px;padding:22px 24px}.xpl .xpl-e .et{position:relative;display:flex;align-items:center;gap:14px;height:58px;font-size:17px;white-space:nowrap}.xpl .et s{position:relative;z-index:1;flex:none;width:32px;height:32px;border-radius:50%;background:#1f7a48;display:grid;place-items:center;transition:background .4s,transform .5s cubic-bezier(.2,1.6,.3,1)}.xpl .et s .xpr-ok{width:32px;height:32px;padding:8px;background:none;vertical-align:0;transition:opacity .3s}.xpl .et:not(:first-child)::before{content:"";position:absolute;left:15px;top:-29px;height:58px;width:2px;background:#1f7a48;transform-origin:top;transition:transform .5s,background .4s}.xpl .et b{transition:color .4s}
 .xpl .xpl-c{position:absolute;left:60px;top:462px;width:432px;height:246px;transform:rotate(-2.5deg);transition:transform .9s cubic-bezier(.2,1.1,.3,1),opacity .5s}.xpl-c .cer{left:0;top:0;width:432px}.xpl-c .act2{transition:transform .5s .45s cubic-bezier(.2,1.7,.3,1),opacity .3s .45s}
@@ -1155,7 +1163,7 @@ footer .logo { font-size: 18px; }
 .sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--gold-deep); max-width: 220px; }
 .sf-col { display: flex; flex-direction: column; gap: 11px; }
 .sf-col-title { font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
-.sf-col a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+.sf-col a { font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; transition: color 0.15s; }
 .sf-col a:hover { color: var(--gold-deep); }
 .sf-bottom { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding-top: 22px; }
 .sf-support { font-size: 12px; color: var(--muted2); text-decoration: none; transition: color 0.15s; }
