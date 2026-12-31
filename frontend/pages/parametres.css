@@ -1428,6 +1428,42 @@
     margin-top: 4px;
 }
 
+/* Card de statut compacte DANS le bandeau sticky (demande du
+   2026-12-31) : -70% sur l'axe Y (padding/icône/marges réduits en
+   proportion - ~180px -> ~50px), pleine largeur sur l'axe X (la vieille
+   règle #mon-entreprise-status-banner{max-width:40%} qui la bridait,
+   héritée de l'ancien layout avant les onglets, a été retirée). Scopé à
+   #mon-entreprise-status-banner uniquement : .mon-entreprise-card/
+   .mon-entreprise-header/etc. sont PARTAGÉES avec les cartes des 4
+   onglets (récap officiel, documents...), jamais touchées ici. */
+#mon-entreprise-status-banner .mon-entreprise-card {
+    padding: 8px 16px;
+}
+#mon-entreprise-status-banner .mon-entreprise-header {
+    margin-bottom: 4px;
+}
+#mon-entreprise-status-banner .mon-entreprise-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+#mon-entreprise-status-banner .mon-entreprise-title {
+    font-size: 12px;
+    margin: 0 0 2px;
+}
+#mon-entreprise-status-banner .mon-entreprise-status {
+    font-size: 12px;
+}
+#mon-entreprise-status-banner .mon-entreprise-steps {
+    margin: 6px 0 0;
+    gap: 4px;
+}
+#mon-entreprise-status-banner .mon-entreprise-step {
+    height: 3px;
+}
+
+
 /* "Mon entreprise" (spa/views/monEntreprise.js) - affichage dédié,
    volontairement distinct de .params-promo-card ci-dessus (réservée à
    la carte CTA de Paramètres > Entreprise, fond teinté) : fond blanc
@@ -1625,13 +1661,6 @@
   white-space: nowrap;
 }
 
-/* Bandeau de statut (nom de la LLC) - réduit de 60% de sa largeur
-   (demande du 2026-11-25, remplace le bouton "Créer une autre
-   société" retiré). */
-#mon-entreprise-status-banner {
-  max-width: 40%;
-}
-
 /* Onglets (demande du 2026-11-26, remplace la mise en page 60%/40%
    précédente) - même style visuel que .shopify-tabs/.shopify-tab
    (commerce.css), dupliqué ici pour la même raison d'isolation CSS
@@ -1646,6 +1675,22 @@
   flex-wrap: wrap;
   gap: 3px;
   padding-bottom: 1px;
+  /* Gap avec le bandeau sticky au-dessus (demande du 2026-12-31) -
+     calc(5vh + 24px), jamais un px fixe : trouvé par un test réel
+     (navigateur authentifié) que le bandeau, sans rien au-dessus de lui
+     dans le flux, se "colle" DÈS le chargement (sa position naturelle,
+     ~28px sous #main-content, tombe sous le seuil top:5vh de
+     .subview-sticky-intro) - sa position VISUELLE collée (padding de
+     #main-content + 5vh) peut alors dépasser la position de FLUX que le
+     navigateur réserve pour l'élément suivant, d'où un chevauchement
+     possible si la marge ne compense que l'ancienne valeur fixe. Un
+     px fixe ne suffirait qu'à UNE hauteur de fenêtre précise (5vh varie
+     avec elle) - calc(5vh + 24px) couvre toutes les hauteurs : la marge
+     collapse avec le margin-bottom:40px de .subview-sticky-intro (le
+     plus grand des deux gagne), donc elle seule doit suffire au-delà de
+     ~460px de haut (en dessous, le fixe de 40px déjà partagé prend le
+     relais). */
+  margin-top: calc(5vh + 24px);
   margin-bottom: 20px;
   border-bottom: 1px solid #e5e7eb;
 }

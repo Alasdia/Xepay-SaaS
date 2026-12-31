@@ -141,7 +141,7 @@ function statusHeaderHtml(data) {
   const statusClass = status === "completed" ? "status-done" : status === "failed" ? "status-failed" : "status-processing";
   const icon = status === "completed" ? "fa-circle-check" : status === "failed" ? "fa-circle-exclamation" : "fa-clock";
   return `
-    <div class="mon-entreprise-card" style="margin-bottom:20px;">
+    <div class="mon-entreprise-card">
       <div class="mon-entreprise-header" style="margin-bottom:0;">
         <div class="mon-entreprise-icon"><i class="fa-solid fa-building"></i></div>
         <div>
