@@ -1161,7 +1161,10 @@ footer .logo { font-size: 18px; }
 .sf-brand .logo { font-size: 21px; font-weight: 400; letter-spacing: -0.03em; color: var(--gold-deep); }
 .sf-brand .logo span { color: var(--gold-deep); }
 .sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--gold-deep); max-width: 220px; }
-.sf-socials { display: flex; gap: 10px; margin-top: 14px; }
+/* Dernier élément de la grille .sf-top (grid-column:1/-1 -> sa propre
+   rangée, pleine largeur), aligné à droite, juste au-dessus du
+   border-bottom de .sf-top (demandé le 2027-01-01). */
+.sf-socials { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .sf-social { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(180,83,9,0.08); color: var(--muted); transition: color 0.15s, background 0.15s; }
 .sf-social svg { width: 16px; height: 16px; }
 .sf-social:hover { color: var(--gold-deep); background: rgba(180,83,9,0.16); }
