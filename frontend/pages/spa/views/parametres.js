@@ -2864,7 +2864,7 @@ const BUILDNESS_WIZARD_MODAL_HTML = `
           <span class="p-verto-icon-badge"><img src="/assets/doola-icon.png" alt="doola"></span>
         </div>
         <h5>Xepay &amp; doola</h5>
-        <p>doola est notre partenaire spécialisé dans la formation de sociétés américaines (LLC) et l'obtention de l'EIN (identifiant fiscal fédéral) - nécessaire pour activer pleinement votre compte Stripe Connect.</p>
+        <p>doola est notre partenaire spécialisé dans la formation de sociétés américaines (LLC) et l'obtention de l'EIN (identifiant fiscal fédéral) - nécessaire pour activer pleinement votre compte Stripe Connect. Tout le parcours se fait ici, dans Xepay : vous remplissez le formulaire, signez les documents et suivez l'avancement depuis cette page, sans créer de compte doola ni quitter la plateforme.</p>
         <p>Les informations ci-contre sont transmises à doola pour constituer votre société. Comptez généralement quelques jours ouvrés entre la soumission du dossier et l'obtention de l'EIN.</p>
         <div class="p-verto-modal-links">
           <a href="/politique-confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a>
