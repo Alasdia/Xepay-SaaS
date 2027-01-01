@@ -1468,6 +1468,21 @@ footer .logo { font-size: 18px; }
 .mb-body .fc-list li::before { font-size:12px;}
 .mb-body p { font-size:15.5px; color:var(--muted); line-height:1.8; margin-bottom:20px;}
 
+/* Colonne de droite (.mb-side) : mini-aperçu du produit décrit par le
+   bloc (lien de paiement, abonnement, facture), pas juste un fond vide. */
+.mb-side .mb-inner { padding:20px 22px; display:flex; flex-direction:column;}
+.mb-preview { display:flex; flex-direction:column; gap:14px; width:100%;}
+.mb-preview-head { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--muted); padding-bottom:12px; border-bottom:1px solid var(--border);}
+.mb-preview-dot { width:7px; height:7px; border-radius:50%; background:var(--gold-deep); flex:0 0 auto;}
+.mb-preview-body { display:flex; flex-direction:column; gap:10px;}
+.mb-preview-row, .mb-preview-plan, .mb-preview-total { display:flex; align-items:center; justify-content:space-between; font-size:13.5px; color:var(--text);}
+.mb-preview-row span, .mb-preview-plan span:first-child { color:var(--muted);}
+.mb-preview-hr { height:1px; background:var(--border); margin:2px 0;}
+.mb-preview-total { font-size:14.5px; font-weight:700; padding-top:8px; border-top:1px dashed var(--border);}
+.mb-preview-badge { font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; background:#e6f3ec; color:#1f7a48;}
+.mb-preview-badge-muted { background:var(--bg-soft); color:var(--muted);}
+.mb-preview-btn { margin-top:4px; text-align:center; padding:11px; border-radius:10px; background:var(--gold-deep); color:#fff; font-size:13.5px; font-weight:700;}
+
 @media (max-width: 860px) {
   .pricing-model { grid-template-columns:1fr; padding:0 24px 48px;}
   .tier-row { grid-template-columns:1fr; gap:10px;}
