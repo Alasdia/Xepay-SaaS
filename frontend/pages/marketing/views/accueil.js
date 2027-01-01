@@ -368,6 +368,7 @@ ${roueSectionHtml()}
       </div>
     </div>
     <div class="xd-sc" id="xd-sc" aria-hidden="true">
+      <div class="xd-modal"></div>
       <svg class="xd-li">
         <defs><marker id="xd-fleche" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M1 1.5L8 5 1 8.5" fill="none" stroke="#9E5419" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
         <g id="xd-l1"><path class="xd-d" marker-end="url(#xd-fleche)"></path><path class="xd-p" pathLength="1"></path></g>
