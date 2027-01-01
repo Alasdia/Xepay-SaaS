@@ -1,3 +1,5 @@
+import { mountCta, ctaSectionHtml } from "/marketing/cta.js";
+
 export const title = "Xepay — Tarifs";
 
 export function render() {
@@ -103,7 +105,17 @@ export function render() {
         </div>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side"><div class="mb-inner">
+      <div class="mb-preview">
+        <div class="mb-preview-head"><span class="mb-preview-dot"></span>xepay.link/atelier-koura</div>
+        <div class="mb-preview-body">
+          <div class="mb-preview-row"><span>Commande #482</span><b>1 000,00 $</b></div>
+          <div class="mb-preview-hr"></div>
+          <div class="mb-preview-total"><span>Total</span><b>1 000,00 $</b></div>
+          <div class="mb-preview-btn">Payer</div>
+        </div>
+      </div>
+    </div></div>
   </div>
 
   <div class="method-block">
@@ -126,7 +138,16 @@ export function render() {
         </div>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side"><div class="mb-inner">
+      <div class="mb-preview">
+        <div class="mb-preview-head"><span class="mb-preview-dot"></span>Atelier Koura · Forfait Studio</div>
+        <div class="mb-preview-body">
+          <div class="mb-preview-plan"><span>Abonnement mensuel</span><span class="mb-preview-badge">Actif</span></div>
+          <div class="mb-preview-row"><span>Montant</span><b>100,00 $ / mois</b></div>
+          <div class="mb-preview-row"><span>Prochain prélèvement</span><b>15 fév.</b></div>
+        </div>
+      </div>
+    </div></div>
   </div>
 
   <div class="method-block">
@@ -149,7 +170,15 @@ export function render() {
         </div>
       </div>
     </div>
-    <div class="mb-side"><div class="mb-inner"></div></div>
+    <div class="mb-side"><div class="mb-inner">
+      <div class="mb-preview">
+        <div class="mb-preview-head"><span class="mb-preview-dot"></span>Facture · Atelier Koura</div>
+        <div class="mb-preview-body">
+          <div class="mb-preview-plan"><span>Studio Lumen</span><span class="mb-preview-badge mb-preview-badge-muted">Payée</span></div>
+          <div class="mb-preview-total"><span>Total</span><b>2 500,00 $</b></div>
+        </div>
+      </div>
+    </div></div>
   </div>
 </section>
 
@@ -269,16 +298,11 @@ export function render() {
   </details>
 </section>
 
-<section class="cta-section reveal">
-  <div class="cta-inner">
-    <h2>Ouvrez un compte, <mark>payez au premier encaissement</mark>.</h2>
-    <p>Aucune carte bancaire demandée à l'inscription. La première commission ne vous coûte rien tant que le premier paiement n'est pas encaissé.</p>
-    <div class="cta-actions">
-      <a href="/signup" class="btn-primary">Créer un compte</a>
-      <a href="/fonctionnalite" class="btn-ghost">Voir les fonctionnalités →</a>
-    </div>
-  </div>
-</section>
+${ctaSectionHtml()}
 </div>
 `;
+}
+
+export function mount(root) {
+  return mountCta(root);
 }

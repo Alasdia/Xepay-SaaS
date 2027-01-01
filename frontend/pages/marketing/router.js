@@ -1,6 +1,6 @@
 import { render as renderAccueil, title as titleAccueil, mount as mountAccueil } from "/marketing/views/accueil.js";
 import { render as renderFonc, title as titleFonc, mount as mountFonc } from "/marketing/views/fonctionnalite.js";
-import { render as renderTarif, title as titleTarif } from "/marketing/views/tarif.js";
+import { render as renderTarif, title as titleTarif, mount as mountTarif } from "/marketing/views/tarif.js";
 import { render as renderApi, title as titleApi } from "/marketing/views/api.js";
 import { render as renderAPropos, title as titleAPropos } from "/marketing/views/a-propos.js";
 import { render as renderCarrieres, title as titleCarrieres } from "/marketing/views/carrieres.js";
@@ -18,7 +18,7 @@ const ROUTES = {
   "/accueil": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
   "/": { render: renderAccueil, title: titleAccueil, mount: mountAccueil },
   "/fonctionnalite": { render: renderFonc, title: titleFonc, mount: mountFonc },
-  "/tarif": { render: renderTarif, title: titleTarif },
+  "/tarif": { render: renderTarif, title: titleTarif, mount: mountTarif },
   "/api": { render: renderApi, title: titleApi },
   "/a-propos": { render: renderAPropos, title: titleAPropos },
   "/carrieres": { render: renderCarrieres, title: titleCarrieres },
