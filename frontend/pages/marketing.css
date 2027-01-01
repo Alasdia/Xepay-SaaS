@@ -776,7 +776,7 @@ nav:hover .btn-nav-primary { color: #ffffff; }
 /* Pas de z-index : placé en premier enfant de .xd-sc (avant .xd-li et
    les .xd-co), il peint naturellement sous les fils (z-index:auto,
    ordre du DOM) et sous les cartes (z-index:2). */
-.xd-modal { position: absolute; inset: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.xd-modal { position: absolute; inset: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 .xd-co.xd-act { box-shadow: 0 0 0 2px #BB875E, 0 26px 48px -16px rgba(74, 26, 16, 0.6); transform: translateY(-3px); }
 .xd-co h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .xd-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1147,7 +1147,7 @@ nav:hover .btn-nav-primary { color: #ffffff; }
    .xpl-w, donc peint sous elles par simple ordre du DOM (aucune n'a de
    z-index). Le fond décoratif (.xpl-f) se lit à travers ce calque,
    dans les marges entre les fenêtres. */
-.xpl-modal{position:absolute;left:0;top:0;width:640px;height:722px;border-radius:28px;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.xpl-modal{position:absolute;left:0;top:0;width:640px;height:722px;border-radius:28px;background:rgba(255,255,255,.08);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 @media(min-width:1280px){.xpl{--k:.95}}@media(max-width:1060px){.xpl-g{grid-template-columns:minmax(0,1fr);justify-items:center}.xpl-x{width:100%;max-width:640px}.xpl-v{width:calc(640px*var(--k))}}@media(max-width:700px){.xpl{--k:calc((min(100vw,560px) - 40px)/640px);padding:52px 20px}.xpl-g{gap:36px}.xpl .so{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.xpl *,.xpl *::before{transition:none!important}}
 @media(prefers-reduced-motion:reduce){.xpc *,.xpc *::after{transition:none!important;animation:none!important}}
