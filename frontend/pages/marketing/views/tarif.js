@@ -29,11 +29,6 @@ export function render() {
   </div>
 </section>
 
-<div class="disclaimer-strip reveal">
-  <div>ℹ️</div>
-  <div><strong>Xepay n'est pas une banque et ne détient aucun fonds.</strong>Chaque marchand dispose de son propre compte Stripe Connect, à son nom. Les paiements sont traités, sécurisés et conservés par Stripe. Xepay est la couche de gestion au-dessus : dashboard, liens, facturation, équipe, automatisations.</div>
-</div>
-
 <div class="sec-rule reveal"><span>Commission Xepay</span></div>
 
 <section class="commission-section reveal">

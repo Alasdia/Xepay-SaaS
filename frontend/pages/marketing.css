@@ -1161,6 +1161,10 @@ footer .logo { font-size: 18px; }
 .sf-brand .logo { font-size: 21px; font-weight: 400; letter-spacing: -0.03em; color: var(--gold-deep); }
 .sf-brand .logo span { color: var(--gold-deep); }
 .sf-tagline { font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--gold-deep); max-width: 220px; }
+.sf-socials { display: flex; gap: 10px; margin-top: 14px; }
+.sf-social { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(180,83,9,0.08); color: var(--muted); transition: color 0.15s, background 0.15s; }
+.sf-social svg { width: 16px; height: 16px; }
+.sf-social:hover { color: var(--gold-deep); background: rgba(180,83,9,0.16); }
 .sf-col { display: flex; flex-direction: column; gap: 11px; }
 .sf-col-title { font-size: 12px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 .sf-col a { font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; transition: color 0.15s; }
@@ -1168,6 +1172,12 @@ footer .logo { font-size: 18px; }
 .sf-bottom { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding-top: 22px; }
 .sf-support { font-size: 12px; color: var(--muted2); text-decoration: none; transition: color 0.15s; }
 .sf-support:hover { color: var(--text); }
+
+/* Mention légale (ex-.disclaimer-strip de /tarif, déplacée ici le
+   2027-01-01 : une mention "Xepay n'est pas une banque" a plus de sens
+   visible sur toutes les pages que cantonnée à une seule). */
+.sf-disclaimer { max-width: 1240px; margin: 0 auto; padding-top: 20px; font-size: 12px; color: var(--muted2); line-height: 1.65; }
+.sf-disclaimer strong { color: var(--muted); }
 
 /* Le footer reste EN LIGNE à toutes les tailles : les 4 colonnes de liens
    ne s'empilent jamais, seule la marque passe sur sa propre rangée.
@@ -1187,6 +1197,7 @@ footer .logo { font-size: 18px; }
   .sf-tagline { font-size: 12px; max-width: none; }
   .sf-col { gap: 7px; }
   .sf-col-title { font-size: 10px; letter-spacing: 0.02em; margin-bottom: 2px; }
+  .sf-disclaimer { font-size: 10.5px; padding-top: 14px; }
   /* À 4 colonnes sur 360px, chaque colonne fait ~73px : "confidentialité"
      (15 caractères) dépasserait sans césure. break-word est le filet,
      hyphens:auto la coupe propre quand la langue du document le permet. */
