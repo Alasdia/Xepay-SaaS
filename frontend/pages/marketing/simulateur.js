@@ -6,7 +6,7 @@
 // Le balisage porte déjà des valeurs cohérentes (275 $ par lien, carte
 // américaine, volume nul). Ce module ne fait que les recalculer et animer
 // le parcours : sans lui, le schéma reste lisible et juste.
-import { simuler, MODES, chargerTaux, enXOF } from "/marketing/tarifs.js";
+import { simuler, MODES, TAUX_XOF, chargerTaux, enXOF } from "/marketing/tarifs.js";
 
 const f2 = (x) => x.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, " ");
 const usd = (x) => `${f2(x)} USD`;
@@ -23,6 +23,9 @@ const montantCourt = (x) =>
 // absents de la grille publiee.
 const tranchesTxt = (tranches) =>
   tranches.map((t) => `${montantCourt(t.part)} $ à ${pctCourt(t.taux)}`);
+// Le taux affiché avant retrait (3 décimales) : même convention que la
+// courbe de .xd-dev (marketing/devises.js, tx3()).
+const tauxTx3 = (x) => x.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 const ETAPES = ["client", "mode", "hub", "stripe", "xepay", "solde"];
 
@@ -43,6 +46,7 @@ export function mountSimulateur(root) {
   const retirerBtn = section.querySelector("[data-xp-retirer]");
   const annulerEl = section.querySelector("[data-xp-annuler]");
   const confirmerEl = section.querySelector("[data-xp-confirmer]");
+  const saisieInput = section.querySelector('input[data-xp-sim="retrait-saisie"]');
 
   const poser = (n, v) => { const el = q(n); if (el) el.textContent = v; };
   // Taux de repli au démarrage (TAUX_XOF.valeur), recalé dès que la vraie
@@ -138,12 +142,13 @@ export function mountSimulateur(root) {
     section.classList.add("xf-pret");
   }
 
-  // ── Retrait : bouton "Retirer des fonds" -> saisie du montant -> crédit
-  // de la banque (notification). Le montant retiré est r.net (« Vous
-  // gardez » de l'encaissement) : pas un chiffre inventé à part, le
-  // retrait relie concrètement les deux mécanismes du schéma. Le taux
-  // vient de TAUX_XOF (marketing/tarifs.js), comme sur .xd-dev plus bas
-  // sur la page - jamais recopié à la main.
+  // ── Retrait : bouton "Retirer des fonds" -> saisie LIBRE du montant
+  // (montant net pré-rempli, pas figé) -> crédit de la banque
+  // (notification). Avant confirmation, le montant en F CFA et le taux
+  // dynamique utilisé sont affichés (retrait-xof/retrait-taux), recalculés
+  // à chaque frappe. Le taux vient de TAUX_XOF/enXOF (marketing/
+  // tarifs.js), comme sur .xd-dev plus bas sur la page - jamais recopié à
+  // la main.
   let etapeRetrait = "defaut"; // "defaut" | "saisie" | "fait"
   let jetonRetrait = 0;
 
@@ -151,10 +156,26 @@ export function mountSimulateur(root) {
     return simuler(lire()).net;
   }
 
+  function montantSaisi() {
+    if (!saisieInput) return 0;
+    const v = Number(saisieInput.value);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function majConversion() {
+    poser("retrait-xof", `≈ ${montantCourt(enXOF(montantSaisi()))} F CFA`);
+    poser("retrait-taux", `1 USD = ${tauxTx3(TAUX_XOF.valeur)} F CFA`);
+  }
+
   function ouvrirSaisie() {
     if (etapeRetrait !== "defaut") return;
     etapeRetrait = "saisie";
-    poser("retrait-saisie", f2(netCourant()));
+    const net = netCourant();
+    if (saisieInput) {
+      saisieInput.value = net.toFixed(2);
+      saisieInput.max = net.toFixed(2);
+    }
+    majConversion();
     section.classList.add("xf-saisie-active");
   }
 
@@ -166,9 +187,10 @@ export function mountSimulateur(root) {
 
   async function confirmerSaisie() {
     if (etapeRetrait !== "saisie") return;
+    const montant = montantSaisi();
+    if (montant <= 0) return;
     const moi = ++jetonRetrait;
-    const net = netCourant();
-    const xof = enXOF(net);
+    const xof = enXOF(montant);
     section.classList.remove("xf-saisie-active");
     etapeRetrait = "en-cours";
     poser("retrait-etat", "Virement en cours…");
@@ -231,6 +253,9 @@ export function mountSimulateur(root) {
   brancherRetrait(annulerEl, annulerSaisie);
   brancherRetrait(confirmerEl, confirmerSaisie);
 
+  const onSaisieInput = () => majConversion();
+  if (saisieInput) saisieInput.addEventListener("input", onSaisieInput);
+
   peindre();
 
   return () => {
@@ -243,6 +268,7 @@ export function mountSimulateur(root) {
     });
     clics.forEach(([el, c, t]) => { el.removeEventListener("click", c); el.removeEventListener("keydown", t); });
     retraitClics.forEach(([el, c, t]) => { el.removeEventListener("click", c); el.removeEventListener("keydown", t); });
+    if (saisieInput) saisieInput.removeEventListener("input", onSaisieInput);
     eteindre();
   };
 }

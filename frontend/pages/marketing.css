@@ -1665,7 +1665,7 @@ footer .logo { font-size: 18px; }
    schema : sans transition sur fill/stroke, seule la section changerait en
    fondu et le dessin basculerait d'un coup. */
 .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-caret, .xp-trajet .xf-h {
+.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-btn, .xp-trajet .xf-h {
   transition: background-color 0.5s, color 0.5s, fill 0.5s, stroke 0.5s;
 }
 
@@ -1726,10 +1726,20 @@ footer .logo { font-size: 18px; }
 .xp-trajet .xf-m2 { font-size: 13px; font-weight: 500; cursor: pointer; }
 .xp-trajet .xf-m2:hover, .xp-trajet .xf-m2:focus-visible { fill: var(--fl); outline: none; }
 .xp-trajet .xf-ok { font-weight: 700; }
-.xp-trajet .xf-caret { fill: var(--fl); opacity: 0; }
-.xp-trajet.xf-saisie-active .xf-caret { animation: xf-clign 0.85s steps(1) infinite; }
-@keyframes xf-clign { 0%, 49% { opacity: 0.85; } 50%, 100% { opacity: 0; } }
 .xp-trajet.xf-credite .xf-fin { stroke: var(--fl); stroke-width: 2; }
+/* Montant réellement saisissable (2027-01-03, remplace l'ancien montant
+   figé + curseur factice) : <input> réel dans un <foreignObject>, même
+   recette que .xp-sim-champ input (background var(--c), bordure
+   var(--nb)) pour rester dans le theme sombre/clair de la section. */
+.xp-trajet foreignObject { overflow: visible; }
+.xp-trajet .xf-input {
+  width: 100%; height: 100%; box-sizing: border-box; text-align: center;
+  font: inherit; font-size: 16px; font-weight: 600; padding: 0 8px;
+  border-radius: 8px; border: 1px solid var(--nb); background: var(--c); color: var(--ink);
+  transition: background-color 0.5s, border-color 0.5s, color 0.5s;
+}
+.xp-trajet .xf-input:focus-visible { outline: 3px solid var(--fl); outline-offset: 2px; }
+.xp-trajet .xf-input::-webkit-inner-spin-button, .xp-trajet .xf-input::-webkit-outer-spin-button { margin: 0; }
 
 /* Les montants n'apparaissent que lorsque la lumiere les atteint. */
 /* Les montants du schema s'allegent aussi : .xf-k est a 23 px / 600, bien
@@ -1796,7 +1806,7 @@ footer .logo { font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-caret, .xp-trajet .xf-h,
+  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-btn, .xp-trajet .xf-h,
   .xp-bascule-piste, .xp-bascule-rond, .xp-ic { transition: none; }
 }
 .xp-trajet .xf-defs { position: absolute; }
@@ -1831,7 +1841,6 @@ footer .logo { font-size: 18px; }
 /* Séparateur encaissement/retrait (2027-01-02) : pointillé discret, pas
    de flux lumineux dessus (ce n'est pas un fil d'argent, juste une
    démarcation visuelle entre les deux mécanismes). */
-.xp-trajet .xf-div { fill: none; stroke: var(--nb); stroke-width: 1.5; stroke-dasharray: 4 6; }
 .xp-trajet .xf-f {
   fill: none; stroke: var(--fl); stroke-width: 3.2; stroke-linecap: round;
   stroke-dasharray: 16 200; stroke-dashoffset: 17; opacity: 0;
@@ -1861,7 +1870,6 @@ footer .logo { font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xp-trajet .xf-f { animation: none; }
-  .xp-trajet .xf-caret { animation: none; }
 }
 
 /* ── GRILLE : clients/paiements (horizontal) + facturation/revenus/liens (vertical) ── */
