@@ -1665,7 +1665,7 @@ footer .logo { font-size: 18px; }
    schema : sans transition sur fill/stroke, seule la section changerait en
    fondu et le dessin basculerait d'un coup. */
 .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-h {
+.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-caret, .xp-trajet .xf-h {
   transition: background-color 0.5s, color 0.5s, fill 0.5s, stroke 0.5s;
 }
 
@@ -1713,6 +1713,23 @@ footer .logo { font-size: 18px; }
 .xp-trajet .xf-mode.xf-on text { fill: #0F1115; }
 .xp-trajet [data-xp-moyen]:focus-visible, .xp-trajet .xf-mode:focus-visible { outline: 3px solid var(--fl); outline-offset: 2px; }
 .xp-trajet .xf-btn { cursor: pointer; }
+
+/* ── Retrait : bouton -> saisie du montant -> notification de credit
+   (2027-01-02). .xf-saisie est cachee par defaut et prend la place du
+   bouton pendant la saisie ; .xf-credite signale la banque creditee
+   (simple liseré copper sur .xf-fin, meme traitement que .xf-pret sur
+   .xf-btn juste en dessous). */
+.xp-trajet .xf-retirer-btn { cursor: pointer; transition: opacity 0.25s; }
+.xp-trajet .xf-saisie { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.xp-trajet.xf-saisie-active .xf-retirer-btn { opacity: 0; pointer-events: none; }
+.xp-trajet.xf-saisie-active .xf-saisie { opacity: 1; pointer-events: auto; }
+.xp-trajet .xf-m2 { font-size: 13px; font-weight: 500; cursor: pointer; }
+.xp-trajet .xf-m2:hover, .xp-trajet .xf-m2:focus-visible { fill: var(--fl); outline: none; }
+.xp-trajet .xf-ok { font-weight: 700; }
+.xp-trajet .xf-caret { fill: var(--fl); opacity: 0; }
+.xp-trajet.xf-saisie-active .xf-caret { animation: xf-clign 0.85s steps(1) infinite; }
+@keyframes xf-clign { 0%, 49% { opacity: 0.85; } 50%, 100% { opacity: 0; } }
+.xp-trajet.xf-credite .xf-fin { stroke: var(--fl); stroke-width: 2; }
 
 /* Les montants n'apparaissent que lorsque la lumiere les atteint. */
 /* Les montants du schema s'allegent aussi : .xf-k est a 23 px / 600, bien
@@ -1779,7 +1796,7 @@ footer .logo { font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-h,
+  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-caret, .xp-trajet .xf-h,
   .xp-bascule-piste, .xp-bascule-rond, .xp-ic { transition: none; }
 }
 .xp-trajet .xf-defs { position: absolute; }
@@ -1844,6 +1861,7 @@ footer .logo { font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xp-trajet .xf-f { animation: none; }
+  .xp-trajet .xf-caret { animation: none; }
 }
 
 /* ── GRILLE : clients/paiements (horizontal) + facturation/revenus/liens (vertical) ── */

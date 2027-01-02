@@ -6,7 +6,7 @@
 // Le balisage porte déjà des valeurs cohérentes (275 $ par lien, carte
 // américaine, volume nul). Ce module ne fait que les recalculer et animer
 // le parcours : sans lui, le schéma reste lisible et juste.
-import { simuler, MODES } from "/marketing/tarifs.js";
+import { simuler, MODES, chargerTaux, enXOF } from "/marketing/tarifs.js";
 
 const f2 = (x) => x.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, " ");
 const usd = (x) => `${f2(x)} USD`;
@@ -40,7 +40,15 @@ export function mountSimulateur(root) {
 
   const logos = [...section.querySelectorAll("[data-xp-moyen]")];
   const modes = [...section.querySelectorAll("[data-xp-mode]")];
-  const retirer = section.querySelector(".xf-btn");
+  const retirerBtn = section.querySelector("[data-xp-retirer]");
+  const annulerEl = section.querySelector("[data-xp-annuler]");
+  const confirmerEl = section.querySelector("[data-xp-confirmer]");
+
+  const poser = (n, v) => { const el = q(n); if (el) el.textContent = v; };
+  // Taux de repli au démarrage (TAUX_XOF.valeur), recalé dès que la vraie
+  // valeur arrive - même route/promesse que .xd-dev (marketing/devises.js),
+  // rappelable sans coût (voir tarifs.js).
+  chargerTaux();
 
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
   let moyen = "visa", mode = "lien", jeton = 0;
@@ -65,7 +73,6 @@ export function mountSimulateur(root) {
   function peindre() {
     const e = lire();
     const r = simuler(e);
-    const poser = (n, v) => { const el = q(n); if (el) el.textContent = v; };
 
     poser("stripe-montant", usd(r.stripe.montant));
     poser("stripe-montant-m", f2(r.stripe.montant));
@@ -131,13 +138,52 @@ export function mountSimulateur(root) {
     section.classList.add("xf-pret");
   }
 
-  async function retrait() {
-    if (!section.classList.contains("xf-pret")) return;
-    const moi = jeton;
-    if (calme.matches) { section.classList.add("xf-retrait"); return; }
-    await attendre(120);
-    if (moi !== jeton) return;
-    section.classList.add("xf-retrait");
+  // ── Retrait : bouton "Retirer des fonds" -> saisie du montant -> crédit
+  // de la banque (notification). Le montant retiré est r.net (« Vous
+  // gardez » de l'encaissement) : pas un chiffre inventé à part, le
+  // retrait relie concrètement les deux mécanismes du schéma. Le taux
+  // vient de TAUX_XOF (marketing/tarifs.js), comme sur .xd-dev plus bas
+  // sur la page - jamais recopié à la main.
+  let etapeRetrait = "defaut"; // "defaut" | "saisie" | "fait"
+  let jetonRetrait = 0;
+
+  function netCourant() {
+    return simuler(lire()).net;
+  }
+
+  function ouvrirSaisie() {
+    if (etapeRetrait !== "defaut") return;
+    etapeRetrait = "saisie";
+    poser("retrait-saisie", f2(netCourant()));
+    section.classList.add("xf-saisie-active");
+  }
+
+  function annulerSaisie() {
+    if (etapeRetrait !== "saisie") return;
+    etapeRetrait = "defaut";
+    section.classList.remove("xf-saisie-active");
+  }
+
+  async function confirmerSaisie() {
+    if (etapeRetrait !== "saisie") return;
+    const moi = ++jetonRetrait;
+    const net = netCourant();
+    const xof = enXOF(net);
+    section.classList.remove("xf-saisie-active");
+    etapeRetrait = "en-cours";
+    poser("retrait-etat", "Virement en cours…");
+    await attendre(calme.matches ? 0 : 700);
+    if (moi !== jetonRetrait) return;
+    poser("retrait-montant", `+ ${montantCourt(xof)} F CFA`);
+    poser("retrait-etat", "Crédité · zone UEMOA");
+    section.classList.add("xf-credite");
+    etapeRetrait = "fait";
+    await attendre(4000);
+    if (moi !== jetonRetrait) return;
+    section.classList.remove("xf-credite");
+    poser("retrait-montant", "—");
+    poser("retrait-etat", "En attente de retrait");
+    etapeRetrait = "defaut";
   }
 
   // ── Écoutes
@@ -168,28 +214,35 @@ export function mountSimulateur(root) {
   logos.forEach((l) => brancher(l, "moyen", l.dataset.xpMoyen));
   modes.forEach((m) => brancher(m, "mode", m.dataset.xpMode));
 
-  let clicRetrait = null;
-  if (retirer) {
-    clicRetrait = () => retrait();
-    retirer.addEventListener("click", clicRetrait);
-    retirer.setAttribute("tabindex", "0");
-    retirer.setAttribute("role", "button");
-    retirer.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); retrait(); }
-    });
-  }
+  const retraitClics = [];
+  const toucheActivation = (fn) => (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); }
+  };
+  const brancherRetrait = (el, fn) => {
+    if (!el) return;
+    const touche = toucheActivation(fn);
+    el.addEventListener("click", fn);
+    el.addEventListener("keydown", touche);
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "button");
+    retraitClics.push([el, fn, touche]);
+  };
+  brancherRetrait(retirerBtn, ouvrirSaisie);
+  brancherRetrait(annulerEl, annulerSaisie);
+  brancherRetrait(confirmerEl, confirmerSaisie);
 
   peindre();
 
   return () => {
     jeton++;
+    jetonRetrait++;
     form.removeEventListener("submit", auSubmit);
     [montantEl, carteEl, deviseEl, volumeEl].forEach((el) => {
       el.removeEventListener("input", auChangement);
       el.removeEventListener("change", auChangement);
     });
     clics.forEach(([el, c, t]) => { el.removeEventListener("click", c); el.removeEventListener("keydown", t); });
-    if (retirer && clicRetrait) retirer.removeEventListener("click", clicRetrait);
+    retraitClics.forEach(([el, c, t]) => { el.removeEventListener("click", c); el.removeEventListener("keydown", t); });
     eteindre();
   };
 }
