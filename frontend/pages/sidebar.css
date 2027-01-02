@@ -941,17 +941,16 @@ body { background: #f3f4f6; }
    les variantes (une classe) : l'ordre dans le fichier décide, et les
    variantes arrivent après, donc elles gagnent. */
 .transient-alert { border-bottom: 1px solid transparent; }
-/* Calé sur #llc-required-banner-sub (le sous-titre, pas le titre) :
-   demande explicite du 2026-12-22, "la police du bandeau est plus fine"
-   - le toast ne porte qu'une seule ligne (un message, pas un titre +
-     sous-titre), le titre en gras aurait gardé un rendu plus épais que
-     le bandeau dans son ensemble. */
+/* Calé sur #llc-required-banner-title (le titre, pas le sous-titre) :
+   demande explicite du 2027-01-01, "même style pour les textes aussi
+   comme celui des bandeaux" - remplace le calage précédent sur
+   #llc-required-banner-sub (2026-12-22). */
 .transient-alert-body {
   flex: 1;
-  font-size: 12.5px;
-  font-weight: 400;
+  font-size: 13.5px;
+  font-weight: 700;
   line-height: 1.4;
-  color: #4b5563;
+  color: #111827;
 }
 .transient-alert--success { background: #f0fdf4; border-bottom-color: rgba(21, 128, 61, 0.2); }
 .transient-alert--success .transient-alert-close { color: #15803d; }

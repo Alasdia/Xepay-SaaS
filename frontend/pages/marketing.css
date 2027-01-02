@@ -1665,7 +1665,7 @@ footer .logo { font-size: 18px; }
    schema : sans transition sur fill/stroke, seule la section changerait en
    fondu et le dessin basculerait d'un coup. */
 .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-btn, .xp-trajet .xf-h {
+.xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-h {
   transition: background-color 0.5s, color 0.5s, fill 0.5s, stroke 0.5s;
 }
 
@@ -1779,7 +1779,7 @@ footer .logo { font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xp-trajet, .xp-trajet .xf-flux text, .xp-trajet .xf-n, .xp-trajet .xf-g,
-  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-btn, .xp-trajet .xf-h,
+  .xp-trajet .xf-c, .xp-trajet .xf-w, .xp-trajet .xf-div, .xp-trajet .xf-btn, .xp-trajet .xf-h,
   .xp-bascule-piste, .xp-bascule-rond, .xp-ic { transition: none; }
 }
 .xp-trajet .xf-defs { position: absolute; }
@@ -1811,6 +1811,10 @@ footer .logo { font-size: 18px; }
 .xp-trajet .xf-btn { fill: var(--n); stroke: var(--fl); stroke-width: 1.5; }
 .xp-trajet .xf-halo { fill: url(#halo); }
 .xp-trajet .xf-w { fill: none; stroke: var(--li); stroke-width: 1.6; }
+/* Séparateur encaissement/retrait (2027-01-02) : pointillé discret, pas
+   de flux lumineux dessus (ce n'est pas un fil d'argent, juste une
+   démarcation visuelle entre les deux mécanismes). */
+.xp-trajet .xf-div { fill: none; stroke: var(--nb); stroke-width: 1.5; stroke-dasharray: 4 6; }
 .xp-trajet .xf-f {
   fill: none; stroke: var(--fl); stroke-width: 3.2; stroke-linecap: round;
   stroke-dasharray: 16 200; stroke-dashoffset: 17; opacity: 0;
