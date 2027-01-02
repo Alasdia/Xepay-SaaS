@@ -6,7 +6,7 @@
 // Le balisage porte déjà des valeurs cohérentes (275 $ par lien, carte
 // américaine, volume nul). Ce module ne fait que les recalculer et animer
 // le parcours : sans lui, le schéma reste lisible et juste.
-import { simuler, MODES, TAUX_XOF, chargerTaux, enXOF } from "/marketing/tarifs.js";
+import { simuler, MODES } from "/marketing/tarifs.js";
 
 const f2 = (x) => x.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, " ");
 const usd = (x) => `${f2(x)} USD`;
@@ -26,6 +26,12 @@ const tranchesTxt = (tranches) =>
 // Le taux affiché avant retrait (3 décimales) : même convention que la
 // courbe de .xd-dev (marketing/devises.js, tx3()).
 const tauxTx3 = (x) => x.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+// Taux de démo du panneau de retrait : indépendant du vrai taux du jour
+// (marketing/tarifs.js, ~607 au moment d'écrire ceci) - fourchette fixée
+// explicitement entre 570 et 590, tirée au sort à chaque ouverture du
+// panneau pour donner un effet de marché qui bouge d'un retrait à
+// l'autre (demandé le 2027-01-03).
+const tauxAleatoire = () => 570 + Math.random() * 20;
 
 const ETAPES = ["client", "mode", "hub", "stripe", "xepay", "solde"];
 
@@ -49,16 +55,6 @@ export function mountSimulateur(root) {
   const saisieInput = section.querySelector('input[data-xp-sim="retrait-saisie"]');
 
   const poser = (n, v) => { const el = q(n); if (el) el.textContent = v; };
-  // Taux de repli au démarrage (TAUX_XOF.valeur), recalé dès que la vraie
-  // valeur arrive - même route/promesse que .xd-dev (marketing/devises.js),
-  // rappelable sans coût (voir tarifs.js). majConversion() réaffiche le
-  // taux/la conversion affichés dans le panneau de retrait si la vraie
-  // valeur arrive après coup (sans ça, TAUX_XOF.valeur se mettait bien à
-  // jour en mémoire mais le texte déjà affiché restait sur le repli tant
-  // que rien ne redéclenchait majConversion() - jamais vraiment "dynamique"
-  // à l'écran). Sans effet si le panneau n'a pas encore été ouvert : il se
-  // réécrit de toute façon à l'ouverture.
-  chargerTaux().then(() => majConversion());
 
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
   let moyen = "visa", mode = "lien", jeton = 0;
@@ -151,12 +147,16 @@ export function mountSimulateur(root) {
   // ── Retrait : bouton "Retirer des fonds" -> saisie LIBRE du montant
   // (montant net pré-rempli, pas figé) -> crédit de la banque
   // (notification). Avant confirmation, le montant en F CFA et le taux
-  // dynamique utilisé sont affichés (retrait-xof/retrait-taux), recalculés
-  // à chaque frappe. Le taux vient de TAUX_XOF/enXOF (marketing/
-  // tarifs.js), comme sur .xd-dev plus bas sur la page - jamais recopié à
-  // la main.
+  // utilisé sont affichés (retrait-xof/retrait-taux), recalculés à chaque
+  // frappe. Taux de démo tiré au sort entre 570 et 590 à CHAQUE OUVERTURE
+  // du panneau (tauxAleatoire()) - volontairement indépendant du vrai taux
+  // du jour (marketing/tarifs.js), pour donner un effet de marché qui
+  // bouge d'un retrait à l'autre. Fixé une fois par ouverture (pas à
+  // chaque frappe) : le taux ne doit pas sauter pendant que le montant se
+  // tape, seul le montant saisi doit bouger la conversion affichée.
   let etapeRetrait = "defaut"; // "defaut" | "saisie" | "fait"
   let jetonRetrait = 0;
+  let tauxRetraitCourant = tauxAleatoire();
 
   function netCourant() {
     return simuler(lire()).net;
@@ -169,13 +169,14 @@ export function mountSimulateur(root) {
   }
 
   function majConversion() {
-    poser("retrait-xof", `≈ ${montantCourt(enXOF(montantSaisi()))} F CFA`);
-    poser("retrait-taux", `1 USD = ${tauxTx3(TAUX_XOF.valeur)} F CFA`);
+    poser("retrait-xof", `≈ ${montantCourt(Math.round(montantSaisi() * tauxRetraitCourant))} F CFA`);
+    poser("retrait-taux", `1 USD = ${tauxTx3(tauxRetraitCourant)} F CFA`);
   }
 
   function ouvrirSaisie() {
     if (etapeRetrait !== "defaut") return;
     etapeRetrait = "saisie";
+    tauxRetraitCourant = tauxAleatoire();
     const net = netCourant();
     if (saisieInput) {
       saisieInput.value = net.toFixed(2);
@@ -196,7 +197,7 @@ export function mountSimulateur(root) {
     const montant = montantSaisi();
     if (montant <= 0) return;
     const moi = ++jetonRetrait;
-    const xof = enXOF(montant);
+    const xof = Math.round(montant * tauxRetraitCourant);
     section.classList.remove("xf-saisie-active");
     etapeRetrait = "en-cours";
     poser("retrait-etat", "Virement en cours…");
