@@ -51,8 +51,14 @@ export function mountSimulateur(root) {
   const poser = (n, v) => { const el = q(n); if (el) el.textContent = v; };
   // Taux de repli au démarrage (TAUX_XOF.valeur), recalé dès que la vraie
   // valeur arrive - même route/promesse que .xd-dev (marketing/devises.js),
-  // rappelable sans coût (voir tarifs.js).
-  chargerTaux();
+  // rappelable sans coût (voir tarifs.js). majConversion() réaffiche le
+  // taux/la conversion affichés dans le panneau de retrait si la vraie
+  // valeur arrive après coup (sans ça, TAUX_XOF.valeur se mettait bien à
+  // jour en mémoire mais le texte déjà affiché restait sur le repli tant
+  // que rien ne redéclenchait majConversion() - jamais vraiment "dynamique"
+  // à l'écran). Sans effet si le panneau n'a pas encore été ouvert : il se
+  // réécrit de toute façon à l'ouverture.
+  chargerTaux().then(() => majConversion());
 
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
   let moyen = "visa", mode = "lien", jeton = 0;
