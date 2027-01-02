@@ -5,33 +5,34 @@
 // justes à toutes les tailles, et qui bascule tout seul en vertical quand
 // les composants s'empilent.
 //
-// Le taux de référence vient de TAUX_XOF (marketing/tarifs.js), lu à un
-// seul endroit. Chaque retrait applique son propre écart autour de cette
-// référence : le franc CFA est arrimé à l'euro, donc le taux USD → F CFA
-// bouge avec l'euro-dollar, et un retrait ne tombe pas sur le même taux
-// que le précédent. La courbe du composant de conversion montre ces
-// derniers taux, le plus récent à droite.
+// Taux de démo tiré au sort entre 570 et 590 à CHAQUE retrait simulé
+// (tauxAleatoire()) - même principe que le panneau de retrait de "Comment
+// ça marche" (marketing/simulateur.js), volontairement indépendant du
+// vrai taux du jour : un retrait ne tombe jamais sur le même taux que le
+// précédent. La courbe du composant de conversion montre ces derniers
+// taux, le plus récent à droite. chargerTaux() (marketing/tarifs.js)
+// reste appelé, mais seulement pour son effet de bord sur
+// [data-taux-date] (la mention "Taux indicatif du ...") - plus pour
+// alimenter le calcul.
 //
 // Le balisage montre déjà l'état FINAL du trajet : sans ce script, les
 // quatre composants sont complets et lisibles.
-import { TAUX_XOF, chargerTaux } from "/marketing/tarifs.js";
+import { chargerTaux } from "/marketing/tarifs.js";
 
 const SOLDE = 12480;          // solde principal
 const BLOQUE = 1000;          // part verrouillée, hors retrait
 
 // [pays, montant USD, solde bancaire avant crédit, titulaire,
-//  IBAN masqué, BIC, guichet, écart de taux]
+//  IBAN masqué, BIC, guichet]
 const TOURS = [
-  ["Côte d'Ivoire", 1000, 1204500, "Aminata Diallo", "CI •••• 4417", "XPAYCIAB", "00812", +0.0042],
-  ["Sénégal", 640, 842000, "Ousmane Fall", "SN •••• 2086", "XPAYSNDA", "01147", -0.0061],
-  ["Bénin", 1500, 365200, "Chantal Hounkpè", "BJ •••• 7730", "XPAYBJCO", "00390", +0.0118],
-  ["Togo", 320, 518750, "Kossi Amegan", "TG •••• 5284", "XPAYTGLO", "02065", -0.0035],
-  ["Mali", 900, 276400, "Fatoumata Traoré", "ML •••• 3961", "XPAYMLBA", "01728", +0.0074],
+  ["Côte d'Ivoire", 1000, 1204500, "Aminata Diallo", "CI •••• 4417", "XPAYCIAB", "00812"],
+  ["Sénégal", 640, 842000, "Ousmane Fall", "SN •••• 2086", "XPAYSNDA", "01147"],
+  ["Bénin", 1500, 365200, "Chantal Hounkpè", "BJ •••• 7730", "XPAYBJCO", "00390"],
+  ["Togo", 320, 518750, "Kossi Amegan", "TG •••• 5284", "XPAYTGLO", "02065"],
+  ["Mali", 900, 276400, "Fatoumata Traoré", "ML •••• 3961", "XPAYMLBA", "01728"],
 ];
 
-// Les taux déjà passés, affichés sous la conversion. Ils sont dérivés de la
-// référence, jamais écrits à la main : la courbe ne peut pas en diverger.
-const PASSES = [-0.0098, +0.0021, +0.0065, -0.0044, -0.0012, +0.0088];
+const tauxAleatoire = () => 570 + Math.random() * 20;
 
 const g = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const us = (x) => { const [a, b] = x.toFixed(2).split("."); return `${g(a)},${b}`; };
@@ -44,12 +45,10 @@ export function mountDevises(root) {
   const sc = $("sc"), go = $("go"), pop = $("pop");
   if (!sc || !go || !pop) return () => {};
 
-  // Le taux vient de la route publique (backend/services/taux_marketing.py).
-  // On démarre sur la valeur de repli pour que le bloc ne soit jamais vide,
-  // puis on recale la série dès que la vraie valeur arrive. Mise à jour EN
+  // Série initiale de 6 points aléatoires (570-590), juste pour que la
+  // courbe ne soit pas vide avant le premier retrait. Mise à jour EN
   // PLACE : courbe() et la boucle d'animation gardent la même référence.
-  let base = TAUX_XOF.valeur;
-  const serie = PASSES.map((e) => base * (1 + e));
+  const serie = Array.from({ length: 6 }, tauxAleatoire);
 
   const drapeaux = [...section.querySelectorAll("[data-xd-n]")];
   const pays = (nom) => {
@@ -80,12 +79,9 @@ export function mountDevises(root) {
   const tx = $("tx");
   if (tx) tx.textContent = tx3(serie[serie.length - 1]);
 
-  chargerTaux().then(() => {
-    base = TAUX_XOF.valeur;
-    PASSES.forEach((e, i) => { serie[i] = base * (1 + e); });
-    courbe();
-    if (tx) tx.textContent = tx3(serie[serie.length - 1]);
-  });
+  // Gardé uniquement pour son effet de bord sur [data-taux-date] (voir
+  // tarifs.js) - le calcul du taux ne dépend plus de sa réponse.
+  chargerTaux();
 
   // ── Tracés calculés sur la vraie position des composants.
   function traces() {
@@ -163,8 +159,8 @@ export function mountDevises(root) {
 
   async function joue(clicVrai) {
     const moi = ++tour, ok = () => moi === tour;
-    const [nom, m, b0, tit, ib, bic, gui, ecart] = TOURS[k++ % TOURS.length];
-    const taux = base * (1 + ecart);
+    const [nom, m, b0, tit, ib, bic, gui] = TOURS[k++ % TOURS.length];
+    const taux = tauxAleatoire();
     const x = Math.round(m * taux);
     const dispo = SOLDE - BLOQUE;
 
